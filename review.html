@@ -684,7 +684,7 @@ body{display:flex;}
       <div class="rv-card">
         <div class="rv-card-title" id="rulesLabel">Rules — what every test does</div>
         <div style="display:flex;gap:10px;align-items:center;margin:6px 0 10px;flex-wrap:wrap;">
-          <input id="rulesQ" class="rv-select" placeholder="search: ZR, zone, VWAP, ladder…" oninput="buildRules()" style="min-width:260px;">
+          <input id="rulesQ" class="rv-select" placeholder="search: ZR, zone, VWAP, ladder…" oninput="buildRulesPage()" style="min-width:260px;">
           <span style="color:var(--t3);font-size:12px;">Active = traded in the last 10 trading days. Click a rule = its trades. Paper rules use simulated fills; LIVE = real money.</span>
         </div>
         <div style="overflow-x:auto;"><table class="rv-table"><thead><tr><th>Rule</th><th>Name</th><th>Test</th><th style="min-width:340px;">What it does</th><th class="r">Trades</th><th class="r">Net</th><th>First</th><th>Last</th><th>Status</th></tr></thead><tbody id="rulesRows"></tbody></table></div>
@@ -739,8 +739,8 @@ firebase.auth().onAuthStateChanged(function(u) {
 
 // ══ DAILY REVIEW ══ (data: traderoom/admin_review, readable by instructors only - firebase-rules-v5)
 var ROOT = 'traderoom/admin_review';
-var TESTS = ['LIVE_LADDER', 'LADDER_TWIN', 'BAOX', 'BAO_ALL', 'SR', 'PAPER', 'ZAP', 'CLAUDE'];   // ZAP + CLAUDE (Max 11-23)
-var TEST_NAME = {LIVE_LADDER: 'Live ladder (real)', LADDER_TWIN: 'Ladder twin', BAOX: 'BAOX', BAO_ALL: 'BAO_ALL', SR: 'S/R levels', PAPER: 'Paper (SPIKE / FLUSH)', ZAP: 'A+ zone (ZAP)', CLAUDE: 'Claude (lower high)'};
+var TESTS = ['LIVE_LADDER', 'LADDER_TWIN', 'BAOX', 'BAO_ALL', 'SR', 'PAPER', 'ZAP', 'CLAUDE', 'HOD_LADDER'];   // ZAP + CLAUDE (Max 11-23), HOD LADDER (11-30)
+var TEST_NAME = {LIVE_LADDER: 'Live ladder (real)', LADDER_TWIN: 'Ladder twin', BAOX: 'BAOX', BAO_ALL: 'BAO_ALL', SR: 'S/R levels', PAPER: 'Paper (SPIKE / FLUSH)', ZAP: 'A+ zone (ZAP)', CLAUDE: 'Claude (lower high)', HOD_LADDER: 'HOD ladder'};
 var ALL_DAYS = null, PM_ONLY = true;                       // hide trades entered at/after 09:30 (regular hours) - the tests trade premarket only
 // Max 11-13: every test runs new exits from RULES_FROM - stats start there; the old days stay (button "Old rules")
 var RULES_FROM = '2026-11-13', OLD_RULES = false;
@@ -886,7 +886,7 @@ function showView(v) {
   if (v === 'best') buildBest();
   if (v === 'claude') buildCR();
   if (v === 'baoc') buildBC();
-  if (v === 'rules') buildRules();
+  if (v === 'rules') buildRulesPage();
   navPush();
 }
 
@@ -1915,7 +1915,7 @@ var TV_SYM = null;
 // readable rule names (Max 10-30); the codes stay in the data
 var RULE_NAME = {BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOALL_LS: 'Ladder + 30% stop',
   BAOALL_C: 'Ladder + confirm', BAOALL_F: 'Fade every push', BAOALL_SP: 'Scale-in 3%', BAOALL_SD: 'Scale-in $ steps',
-  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered',
+  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'HOD ladder',
   SR_S5_08: 'S/R stop 5%', SR_R3_08: 'S/R room 3x', SR_S5_08H: 'S/R stop 5% HOD', SR_R3_08H: 'S/R room 3x HOD'};
 function rn(r) { return RULE_NAME[r] || r || ''; }
 var RULE_MORE = {
@@ -1939,6 +1939,7 @@ var RULE_MORE = {
   BAOALL_F: 'fade every push: L ladder, out on the first 6% dip / VWAP / 15 min + confirmed stop; re-short each new push 8% over the last cover (max 10 rounds, -$150, 2 losers)',
   ZAP_LIMIT: 'A+ zone: 500 sh limit short at Z2 (the start of the A+ zone for the stock\'s market cap x float group), exits = our rules (bot 500 + 2 x 100, steps by price, 30 min red, all out 09:30)',
   ZAP_RED: 'A+ zone: 500 sh short on the first red 1-min candle after a high inside the A+ zone, exits = our rules (bot 500 + 2 x 100, steps by price, 30 min red, all out 09:30)',
+  HODL_TP: 'HOD LADDER (paper from 11-27): MOMO stocks; short 100 sh at every NEW HIGH OF THE DAY 04:00-09:00, +100 every $0.10 (<$3) / $0.25 higher (max 10 pieces), cover 100 every step under the average, loss cap $250 (stock done for the day), max 5 rounds a stock, all out 09:30; no short in a DEAL stock (from 12-01); tags: window 04-05 / 05-09 (the backtest passed 04-05 only), net_bt = the backtest cost model',
   CLAUDE_LH: "Claude's own: high >= Z2 and 15%+ over VWAP, short the lower-high break, stop high + 1%, $100 risk (100-500 sh), IB borrow needed, bot exits no adds, out 09:28",
   BAOX_C1: 'climax top, 1 finished 1-min candle: no new high, less volume',
   BAOX_C2: 'climax top, 2 finished 1-min candles: no new high, less volume',
@@ -1990,6 +1991,7 @@ var RULE_INFO = {
   ZAP_LIMIT: 'Limit short waiting at the A+ price zone. Your bot exits.',
   ZAP_RED: 'Short the first red candle inside the A+ zone. Your bot exits.',
   CLAUDE_LH: 'Short a lower-high break after a big spike. Stop above the high. Risk $100.',
+  HODL_TP: 'Short 100 at every new high of the day, add 100 each step higher, cover 100 each step down.',
   BAOX_C1: 'Short the top: 1 candle with no new high and less volume.',
   BAOX_C2: 'Short the top: 2 candles with no new high and less volume.',
   BAOX_M2: 'Short the top, confirmed on 2-min candles.',
@@ -2024,7 +2026,7 @@ var RULE_PREFIX = {
   PCT_: ['', ' - same signal, TP / ADD step 5% of the entry price (BAO style)'],
   G2_: ['', ' - same signal, no TP steps: all out on two green 2-min candles']
 };
-function buildRules() {                   // Max 11-24 "what it does": every rule with its description + where it traded
+function buildRulesPage() {               // Max 11-24 "what it does": every rule with its description + where it traded
   var body = document.getElementById('rulesRows'); if (!body) return;
   loadAllDays().then(function (all) {
     body.innerHTML = '';
