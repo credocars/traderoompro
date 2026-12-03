@@ -1359,7 +1359,7 @@ function buildScore() {
   });
   if (!rows.length) { var r = el('tr'); r.appendChild(el('td', {colspan: 15, style: 'color:var(--t3);'}, 'No closed trades.')); body.appendChild(r); }
   document.getElementById('scoreLabel').textContent = 'Scorecard — ' + scopeText('score') + ' · ' + rows.length + ' rules';
-  var kn = document.getElementById('scoreKillNote'); if (kn) kn.textContent = 'Yellow = kill candidate (Max decides ' + KILL_DECIDE + ') - hover a yellow rule for the reason';
+  var kn = document.getElementById('scoreKillNote'); if (kn) kn.textContent = !Object.keys(KILL_CANDIDATES).length ? '' : 'Yellow = kill candidate (Max decides ' + KILL_DECIDE + ') - hover a yellow rule for the reason';
   scopeBtns('score', 'scoreScopeBtns');
   sortHead('score', 'scoreHead', buildScore);
 }
@@ -1925,8 +1925,7 @@ function rn(r) { return RULE_NAME[r] || r || ''; }
 // 12-03 Max KILLED the paper SPIKE family (SPIKE3 / 5 / 5G / 5R / 5T / 5L, incl. NB_) - LV_PAPER_SPIKE=False.
 var KILL_DECIDE = 'Fri 12-04';
 var KILL_CANDIDATES = {
-  HODL_TP: 'HOD ladder backtest 12-02: fails 2026 with every filter (best PF 0.98); paper 12-02 -$192 (SDOT -$328). Option: keep 04-05 only',
-  HODL_3: 'HOD ladder 3 pcs backtest 12-02: fails 2026 (best PF 1.05); paper 12-02 -$215 (SDOT -$295). Option: keep 04-05 only'
+  // 12-03 Max killed HODL_TP + HODL_3 (hod_paper v1.6); the yellow list is empty
 };
 function killWhy(r) { return KILL_CANDIDATES[String(r || '')] || ''; }
 function killStyle(r, base) { return (base || '') + (killWhy(r) ? 'color:var(--gold);' : ''); }
@@ -1935,7 +1934,7 @@ function killTd(r, text, base) {
   if (w) td.title = 'KILL CANDIDATE (Max decides ' + KILL_DECIDE + '): ' + w;
   return td;
 }
-function killNote() { return el('div', {style: 'color:var(--gold);font-size:12px;margin:2px 0 6px;'}, 'Yellow = kill candidate (Max decides ' + KILL_DECIDE + ') - hover a yellow rule for the reason'); }
+function killNote() { if (!Object.keys(KILL_CANDIDATES).length) return document.createTextNode(''); return el('div', {style: 'color:var(--gold);font-size:12px;margin:2px 0 6px;'}, 'Yellow = kill candidate (Max decides ' + KILL_DECIDE + ') - hover a yellow rule for the reason'); }
 var RULE_MORE = {
   SR_S5_08: 'intraday S/R: short a push into today\'s 5-min top above VWAP from 08:00, target the next low / VWAP (room 2x), stop level +5%, $100 risk',
   SR_R3_08: 'intraday S/R: the same with room 3x and stop level +3%',
