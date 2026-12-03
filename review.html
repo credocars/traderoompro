@@ -1921,14 +1921,9 @@ var RULE_NAME = {BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOA
 function rn(r) { return RULE_NAME[r] || r || ''; }
 // Max 12-03 "review strategies again for kill and change font candidates to yellow" - KILL CANDIDATES in yellow on the
 // Scorecard, By rule and Rules pages (hover = why). Max decides Fri 12-04; nothing is switched off by this list.
+// 12-03 Max KILLED (paper off from 12-03): BAOALL_L, BAOALL_LS, BAOX_C1 / C2 / M2 / RED - removed from this list.
 var KILL_DECIDE = 'Fri 12-04';
 var KILL_CANDIDATES = {
-  BAOALL_L: 'BAO_ALL ladder no stop: 57 trades PF 0.70, first half PF 1.23 -> second half 0.28, Nov -$1,319',
-  BAOALL_LS: 'the L ladder + 30% stop: same losing ladder, PF < 1',
-  BAOX_C1: 'BAOX family 19+ trades PF 0.47, grade D; 12-02 AIXI / EZGO -$198 (ESL2)',
-  BAOX_C2: 'BAOX family 19+ trades PF 0.47, grade D; 12-02 AIXI / EZGO -$198 (ESL2)',
-  BAOX_M2: 'BAOX family 19+ trades PF 0.47, grade D; 12-02 AIXI / EZGO -$198 (ESL2)',
-  BAOX_RED: 'BAOX family PF 0.47 (RED itself small n; +$62 EZGO 12-02)',
   HODL_TP: 'HOD ladder backtest 12-02: fails 2026 with every filter (best PF 0.98); paper 12-02 -$192 (SDOT -$328). Option: keep 04-05 only',
   HODL_3: 'HOD ladder 3 pcs backtest 12-02: fails 2026 (best PF 1.05); paper 12-02 -$215 (SDOT -$295). Option: keep 04-05 only',
   SPIKE3: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K (only NB_ = not lendable wins)',
