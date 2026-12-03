@@ -1922,16 +1922,11 @@ function rn(r) { return RULE_NAME[r] || r || ''; }
 // Max 12-03 "review strategies again for kill and change font candidates to yellow" - KILL CANDIDATES in yellow on the
 // Scorecard, By rule and Rules pages (hover = why). Max decides Fri 12-04; nothing is switched off by this list.
 // 12-03 Max KILLED (paper off from 12-03): BAOALL_L, BAOALL_LS, BAOX_C1 / C2 / M2 / RED - removed from this list.
+// 12-03 Max KILLED the paper SPIKE family (SPIKE3 / 5 / 5G / 5R / 5T / 5L, incl. NB_) - LV_PAPER_SPIKE=False.
 var KILL_DECIDE = 'Fri 12-04';
 var KILL_CANDIDATES = {
   HODL_TP: 'HOD ladder backtest 12-02: fails 2026 with every filter (best PF 0.98); paper 12-02 -$192 (SDOT -$328). Option: keep 04-05 only',
-  HODL_3: 'HOD ladder 3 pcs backtest 12-02: fails 2026 (best PF 1.05); paper 12-02 -$215 (SDOT -$295). Option: keep 04-05 only',
-  SPIKE3: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K (only NB_ = not lendable wins)',
-  SPIKE5: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K; SPIKE LIVE (real money) follows this rule',
-  SPIKE5G: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K',
-  SPIKE5R: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K',
-  SPIKE5T: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K',
-  SPIKE5L: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K'
+  HODL_3: 'HOD ladder 3 pcs backtest 12-02: fails 2026 (best PF 1.05); paper 12-02 -$215 (SDOT -$295). Option: keep 04-05 only'
 };
 function killWhy(r) { return KILL_CANDIDATES[String(r || '')] || ''; }
 function killStyle(r, base) { return (base || '') + (killWhy(r) ? 'color:var(--gold);' : ''); }
