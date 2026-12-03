@@ -603,7 +603,7 @@ body{display:flex;}
     <div id="viewScore" style="display:none;">
       <div class="rv-card">
         <div class="rv-card-title rv-rule-head"><span id="scoreLabel">Scorecard</span><span class="rv-rule-btns" id="scoreScopeBtns"><button class="rv-tab" data-s="day" onclick="ruleScope('score', 'day')">By rule — this day</button><button class="rv-tab active" data-s="all" onclick="ruleScope('score', 'all')">By rule — All time</button></span></div>
-        <div class="rv-scroll"><table class="rv-table"><thead id="scoreHead"><tr><th class="sk" data-k="ruleName">Rule</th><th class="sk" data-k="testName">Test</th><th class="sk" data-k="kind">Live / paper</th><th class="r sk" data-k="n">Trades</th><th class="r sk" data-k="days">Days</th><th class="r sk" data-k="win">Win</th><th class="r sk" data-k="net">Net</th><th class="r sk" data-k="p100">Per 100 sh</th><th class="r sk" data-k="pfv">PF</th><th class="r sk" data-k="worst">Worst</th><th class="r sk" data-k="dd">Max DD</th><th class="r sk" data-k="score">Score</th><th class="sk" data-k="grade">Grade</th><th class="sk" data-k="status">Status</th><th class="sk" data-k="last">Last</th></tr></thead><tbody id="scoreRows"></tbody></table></div>
+        <div id="scoreKillNote" style="color:var(--gold);font-size:12px;margin:2px 0 6px;"></div><div class="rv-scroll"><table class="rv-table"><thead id="scoreHead"><tr><th class="sk" data-k="ruleName">Rule</th><th class="sk" data-k="testName">Test</th><th class="sk" data-k="kind">Live / paper</th><th class="r sk" data-k="n">Trades</th><th class="r sk" data-k="days">Days</th><th class="r sk" data-k="win">Win</th><th class="r sk" data-k="net">Net</th><th class="r sk" data-k="p100">Per 100 sh</th><th class="r sk" data-k="pfv">PF</th><th class="r sk" data-k="worst">Worst</th><th class="r sk" data-k="dd">Max DD</th><th class="r sk" data-k="score">Score</th><th class="sk" data-k="grade">Grade</th><th class="sk" data-k="status">Status</th><th class="sk" data-k="last">Last</th></tr></thead><tbody id="scoreRows"></tbody></table></div>
         <div class="rv-chart-note" style="white-space:normal;line-height:1.55;">
           <b>Score 0–100</b> = PF (35: ≥2.0 = 35, ≥1.5 = 28, ≥1.2 = 20, ≥1.0 = 10) + expectancy per 100 sh (15: above $10 = 15, above $0 = 8)
           + risk (20: trades below −$300 at ≤1,000 sh or rule days below −$500 — none = 20, one = 10) + execution (10, not checked here)
@@ -682,7 +682,7 @@ body{display:flex;}
 
     <div id="viewRules" style="display:none;">
       <div class="rv-card">
-        <div class="rv-card-title" id="rulesLabel">Rules — what every test does</div>
+        <div class="rv-card-title" id="rulesLabel">Rules — what every test does</div><div style="color:var(--gold);font-size:12px;margin:2px 0 6px;">Yellow = kill candidate (Max decides Fri 12-04) - hover a yellow rule for the reason</div>
         <div style="display:flex;gap:10px;align-items:center;margin:6px 0 10px;flex-wrap:wrap;">
           <input id="rulesQ" class="rv-select" placeholder="search: ZR, zone, VWAP, ladder…" oninput="buildRulesPage()" style="min-width:260px;">
           <span style="color:var(--t3);font-size:12px;">Active = traded in the last 10 trading days. Click a rule = its trades. Paper rules use simulated fills; LIVE = real money.</span>
@@ -1265,7 +1265,7 @@ function buildRules() {
   });
   var rows = Object.keys(by).map(function (k) { var p = k.split('\u0001'); return ruleRow(p[0], p[1], by[k]); });
   sortRows(rows, 'day').forEach(function (x) {
-    var tr = el('tr'); tr.appendChild(el('td', null, x.testName)); tr.appendChild(el('td', null, x.ruleName));
+    var tr = el('tr'); tr.appendChild(el('td', null, x.testName)); tr.appendChild(killTd(x.rule, x.ruleName));
     tr.appendChild(el('td', {cls: 'r'}, x.n)); tr.appendChild(el('td', {cls: 'r'}, x.days));
     tr.appendChild(el('td', {cls: 'r'}, x.win + '%'));
     tr.appendChild(el('td', {cls: 'r ' + cls(x.net)}, money(x.net))); tr.appendChild(el('td', {cls: 'r'}, x.pf));
@@ -1289,7 +1289,7 @@ function statRules(t) {                 // the trade's test: every rule (this da
   rows.forEach(function (x) {
     var mine = x.rule === t.rule;
     var tr = el('tr', mine ? {cls: 'sel'} : null);
-    tr.appendChild(el('td', {style: mine ? 'font-weight:700;' : ''}, x.ruleName)); ruleCells(tr, x); body.appendChild(tr);
+    tr.appendChild(killTd(x.rule, x.ruleName, mine ? 'font-weight:700;' : '')); ruleCells(tr, x); body.appendChild(tr);
   });
   if (keys.length > 1) {
     var all = [].concat.apply([], keys.map(function (k) { return by[k]; }));
@@ -1344,7 +1344,7 @@ function buildScore() {
   var GC = {A: 'pos', B: 'pos', C: '', D: 'neg', F: 'neg'};
   sortRows(rows, 'score').forEach(function (x) {
     var tr = el('tr', {cls: 'click'});
-    var rc = el('td', {style: 'font-weight:600;'}, x.rule); rc.title = x.ruleName; tr.appendChild(rc);
+    var rc = el('td', {style: killStyle(x.rule, 'font-weight:600;')}, x.rule); rc.title = x.ruleName + (killWhy(x.rule) ? ' - KILL CANDIDATE (Max decides ' + KILL_DECIDE + '): ' + killWhy(x.rule) : ''); tr.appendChild(rc);
     tr.appendChild(el('td', null, x.testName));
     tr.appendChild(el('td', {style: x.kind === 'LIVE' ? 'color:var(--cyan);font-weight:700;' : 'color:var(--t3);'}, x.kind));
     tr.appendChild(el('td', {cls: 'r'}, x.n)); tr.appendChild(el('td', {cls: 'r'}, x.days)); tr.appendChild(el('td', {cls: 'r'}, x.win + '%'));
@@ -1359,6 +1359,7 @@ function buildScore() {
   });
   if (!rows.length) { var r = el('tr'); r.appendChild(el('td', {colspan: 15, style: 'color:var(--t3);'}, 'No closed trades.')); body.appendChild(r); }
   document.getElementById('scoreLabel').textContent = 'Scorecard — ' + scopeText('score') + ' · ' + rows.length + ' rules';
+  var kn = document.getElementById('scoreKillNote'); if (kn) kn.textContent = 'Yellow = kill candidate (Max decides ' + KILL_DECIDE + ') - hover a yellow rule for the reason';
   scopeBtns('score', 'scoreScopeBtns');
   sortHead('score', 'scoreHead', buildScore);
 }
@@ -1918,6 +1919,33 @@ var RULE_NAME = {BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOA
   BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'HOD ladder', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2',
   SR_S5_08: 'S/R stop 5%', SR_R3_08: 'S/R room 3x', SR_S5_08H: 'S/R stop 5% HOD', SR_R3_08H: 'S/R room 3x HOD'};
 function rn(r) { return RULE_NAME[r] || r || ''; }
+// Max 12-03 "review strategies again for kill and change font candidates to yellow" - KILL CANDIDATES in yellow on the
+// Scorecard, By rule and Rules pages (hover = why). Max decides Fri 12-04; nothing is switched off by this list.
+var KILL_DECIDE = 'Fri 12-04';
+var KILL_CANDIDATES = {
+  BAOALL_L: 'BAO_ALL ladder no stop: 57 trades PF 0.70, first half PF 1.23 -> second half 0.28, Nov -$1,319',
+  BAOALL_LS: 'the L ladder + 30% stop: same losing ladder, PF < 1',
+  BAOX_C1: 'BAOX family 19+ trades PF 0.47, grade D; 12-02 AIXI / EZGO -$198 (ESL2)',
+  BAOX_C2: 'BAOX family 19+ trades PF 0.47, grade D; 12-02 AIXI / EZGO -$198 (ESL2)',
+  BAOX_M2: 'BAOX family 19+ trades PF 0.47, grade D; 12-02 AIXI / EZGO -$198 (ESL2)',
+  BAOX_RED: 'BAOX family PF 0.47 (RED itself small n; +$62 EZGO 12-02)',
+  HODL_TP: 'HOD ladder backtest 12-02: fails 2026 with every filter (best PF 0.98); paper 12-02 -$192 (SDOT -$328). Option: keep 04-05 only',
+  HODL_3: 'HOD ladder 3 pcs backtest 12-02: fails 2026 (best PF 1.05); paper 12-02 -$215 (SDOT -$295). Option: keep 04-05 only',
+  SPIKE3: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K (only NB_ = not lendable wins)',
+  SPIKE5: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K; SPIKE LIVE (real money) follows this rule',
+  SPIKE5G: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K',
+  SPIKE5R: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K',
+  SPIKE5T: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K',
+  SPIKE5L: 'paper SPIKE family PF 0.05-0.35, Nov -$3.3K'
+};
+function killWhy(r) { return KILL_CANDIDATES[String(r || '')] || ''; }
+function killStyle(r, base) { return (base || '') + (killWhy(r) ? 'color:var(--gold);' : ''); }
+function killTd(r, text, base) {
+  var td = el('td', {style: killStyle(r, base)}, text), w = killWhy(r);
+  if (w) td.title = 'KILL CANDIDATE (Max decides ' + KILL_DECIDE + '): ' + w;
+  return td;
+}
+function killNote() { return el('div', {style: 'color:var(--gold);font-size:12px;margin:2px 0 6px;'}, 'Yellow = kill candidate (Max decides ' + KILL_DECIDE + ') - hover a yellow rule for the reason'); }
 var RULE_MORE = {
   SR_S5_08: 'intraday S/R: short a push into today\'s 5-min top above VWAP from 08:00, target the next low / VWAP (room 2x), stop level +5%, $100 risk',
   SR_R3_08: 'intraday S/R: the same with room 3x and stop level +3%',
@@ -2048,8 +2076,8 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
     rows.forEach(function (o) {
       var st = o.active ? 'ACTIVE' : (o.last ? 'stopped' : 'no trades'), s = ruleStats(o.list.filter(keep));
       var tr = el('tr', o.list.length ? {cls: 'click'} : null);
-      tr.appendChild(el('td', {style: 'font-weight:700;white-space:nowrap;'}, o.rule));
-      tr.appendChild(el('td', {style: 'white-space:nowrap;'}, RULE_NAME[o.rule] || ''));
+      tr.appendChild(killTd(o.rule, o.rule, 'font-weight:700;white-space:nowrap;'));
+      tr.appendChild(killTd(o.rule, RULE_NAME[o.rule] || '', 'white-space:nowrap;'));
       tr.appendChild(el('td', {style: 'white-space:nowrap;color:var(--t2);'}, TEST_NAME[o.test] || o.test || ''));
       var tdi = el('td', {style: 'white-space:normal;max-width:420px;font-size:13px;' + (o.info ? '' : 'color:var(--red);')}, o.info || 'no description yet');
       if (ruleMore(o.rule)) { tdi.title = ruleMore(o.rule); tdi.appendChild(el('div', {style: 'color:var(--t3);font-size:11px;margin-top:2px;'}, 'details: hover')); }
