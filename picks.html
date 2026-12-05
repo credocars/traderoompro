@@ -62,7 +62,7 @@ td{padding:8px 12px;border-bottom:1px solid var(--border);font-variant-numeric:t
 <div id="denied"><h2 style="color:#fff">Restricted Area</h2>This page is for course instructors only. <a class="lnk" href="courses.html">← Back to Courses</a></div>
 <div id="app" style="display:none">
   <div class="top">
-    <div><div class="title">VWAP Picks</div><div class="sub">Claude's bounce-to-VWAP short candidates for the open — posted by the scanner at 04:02 (preliminary) and 09:00 (final). Keep or delete each pick and say why. Paper test step 1 — the plan lines are a first guess, not a tested rule. Private — instructors only.</div></div>
+    <div><div class="title">VWAP Picks</div><div class="sub">Claude's bounce-to-VWAP short candidates for the open — posted by the scanner at 04:02 (preliminary) and 09:00 (final). Keep or delete each pick and say why. Plan = your rule: 30% starter in the zone, stop over the first resistance pivot (setup invalid), add the rest only on the breakdown under VWAP, cover in steps at support pivots. Paper — not a tested rule yet. Private — instructors only.</div></div>
     <div style="display:flex;gap:10px;align-items:center"><select id="daySel" onchange="loadDay(this.value)"></select><a class="lnk" href="review.html">← Daily Review</a></div>
   </div>
   <div class="bar" id="views">
@@ -73,15 +73,16 @@ td{padding:8px 12px;border-bottom:1px solid var(--border);font-variant-numeric:t
   <div class="legend">
     <span><i class="sw" style="background:rgba(251,146,60,.8);height:10px"></i>short zone (bounce into VWAP)</span>
     <span><i class="sw" style="background:#38BDF8"></i>VWAP</span>
-    <span><i class="sw" style="background:#F87171"></i>stop</span>
-    <span><i class="sw" style="background:#4ADE80"></i>targets T1–T3</span>
+    <span><i class="sw" style="background:#F87171"></i>stop (setup invalid above the pivot)</span>
+    <span><i class="sw" style="background:#E879F9"></i>add 70% on the breakdown</span>
+    <span><i class="sw" style="background:#4ADE80"></i>cover steps T1–T3 (support pivots)</span>
     <span><i class="sw" style="background:#94A3B8"></i>previous close</span>
     <span><i class="sw" style="background:#FACC15"></i>premarket high</span>
   </div>
   <div id="picks" class="list"></div>
   <div id="skipped"></div>
   <div id="score" style="display:none"></div>
-  <div class="note">How picks are made: the scanner's list (04:02 runners of the last 2 sessions; 09:00 today's gappers + day-2 / day-3 runners with 500K+ premarket shares) → skip: price outside $1–10, no float data, acquisition news, insiders + institutions 75%+, premarket volume under 500K (final list). Points: liquidity, spike-day close far off its high / under its VWAP, real spike (+50%), premarket $ volume, already faded off the PM high (sitting at the PM high = minus), fresh dilution, no news, IB borrow; minus for 50%+ owned, 30%+ short interest, float under 2M, day 3. Plan: zone = VWAP (premarket VWAP at 09:00, the spike day's VWAP at 04:02) up to the nearest resistance; stop above the zone; targets = supports at least one TP step apart; size = $150 risk, 100–300 shares. Result (after the open): did it bounce into the zone, then stop or target first.</div>
+  <div class="note">How picks are made: the scanner's list (04:02 runners of the last 2 sessions; 09:00 today's gappers + day-2 / day-3 runners with 500K+ premarket shares) → skip: price outside $1–10, no float data, acquisition news, insiders + institutions 75%+, premarket volume under 500K (final list). Points: liquidity, spike-day close far off its high / under its VWAP, real spike (+50%), premarket $ volume, already faded off the PM high (sitting at the PM high = minus), fresh dilution, no news, IB borrow; minus for 50%+ owned, 30%+ short interest, float under 2M, day 3. Plan (Max 12-05): zone = VWAP (premarket VWAP at 09:00, the spike day's VWAP at 04:02) up to the first resistance pivot above it; STOP for the whole position just over that pivot's top (no $ stop); starter 30% in the zone, the other 70% only on a 1-min close under VWAP −0.5%; cover 1/3 at T1, 1/3 at T2, the rest at T3 (support pivots); full size = $150 risk to the stop, 100–300 sh. Result after the open: the same plan replayed on the 1-min bars, $ before costs.</div>
 </div>
 <script>
 var ROOT='traderoom/admin_review', IDX={}, DAY=null, DATA=null, NOTES={}, VIEW='picks', USER=null;
@@ -119,7 +120,7 @@ function draw(cv,s,p,label){
   var dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
   var g=cv.getContext('2d');g.scale(dpr,dpr);
   var n=s.c.length,L=6,R=58,T=8,B=18,w=W-L-R,h=H-T-B;
-  var vw=vwapLine(s),lines=[p.zone[0],p.zone[1],p.stop].concat(p.t);if(p.pc)lines.push(p.pc);if(p.pmh)lines.push(p.pmh);
+  var vw=vwapLine(s),lines=[p.zone[0],p.zone[1],p.stop].concat(p.t);if(p.add!=null)lines.push(p.add);if(p.pc)lines.push(p.pc);if(p.pmh)lines.push(p.pmh);
   var hi=Math.max.apply(null,nn(s.h).concat([p.stop])),lo=Math.min.apply(null,nn(s.l).concat(p.t));
   var pad=(hi-lo)*0.04;hi+=pad;lo-=pad;
   var y=function(v){return T+h*(1-(v-lo)/(hi-lo));},x=function(i){return L+w*(i+0.5)/n;},bw=Math.max(1,w/n*0.7);
@@ -140,12 +141,12 @@ function draw(cv,s,p,label){
     g.beginPath();g.moveTo(x(k),y(s.h[k]));g.lineTo(x(k),y(s.l[k]));g.stroke();var a=y(Math.max(s.o[k],s.c[k])),b=y(Math.min(s.o[k],s.c[k]));g.fillRect(x(k)-bw/2,a,bw,Math.max(1,b-a));}
   g.strokeStyle='#38BDF8';g.lineWidth=1.5;g.beginPath();var st=false;for(var j=0;j<n;j++){if(vw[j]==null)continue;if(!st){g.moveTo(x(j),y(vw[j]));st=true;}else g.lineTo(x(j),y(vw[j]));}g.stroke();g.lineWidth=1;
   hl(p.pc,'#94A3B8',[2,3],'PC');hl(p.pmh,'#FACC15',[2,3],'PMH');
-  hl(p.zone[1],'#FB923C',[],'Z');hl(p.zone[0],'#FB923C',[],'Z');hl(p.stop,'#F87171',[5,3],'STOP');
+  hl(p.zone[1],'#FB923C',[],'Z');hl(p.zone[0],'#FB923C',[],'Z');hl(p.stop,'#F87171',[5,3],'STOP');if(p.add!=null)hl(p.add,'#E879F9',[3,3],'ADD');
   p.t.forEach(function(t,k){hl(t,'#4ADE80',[5,3],'T'+(k+1));});
   labels();
   g.fillStyle='#CBD5E1';g.font='11px system-ui';g.fillText(label,L+6,T+12);
 }
-function outcomeBadge(o){if(!o)return '';var c=o==='STOP'?'#dc2626':o==='NO TOUCH'?'#64748B':o==='OPEN'?'#ca8a04':'#16a34a';return '<span class="badge" style="background:'+c+';color:#fff">'+esc(o)+'</span>';}
+function outcomeBadge(o){if(!o)return '';var c=String(o).indexOf('STOP')===0?'#dc2626':o==='NO TOUCH'?'#64748B':o==='OPEN'?'#ca8a04':'#16a34a';return '<span class="badge" style="background:'+c+';color:#fff">'+esc(o)+'</span>';}
 function render(){
   document.getElementById('picks').style.display=VIEW==='picks'?'flex':'none';
   document.getElementById('skipped').style.display=VIEW==='picks'?'block':'none';
@@ -162,11 +163,19 @@ function render(){
     el.innerHTML='<div class="ctop"><div class="sym"><span class="rank">'+x.rank+'</span>'+tv(x.sym)+' <span class="meta">'+esc(x.kind)+' · score '+x.score+' · last '+f2(x.last)+'</span></div>'+
       '<div class="meta">float '+x.float_m+'M · cap '+(x.cap_m?'$'+x.cap_m+'M':'?')+' · owned '+(x.owned==null?'?':x.owned+'%')+' · short '+(x.short_pct==null?'?':x.short_pct+'%')+' · borrow '+esc(x.borrow||'?')+' · last session $'+x.dv_m+'M'+(x.pm_vol?' · PM '+Math.round(x.pm_vol/1000)+'K sh / $'+x.pm_dollar_m+'M':'')+'</div></div>'+
       '<div class="setup">'+esc(p.setup)+'</div>'+
+      (p.starter!=null?
+      '<div class="plan"><span class="zone">1. Starter <b>'+p.starter+' sh</b> '+(p.add_sh>0?'(30%)':'(= full size: stop too far for an add)')+' in <b>'+f2(p.zone[0])+' – '+f2(p.zone[1])+'</b></span>'+
+      '<span class="stop">Stop <b>'+f2(p.stop)+'</b> = over the '+esc(p.pivot_src||'pivot')+' '+f2(p.pivot)+' (whole position)</span>'+
+      '<span style="color:#E879F9">2. Add <b>'+(p.add_sh>0?p.add_sh+' sh':'none')+'</b> on a 1-min close under <b>'+f2(p.add)+'</b></span>'+
+      '<span class="tgt">3. Cover in steps <b>'+p.t.map(f2).join(' / ')+'</b></span>'+
+      '<span>R:R full <b>'+(p.rr==null?'—':p.rr)+'</b> · risk starter $'+p.risk_start+' / full $'+p.risk_full+'</span>'+
+      '<span class="meta">VWAP '+f2(p.vwap)+' ('+esc(p.vwap_src)+')</span></div>'
+      :
       '<div class="plan"><span class="zone">Short zone <b>'+f2(p.zone[0])+' – '+f2(p.zone[1])+'</b> (entry ~'+f2(p.entry)+')</span><span class="stop">Stop <b>'+f2(p.stop)+'</b></span>'+
       '<span class="tgt">Targets <b>'+p.t.map(f2).join(' / ')+'</b></span><span>R:R to T1 <b>'+(p.rr==null?'—':p.rr)+'</b></span>'+
-      '<span>Size at $150: <b>'+(p.shares>=100?p.shares+' sh':'under 100 sh (100 sh risk $'+p.risk_100+')')+'</b></span><span class="meta">VWAP '+f2(p.vwap)+' ('+esc(p.vwap_src)+') · your DAS-rule stop '+f2(p.das_stop)+'</span></div>'+
+      '<span>Size at $150: <b>'+(p.shares>=100?p.shares+' sh':'under 100 sh (100 sh risk $'+p.risk_100+')')+'</b></span><span class="meta">VWAP '+f2(p.vwap)+' ('+esc(p.vwap_src)+') · your DAS-rule stop '+f2(p.das_stop)+'</span></div>')+
       '<div class="charts"><div class="ch"><canvas class="c1"></canvas></div><div class="ch"><canvas class="c2"></canvas></div></div>'+
-      (x.result?'<div class="res">'+outcomeBadge(x.result.outcome)+' '+esc(x.result.text||'')+(x.result.touch?' · touched the zone '+esc(x.result.touch):'')+' · data until '+esc(x.result.until||'')+'</div>':'')+
+      (x.result?'<div class="res">'+outcomeBadge(x.result.outcome)+(x.result.pnl!=null?' <b style="color:'+(x.result.pnl>=0?'#4ADE80':'#F87171')+'">$'+(x.result.pnl>=0?'+':'')+Math.round(x.result.pnl)+'</b>':'')+' '+esc(x.result.text||'')+(x.result.touch?' · touched the zone '+esc(x.result.touch):'')+' · data until '+esc(x.result.until||'')+'</div>':'')+
       '<div class="cols"><div><h4 style="color:#4ADE80">Why I picked it</h4><ul>'+x.why.map(function(w){return '<li>'+esc(w)+'</li>';}).join('')+'</ul></div>'+
       '<div><h4 style="color:#FBBF24">Risks</h4><ul>'+(x.risks.length?x.risks.map(function(w){return '<li>'+esc(w)+'</li>';}).join(''):'<li>none flagged</li>')+'</ul></div>'+
       '<div><h4 style="color:#F87171">Skip / out if</h4><ul>'+x.skip_if.map(function(w){return '<li>'+esc(w)+'</li>';}).join('')+'</ul></div></div>'+
@@ -191,15 +200,16 @@ function render(){
 function scorecard(){
   var box=document.getElementById('score');box.innerHTML='<div class="meta" style="padding:20px 24px">Loading…</div>';
   firebase.database().ref(ROOT+'/notes/_picks').get().then(function(s){
-    var all=s.val()||{},days=Object.keys(IDX).sort().reverse(),cnt={keep:{},delete:{},none:{}},tot={keep:0,delete:0,none:0};
+    var all=s.val()||{},days=Object.keys(IDX).sort().reverse(),cnt={keep:{},delete:{},none:{}},tot={keep:0,delete:0,none:0},usd={keep:0,delete:0,none:0};
     var h='<div class="box"><table><thead><tr><th>Day</th><th>List</th><th>Picks · your call · result</th></tr></thead><tbody>';
     days.forEach(function(d){var ix=IDX[d],res=ix.res||{},nd=all[d]||{};
-      var cells=(ix.syms||'').split(' ').filter(Boolean).map(function(sy){var v=(nd[sy]||{}).v||'none',o=res[sy]||'';tot[v]++;if(o){cnt[v][o]=(cnt[v][o]||0)+1;}
+      var pn=ix.pnl||{};
+      var cells=(ix.syms||'').split(' ').filter(Boolean).map(function(sy){var v=(nd[sy]||{}).v||'none',o=res[sy]||'';tot[v]++;if(o){cnt[v][o]=(cnt[v][o]||0)+1;}if(pn[sy]!=null)usd[v]+=pn[sy];
         return '<span style="margin-right:12px">'+tv(sy)+' '+(v==='keep'?'✅':v==='delete'?'❌':'·')+' '+(o?outcomeBadge(o):'')+(nd[sy]&&nd[sy].why?' <span class="meta">'+esc(nd[sy].why)+'</span>':'')+'</span>';});
       h+='<tr style="cursor:pointer" onclick="loadDay(\''+d+'\');view(\'picks\')"><td>'+d+'</td><td>'+(ix.final?'final':'prelim')+'</td><td>'+cells.join('')+'</td></tr>';});
     h+='</tbody></table></div>';
-    function line(v,lab){var c=cnt[v],o=Object.keys(c);return '<tr><td>'+lab+'</td><td class="r">'+tot[v]+'</td><td>'+(o.length?o.map(function(k){return outcomeBadge(k)+' '+c[k];}).join(' &nbsp; '):'—')+'</td></tr>';}
-    h='<div class="box"><table><thead><tr><th>Your call</th><th class="r">Picks</th><th>Results after the open</th></tr></thead><tbody>'+line('keep','Kept')+line('delete','Deleted')+line('none','No call')+'</tbody></table></div>'+h+
+    function line(v,lab){var c=cnt[v],o=Object.keys(c);return '<tr><td>'+lab+'</td><td class="r">'+tot[v]+'</td><td class="r" style="color:'+(usd[v]>=0?'#4ADE80':'#F87171')+'">$'+(usd[v]>=0?'+':'')+Math.round(usd[v])+'</td><td>'+(o.length?o.map(function(k){return outcomeBadge(k)+' '+c[k];}).join(' &nbsp; '):'—')+'</td></tr>';}
+    h='<div class="box"><table><thead><tr><th>Your call</th><th class="r">Picks</th><th class="r">Plan P&amp;L (paper, before costs)</th><th>Results after the open</th></tr></thead><tbody>'+line('keep','Kept')+line('delete','Deleted')+line('none','No call')+'</tbody></table></div>'+h+
       '<div class="note">Step 1 is right when the picks you keep reach targets more often than the ones you delete. Judge after 20+ picks.</div>';
     box.innerHTML=h;});
 }
