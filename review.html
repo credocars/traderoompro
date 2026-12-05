@@ -1924,16 +1924,16 @@ var TV_SYM = null;
 // readable rule names (Max 10-30); the codes stay in the data
 var RULE_NAME = {BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOALL_LS: 'Ladder + 30% stop',
   BAOALL_C: 'Ladder + confirm', BAOALL_F: 'Fade every push', BAOALL_SP: 'Scale-in 3%', BAOALL_SD: 'Scale-in $ steps',
-  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'HOD ladder', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2',
+  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'HOD ladder', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2', LTWIN_BOTH: 'Twin BOT + HOD chain',
   SR_S5_08: 'S/R stop 5%', SR_R3_08: 'S/R room 3x', SR_S5_08H: 'S/R stop 5% HOD', SR_R3_08H: 'S/R room 3x HOD'};
 function rn(r) { return RULE_NAME[r] || r || ''; }
 // Max 12-05 "organize the site by group or family": every rule belongs to one FAMILY; RUNNING = still trading on paper
 // (after the 12-03 / 12-04 kill lists). Update RUNNING when a rule is switched on / off.
 var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Red candle (first red / zone red)'], ['BAO', 'BAO spike (BAO_ALL)'],
   ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
-  ['TWIN', 'Ladder twin (killed 12-04)'], ['OTHER', 'Other']];
+  ['TWIN', 'Ladder twin (BOTH revived 12-07, rest killed)'], ['OTHER', 'Other']];
 var RUNNING = {BAOALL_M: 1, BAOALL_C: 1, BAOALL_ZR: 1, SR_S5_08: 1, SR_R3_08: 1, SR_S5_08H: 1, SR_R3_08H: 1,
-  HODL_R2: 1, FIRST_RED: 1, ZAP_RED: 1};
+  HODL_R2: 1, FIRST_RED: 1, ZAP_RED: 1, HODL_TP: 1, LTWIN_BOTH: 1};   // HODL_TP + LTWIN_BOTH revived on paper 12-07 (Max 12-05)
 function base(r) { r = String(r || ''); for (var p in RULE_PREFIX) if (r.indexOf(p) === 0) return r.slice(p.length); return r; }
 function fam(r, test) {
   var b = base(r);
@@ -2019,6 +2019,7 @@ var RULE_MORE = {
 };
 // Max 11-24 "I expected a simple description": short plain words; the full detail (RULE_MORE) shows on mouse-over
 var RULE_INFO = {
+  LTWIN_BOTH: 'REVIVED 12-07: the ladder twin\'s +20% pop only puts the stock on watch; the short needs the HOD chain (new high on volume, first red 1-min candle, room), before 08:00, too-hot stocks skipped; your bot exits.',
   BAOALL_L: 'Short in 5 small pieces as it spikes up. Out at VWAP. No stop.',
   BAOALL_LS: 'Same ladder, plus one hard stop 30% above.',
   BAOALL_LM: 'Same ladder, plus your bot\'s max loss per trade.',
