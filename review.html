@@ -246,8 +246,9 @@ body{display:flex;}
 .rv-side-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;font-family:inherit;font-size:14px;font-weight:600;padding:10px 12px;border:none;border-radius:8px;background:transparent;color:var(--t2);cursor:pointer;}
 .rv-side-item:hover{background:rgba(255,255,255,.04);color:var(--t1);}
 .rv-side-item.active{background:rgba(34,197,94,.10);color:var(--green);}
+.rv-side-h{font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--t3);padding:12px 12px 4px;}.rv-side-h:first-child{padding-top:4px;}
 .rv-side-note{font-size:11px;color:var(--t3);padding:12px 12px 4px;line-height:1.5;border-top:1px solid var(--border);margin-top:8px;}
-@media (max-width:900px){.rv-shell{grid-template-columns:1fr;}.rv-side{position:static;flex-direction:row;flex-wrap:wrap;}.rv-side-item{width:auto;}.rv-side-note{display:none;}}
+@media (max-width:900px){.rv-side-h{display:none;}.rv-shell{grid-template-columns:1fr;}.rv-side{position:static;flex-direction:row;flex-wrap:wrap;}.rv-side-item{width:auto;}.rv-side-note{display:none;}}
 .st-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px;}
 @media (max-width:1100px){.st-cards{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .st-sub{font-size:12px;color:var(--t2);margin-top:6px;}
@@ -449,21 +450,26 @@ body{display:flex;}
 
     <div class="rv-shell">
     <nav class="rv-side" id="mainTabs">
+      <div class="rv-side-h">Overview</div>
       <button class="rv-side-item" data-v="dash" onclick="showView('dash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Dashboard</span></button>
       <button class="rv-side-item" data-v="cal" onclick="showView('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
       <button class="rv-side-item" data-v="stats" onclick="showView('stats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Reports</span></button>
-      <button class="rv-side-item" data-v="trades" onclick="showView('trades')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trades</span></button>
+      <div class="rv-side-h">Trades</div>
       <button class="rv-side-item" data-v="day" onclick="NAV = null; closeChart(); showView('day')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span>Day review</span></button>
+      <button class="rv-side-item" data-v="trades" onclick="showView('trades')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trades</span></button>
       <button class="rv-side-item" data-v="totals" onclick="showView('totals')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Running totals</span></button>
-      <button class="rv-side-item" data-v="rules" onclick="showView('rules')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/><circle cx="18" cy="18" r="3"/></svg><span>Rules</span></button>
+      <div class="rv-side-h">Strategies</div>
+      <button class="rv-side-item" data-v="rules" onclick="showView('rules')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/><circle cx="18" cy="18" r="3"/></svg><span>Rules by family</span></button>
       <button class="rv-side-item" data-v="score" onclick="showView('score')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 4h16v16H4z"/><path d="M8 15l2.5-3 2 2L16 9"/></svg><span>Scorecard</span></button>
-      <button class="rv-side-item" onclick="window.location.href='zones.html'" title="Price zones + setup grades (instructors only)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 20h18"/><rect x="4" y="5" width="16" height="4" rx="1"/><rect x="4" y="11" width="16" height="4" rx="1"/></svg><span>Price zones</span></button>
-      <button class="rv-side-item" onclick="window.location.href='picks.html'" title="Claude's VWAP bounce short picks for the open (instructors only)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 18l5-6 4 3 7-9"/><path d="M4 12h16" stroke-dasharray="2 2"/></svg><span>VWAP picks</span></button>
-      <button class="rv-side-item" data-v="stocks" onclick="showView('stocks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>Stocks</span></button>
       <button class="rv-side-item" data-v="best" onclick="showView('best')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/></svg><span>Best performers</span></button>
+      <button class="rv-side-item" data-v="stocks" onclick="showView('stocks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>Stocks</span></button>
+      <div class="rv-side-h">Before the open</div>
+      <button class="rv-side-item" onclick="window.location.href='picks.html'" title="Claude's VWAP bounce short picks for the open (instructors only)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 18l5-6 4 3 7-9"/><path d="M4 12h16" stroke-dasharray="2 2"/></svg><span>VWAP picks</span></button>
+      <button class="rv-side-item" onclick="window.location.href='zones.html'" title="Price zones + setup grades (instructors only)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 20h18"/><rect x="4" y="5" width="16" height="4" rx="1"/><rect x="4" y="11" width="16" height="4" rx="1"/></svg><span>Price zones</span></button>
+      <div class="rv-side-h">Reports</div>
       <button class="rv-side-item" data-v="claude" onclick="showView('claude')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/><circle cx="17" cy="17" r="3"/></svg><span>Claude reports</span></button>
-      <button class="rv-side-item" data-v="baoc" onclick="showView('baoc')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M6 14l3-4 3 2 3-5 3 4"/></svg><span>BAO charts</span></button>
       <button class="rv-side-item" data-v="reports" onclick="showView('reports')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Text reports</span></button>
+      <button class="rv-side-item" data-v="baoc" onclick="showView('baoc')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M6 14l3-4 3 2 3-5 3 4"/></svg><span>BAO charts</span></button>
       <div class="rv-side-note">Tests = simulated fills. Live ladder = real money.</div>
     </nav>
     <div class="rv-main">
@@ -683,10 +689,11 @@ body{display:flex;}
 
     <div id="viewRules" style="display:none;">
       <div class="rv-card">
-        <div class="rv-card-title" id="rulesLabel">Rules — what every test does</div><div style="color:var(--gold);font-size:12px;margin:2px 0 6px;">Yellow = kill candidate (Max decides Fri 12-04) - hover a yellow rule for the reason</div>
+        <div class="rv-card-title" id="rulesLabel">Rules by family</div>
         <div style="display:flex;gap:10px;align-items:center;margin:6px 0 10px;flex-wrap:wrap;">
           <input id="rulesQ" class="rv-select" placeholder="search: ZR, zone, VWAP, ladder…" oninput="buildRulesPage()" style="min-width:260px;">
-          <span style="color:var(--t3);font-size:12px;">Active = traded in the last 10 trading days. Click a rule = its trades. Paper rules use simulated fills; LIVE = real money.</span>
+          <label style="font-size:13px;color:var(--t2);display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" id="rulesOff" onchange="buildRulesPage()"> show killed / off rules</label>
+          <span style="color:var(--t3);font-size:12px;">Running = still trading on paper. Click a rule = its trades. Paper rules use simulated fills; LIVE = real money.</span>
         </div>
         <div style="overflow-x:auto;"><table class="rv-table"><thead><tr><th>Rule</th><th>Name</th><th>Test</th><th style="min-width:340px;">What it does</th><th class="r">Trades</th><th class="r">Net</th><th>First</th><th>Last</th><th>Status</th></tr></thead><tbody id="rulesRows"></tbody></table></div>
       </div>
@@ -1920,6 +1927,29 @@ var RULE_NAME = {BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOA
   BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'HOD ladder', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2',
   SR_S5_08: 'S/R stop 5%', SR_R3_08: 'S/R room 3x', SR_S5_08H: 'S/R stop 5% HOD', SR_R3_08H: 'S/R room 3x HOD'};
 function rn(r) { return RULE_NAME[r] || r || ''; }
+// Max 12-05 "organize the site by group or family": every rule belongs to one FAMILY; RUNNING = still trading on paper
+// (after the 12-03 / 12-04 kill lists). Update RUNNING when a rule is switched on / off.
+var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Red candle (first red / zone red)'], ['BAO', 'BAO spike (BAO_ALL)'],
+  ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
+  ['TWIN', 'Ladder twin (killed 12-04)'], ['OTHER', 'Other']];
+var RUNNING = {BAOALL_M: 1, BAOALL_C: 1, BAOALL_ZR: 1, SR_S5_08: 1, SR_R3_08: 1, SR_S5_08H: 1, SR_R3_08H: 1,
+  HODL_R2: 1, FIRST_RED: 1, ZAP_RED: 1};
+function base(r) { r = String(r || ''); for (var p in RULE_PREFIX) if (r.indexOf(p) === 0) return r.slice(p.length); return r; }
+function fam(r, test) {
+  var b = base(r);
+  if (test === 'LIVE_LADDER' || b === 'LIVE' || /_TEST$|LIVE/.test(b)) return 'LIVE';
+  if (/^HODL_/.test(b) || test === 'HOD_LADDER') return 'HOD';
+  if (b === 'FIRST_RED' || b === 'RED_DAY' || /^ZAP_/.test(b) || b === 'CLAUDE_LH') return 'RED';
+  if (/^BAOALL_/.test(b) || test === 'BAO_ALL') return 'BAO';
+  if (/^SR_/.test(b) || test === 'SR' || b === 'LEVEL_ORDERS') return 'SR';
+  if (/^BAOX_/.test(b) || test === 'BAOX') return 'BAOX';
+  if (/^(SPIKE|FLUSH)/.test(b) || test === 'PAPER') return 'SPIKE';
+  if (/^LTWIN_/.test(b) || test === 'LADDER_TWIN') return 'TWIN';
+  return 'OTHER';
+}
+function famName(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return FAMILIES[i][1]; return f; }
+function famOrder(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return i; return 99; }
+function running(r) { return !!RUNNING[r] || !!RUNNING[base(r)]; }
 // Max 12-03 "review strategies again for kill and change font candidates to yellow" - KILL CANDIDATES in yellow on the
 // Scorecard, By rule and Rules pages (hover = why). Max decides Fri 12-04; nothing is switched off by this list.
 // 12-03 Max KILLED (paper off from 12-03): BAOALL_L, BAOALL_LS, BAOX_C1 / C2 / M2 / RED - removed from this list.
@@ -2062,9 +2092,20 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
     var q = (document.getElementById('rulesQ').value || '').toLowerCase();
     var rows = Object.keys(by).map(function (r) { var o = by[r]; o.info = ruleInfo(r); o.active = !!o.last && o.last >= cut; return o; })
       .filter(function (o) { return !q || (o.rule + ' ' + rn(o.rule) + ' ' + (TEST_NAME[o.test] || o.test) + ' ' + o.info).toLowerCase().indexOf(q) >= 0; });
-    rows.sort(function (a, b) { return (b.active - a.active) || (b.last || '').localeCompare(a.last || '') || a.rule.localeCompare(b.rule); });
+    var showOff = (document.getElementById('rulesOff') || {}).checked;
+    rows.forEach(function (o) { o.fam = fam(o.rule, o.test); o.run = running(o.rule); });
+    if (!showOff && !q) rows = rows.filter(function (o) { return o.run; });
+    rows.sort(function (a, b) { return (famOrder(a.fam) - famOrder(b.fam)) || (b.run - a.run) || (b.active - a.active) || (b.last || '').localeCompare(a.last || '') || a.rule.localeCompare(b.rule); });
+    var lastFam = null;
     rows.forEach(function (o) {
-      var st = o.active ? 'ACTIVE' : (o.last ? 'stopped' : 'no trades'), s = ruleStats(o.list.filter(keep));
+      if (o.fam !== lastFam) {
+        lastFam = o.fam;
+        var fr = el('tr'), ftd = el('td', {colspan: '9', style: 'background:var(--card2);font-weight:800;font-size:13px;color:var(--t1);padding:10px 12px;letter-spacing:.3px;'}, famName(o.fam));
+        var cnt = rows.filter(function (y) { return y.fam === o.fam; }), nr = cnt.filter(function (y) { return y.run; }).length;
+        ftd.appendChild(el('span', {style: 'font-weight:500;color:var(--t3);margin-left:10px;font-size:12px;'}, nr + ' running' + (cnt.length > nr ? ', ' + (cnt.length - nr) + ' off' : '')));
+        fr.appendChild(ftd); body.appendChild(fr);
+      }
+      var st = o.run ? (o.active ? 'RUNNING' : 'running (no trade lately)') : 'OFF', s = ruleStats(o.list.filter(keep));
       var tr = el('tr', o.list.length ? {cls: 'click'} : null);
       tr.appendChild(killTd(o.rule, o.rule, 'font-weight:700;white-space:nowrap;'));
       tr.appendChild(killTd(o.rule, RULE_NAME[o.rule] || '', 'white-space:nowrap;'));
@@ -2076,11 +2117,12 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       tr.appendChild(el('td', {cls: 'r ' + cls(s.net), title: 'net with the page filters (premarket only / new rules)'}, s.n ? money(s.net) : ''));
       tr.appendChild(el('td', {style: 'color:var(--t3);white-space:nowrap;'}, o.first));
       tr.appendChild(el('td', {style: 'color:var(--t3);white-space:nowrap;'}, o.last));
-      tr.appendChild(el('td', {style: o.active ? 'color:var(--green);font-weight:700;' : 'color:var(--t3);'}, st));
+      tr.appendChild(el('td', {style: o.run ? 'color:var(--green);font-weight:700;' : 'color:var(--t3);'}, st));
+      if (!o.run) tr.style.opacity = '.55';
       if (o.list.length) tr.onclick = function () { ST.rule = o.rule; showView('trades'); };
       body.appendChild(tr);
     });
-    document.getElementById('rulesLabel').textContent = 'Rules — what every test does · ' + rows.filter(function (o) { return o.active; }).length + ' active, ' + rows.length + ' shown';
+    document.getElementById('rulesLabel').textContent = 'Rules by family · ' + rows.filter(function (o) { return o.run; }).length + ' running' + (showOff || q ? ', ' + rows.filter(function (o) { return !o.run; }).length + ' off shown' : '');
   });
 }
 function ruleInfo(r) {
@@ -2631,7 +2673,20 @@ function stFilters() {                     // fill the filter dropdowns (keeps t
   fill('stTest', [['ALL', 'All tests']].concat(TESTS.filter(function (t) { return all.some(function (x) { return x.test === t; }); }).map(function (t) { return [t, TEST_NAME[t]]; })), ST.test);
   var rules = {}; all.forEach(function (x) { if (ST.test === 'ALL' || x.test === ST.test) rules[x.rule || '-'] = 1; });
   if (ST.rule !== 'ALL' && !rules[ST.rule]) ST.rule = 'ALL';
-  fill('stRule', [['ALL', 'All rules']].concat(Object.keys(rules).sort().map(function (r) { return [r, rn(r)]; })), ST.rule);
+  (function () {                                          // Max 12-05: rules grouped by family, running first
+    var sel = document.getElementById('stRule'); sel.innerHTML = '';
+    var o0 = el('option', {value: 'ALL'}, 'All rules'); if (ST.rule === 'ALL') o0.selected = true; sel.appendChild(o0);
+    var tOf = {}; all.forEach(function (x) { tOf[x.rule || '-'] = x.test; });
+    var g = {}; Object.keys(rules).forEach(function (r) { var f = fam(r, tOf[r]); (g[f] = g[f] || []).push(r); });
+    Object.keys(g).sort(function (a, b) { return famOrder(a) - famOrder(b); }).forEach(function (f) {
+      var og = el('optgroup', {label: famName(f)});
+      g[f].sort(function (a, b) { return (running(b) - running(a)) || rn(a).localeCompare(rn(b)); }).forEach(function (r) {
+        var e = el('option', {value: r}, rn(r) + (rn(r) !== r ? '  [' + r + ']' : '') + (running(r) ? '' : '  (off)'));
+        if (r === ST.rule) e.selected = true; og.appendChild(e);
+      });
+      sel.appendChild(og);
+    });
+  })();
   var tags = [['', 'All tags']];
   TAG_GROUPS.slice(2).forEach(function (g) {
     var vals = {}; all.forEach(function (x) { var v = g[1](x); if (v !== '?') vals[v] = 1; });
