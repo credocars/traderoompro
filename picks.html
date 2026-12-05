@@ -47,6 +47,8 @@ canvas{width:100%;height:300px;display:block}
 .act{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .btn{font:inherit;font-size:13px;font-weight:700;padding:6px 14px;border-radius:8px;border:1px solid var(--border-hi);background:var(--card);color:var(--t2);cursor:pointer}
 .btn.m.on{background:#ca8a04;color:#fff;border-color:#ca8a04}.btn.r.on{background:#475569;color:#fff;border-color:#475569}.btn.k.on{background:#16a34a;color:#fff;border-color:#16a34a}.btn.d.on{background:#dc2626;color:#fff;border-color:#dc2626}
+.imgs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.imgs .th{position:relative;display:inline-block}.imgs img{height:70px;border-radius:6px;border:1px solid var(--border-hi);cursor:zoom-in;display:block}.imgs .th b{position:absolute;top:-6px;right:-6px;background:#dc2626;color:#fff;border-radius:50%;width:18px;height:18px;font-size:12px;line-height:18px;text-align:center;cursor:pointer}.btn.i{display:inline-block}
+#imgView{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;align-items:center;justify-content:center;cursor:zoom-out}#imgView img{max-width:96vw;max-height:94vh;border-radius:8px}
 .saved{font-size:12px;color:var(--mute)}
 .res{margin-top:8px;font-size:13px;padding:6px 10px;border-radius:8px;background:var(--card2)}
 table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--card2);padding:9px 12px;text-align:left;font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px}
@@ -60,6 +62,7 @@ td{padding:8px 12px;border-bottom:1px solid var(--border);font-variant-numeric:t
 <body>
 <div id="loading" style="padding:60px;color:var(--t2)">Loading…</div>
 <div id="denied"><h2 style="color:#fff">Restricted Area</h2>This page is for course instructors only. <a class="lnk" href="courses.html">← Back to Courses</a></div>
+<div id="imgView" onclick="this.style.display='none'"><img></div>
 <div id="app" style="display:none">
   <div class="top">
     <div><div class="title">VWAP Picks</div><div class="sub">Claude's bounce-to-VWAP short candidates for the open — posted by the scanner at 04:02 (preliminary) and 09:00 (final). Keep or delete each pick and say why. Plan = your rule: 30% starter in the zone, stop over the first resistance pivot (setup invalid), add the rest only on the breakdown under VWAP, cover in steps at support pivots. Paper — not a tested rule yet. Private — instructors only.</div></div>
@@ -85,7 +88,7 @@ td{padding:8px 12px;border-bottom:1px solid var(--border);font-variant-numeric:t
   <div class="note">How picks are made: the scanner's list (04:02 runners of the last 2 sessions; 09:00 today's gappers + day-2 / day-3 runners with 500K+ premarket shares) → skip: price outside $1–10, no float data, acquisition news, insiders + institutions 75%+, premarket volume under 500K (final list). Points: liquidity, spike-day close far off its high / under its VWAP, real spike (+50%), premarket $ volume, already faded off the PM high (sitting at the PM high = minus), fresh dilution, no news, IB borrow; minus for 50%+ owned, 30%+ short interest, float under 2M, day 3. Plan (Max 12-05): zone = VWAP (premarket VWAP at 09:00, the spike day's VWAP at 04:02) up to the first resistance pivot above it; STOP for the whole position just over that pivot's top (no $ stop); starter 30% in the zone, the other 70% only on a 1-min close under VWAP −0.5%; cover 1/3 at T1, 1/3 at T2, the rest at T3 (support pivots); full size = $150 risk to the stop, 100–300 sh. Result after the open: the same plan replayed on the 1-min bars, $ before costs.</div>
 </div>
 <script>
-var ROOT='traderoom/admin_review', IDX={}, DAY=null, DATA=null, NOTES={}, SKN={}, VIEW='picks', USER=null;
+var ROOT='traderoom/admin_review', IDX={}, DAY=null, DATA=null, NOTES={}, SKN={}, IMGS={}, VIEW='picks', USER=null;
 firebase.auth().onAuthStateChanged(function(u){
   if(!u){location.href='courses.html';return;}USER=u;
   firebase.database().ref('traderoom/users/'+u.uid).get().then(function(s){
@@ -105,8 +108,8 @@ function start(){
 function arr(o){if(Array.isArray(o))return o.map(function(v){return v===undefined?null:v;});var a=[];o=o||{};for(var i in o)a[+i]=o[i];for(var j=0;j<a.length;j++)if(a[j]===undefined)a[j]=null;return a;}
 function fixS(s){if(!s)return null;['o','h','l','c','v'].forEach(function(k){s[k]=arr(s[k]);});return s;}
 function loadDay(d){DAY=d;document.getElementById('daySel').value=d;if(location.hash!=='#'+d)history.replaceState(null,'','#'+d);
-  Promise.all([firebase.database().ref(ROOT+'/picks/'+d).get(),firebase.database().ref(ROOT+'/notes/_picks/'+d).get(),firebase.database().ref(ROOT+'/notes/_skipped/'+d).get()]).then(function(r){
-    DATA=r[0].val()||{};NOTES=r[1].val()||{};SKN=r[2].val()||{};
+  Promise.all([firebase.database().ref(ROOT+'/picks/'+d).get(),firebase.database().ref(ROOT+'/notes/_picks/'+d).get(),firebase.database().ref(ROOT+'/notes/_skipped/'+d).get(),firebase.database().ref(ROOT+'/notes/_img/'+d).get()]).then(function(r){
+    DATA=r[0].val()||{};NOTES=r[1].val()||{};SKN=r[2].val()||{};IMGS=r[3].val()||{};
     var rows=DATA.rows||{};Object.keys(rows).forEach(function(k){var x=rows[k];x.prev=fixS(x.prev);x.today=fixS(x.today);x.plan.t=arr(x.plan.t);x.why=arr(x.why);x.risks=arr(x.risks);x.skip_if=arr(x.skip_if);x.plan.zone=arr(x.plan.zone);});
     render();});}
 function view(v){VIEW=v;document.querySelectorAll('#views .tab').forEach(function(b){b.classList.toggle('on',b.dataset.v===v);});render();}
@@ -147,6 +150,29 @@ function draw(cv,s,p,label){
   g.fillStyle='#CBD5E1';g.font='11px system-ui';g.fillText(label,L+6,T+12);
 }
 function outcomeBadge(o){if(!o)return '';var c=String(o).indexOf('STOP')===0?'#dc2626':o==='NO TOUCH'?'#64748B':o==='OPEN'?'#ca8a04':'#16a34a';return '<span class="badge" style="background:'+c+';color:#fff">'+esc(o)+'</span>';}
+
+/* chart images: stored as small JPEGs in the database under notes/_img/<day>/<SYM> */
+function shrink(file){return new Promise(function(ok,bad){var fr=new FileReader();fr.onerror=bad;fr.onload=function(){var im=new Image();im.onerror=bad;im.onload=function(){
+  var M=1600,w=im.width,h=im.height,k=Math.min(1,M/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  var g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+  var q=.85,u=c.toDataURL('image/jpeg',q);while(u.length>700000&&q>.4){q-=.15;u=c.toDataURL('image/jpeg',q);}ok(u);};im.src=fr.result;};fr.readAsDataURL(file);});}
+function imgBox(sym){var b=document.createElement('div');b.className='imgs';
+  function paint(){var m=IMGS[sym]||{},ks=Object.keys(m).sort();b.innerHTML='';
+    ks.forEach(function(k){var w=document.createElement('span');w.className='th';w.innerHTML='<img src="'+m[k].d+'" title="click to open"><b title="delete image">×</b>';
+      w.querySelector('img').onclick=function(){showImg(m[k].d);};
+      w.querySelector('b').onclick=function(){if(!confirmDel())return;firebase.database().ref(ROOT+'/notes/_img/'+DAY+'/'+sym+'/'+k).remove().then(function(){delete m[k];paint();}).catch(function(e){st.textContent='not deleted: '+e.message;});};
+      b.appendChild(w);});
+    var lab=document.createElement('label');lab.className='btn i';lab.innerHTML='📎 Add chart<input type="file" accept="image/*" multiple style="display:none">';b.appendChild(lab);
+    lab.querySelector('input').onchange=function(){add([].slice.call(this.files));this.value='';};
+    var st=document.createElement('span');st.className='saved';st.textContent=ks.length?'':'or paste an image (Ctrl+V) in the note box';b.appendChild(st);b._st=st;}
+  function add(files){files=files.filter(function(f){return /^image\//.test(f.type);});if(!files.length)return;b._st.textContent='uploading…';
+    Promise.all(files.map(function(f){return shrink(f).then(function(u){var r=firebase.database().ref(ROOT+'/notes/_img/'+DAY+'/'+sym).push();var o={d:u,t:new Date().toISOString(),by:USER.email||''};
+      return r.set(o).then(function(){(IMGS[sym]=IMGS[sym]||{})[r.key]=o;});});})).then(paint).catch(function(e){b._st.textContent='not saved: '+e.message;});}
+  b.add=add;paint();return b;}
+function confirmDel(){return window.confirm('Delete this image?');}
+function hookPaste(inp,box){inp.addEventListener('paste',function(e){var it=[].slice.call((e.clipboardData||{}).items||[]).filter(function(x){return x.kind==='file'&&/^image\//.test(x.type);});
+  if(it.length){e.preventDefault();box.add(it.map(function(x){return x.getAsFile();}));}});}
+function showImg(u){var o=document.getElementById('imgView');o.querySelector('img').src=u;o.style.display='flex';}
 function render(){
   document.getElementById('picks').style.display=VIEW==='picks'?'flex':'none';
   document.getElementById('skipped').style.display=VIEW==='picks'?'block':'none';
@@ -192,6 +218,7 @@ function render(){
       firebase.database().ref(ROOT+'/notes/_picks/'+DAY+'/'+x.sym).set(o).then(function(){NOTES[x.sym]=o;el.className='card'+(cur==='delete'?' del':cur==='keep'?' keep':'');
         el.querySelector('.btn.k').classList.toggle('on',cur==='keep');el.querySelector('.btn.d').classList.toggle('on',cur==='delete');el.querySelector('.saved').textContent='saved '+new Date().toTimeString().slice(0,5);})
       .catch(function(e){el.querySelector('.saved').textContent='not saved: '+e.message;});}
+    var ib=imgBox(x.sym);el.appendChild(ib);hookPaste(inp,ib);
     el.querySelector('.btn.k').onclick=function(){save('keep');};el.querySelector('.btn.d').onclick=function(){save('delete');};el.querySelector('.btn.s').onclick=function(){save();};
   });
   var sk=(DATA&&DATA.skipped)||{},ks=Object.keys(sk).sort(),sb=document.getElementById('skipped');
@@ -204,7 +231,8 @@ function render(){
       (o.v||o.why?ref.set(o):ref.remove()).then(function(){SKN[sym]=o;tr.querySelector('.btn.m').classList.toggle('on',cur==='miss');tr.querySelector('.btn.r').classList.toggle('on',cur==='right');tr.querySelector('.saved').textContent='saved '+new Date().toTimeString().slice(0,5);})
       .catch(function(e){tr.querySelector('.saved').textContent='not saved: '+e.message;});}
     tr.querySelector('.btn.m').onclick=function(){save('miss');};tr.querySelector('.btn.r').onclick=function(){save('right');};tr.querySelector('.btn.s').onclick=function(){save();};
-    inp.onkeydown=function(e){if(e.key==='Enter')save();};});
+    inp.onkeydown=function(e){if(e.key==='Enter')save();};
+    var ib=imgBox(sym);tr.lastElementChild.appendChild(ib);hookPaste(inp,ib);});
 }
 function scorecard(){
   var box=document.getElementById('score');box.innerHTML='<div class="meta" style="padding:20px 24px">Loading…</div>';
