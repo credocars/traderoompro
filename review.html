@@ -693,7 +693,7 @@ body{display:flex;}
         <div style="display:flex;gap:10px;align-items:center;margin:6px 0 10px;flex-wrap:wrap;">
           <input id="rulesQ" class="rv-select" placeholder="search: ZR, zone, VWAP, ladder…" oninput="buildRulesPage()" style="min-width:260px;">
           <label style="font-size:13px;color:var(--t2);display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" id="rulesOff" onchange="buildRulesPage()"> show killed / off rules</label>
-          <span style="color:var(--t3);font-size:12px;">Running = still trading on paper. Click a rule = its trades. Paper rules use simulated fills; LIVE = real money.</span>
+          <span style="color:var(--t3);font-size:12px;">Running = still trading on paper. Trades "27 / 56" = 27 since the new exits (11-13), 56 in total - "Old rules" shows all. Click a rule = all its trades. Paper rules use simulated fills; LIVE = real money.</span>
         </div>
         <div style="overflow-x:auto;"><table class="rv-table"><thead><tr><th>Rule</th><th>Name</th><th>Test</th><th style="min-width:340px;">What it does</th><th class="r">Trades</th><th class="r">Net</th><th>First</th><th>Last</th><th>Status</th></tr></thead><tbody id="rulesRows"></tbody></table></div>
       </div>
@@ -2113,13 +2113,19 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       var tdi = el('td', {style: 'white-space:normal;max-width:420px;font-size:13px;' + (o.info ? '' : 'color:var(--red);')}, o.info || 'no description yet');
       if (ruleMore(o.rule)) { tdi.title = ruleMore(o.rule); tdi.appendChild(el('div', {style: 'color:var(--t3);font-size:11px;margin-top:2px;'}, 'details: hover')); }
       tr.appendChild(tdi);
-      tr.appendChild(el('td', {cls: 'r'}, o.list.length || ''));
+      var nk = o.list.filter(keep).length;                 // Max 12-05: count = what the Trades page shows (new rules / premarket)
+      var tdn = el('td', {cls: 'r', title: o.list.length + ' trades in total; ' + nk + ' with the page filters (from ' + RULES_FROM + ' new exits' + (PM_ONLY ? ', premarket only' : '') + ') - use the Old rules button to see all'}, o.list.length ? (nk === o.list.length ? nk : nk + ' / ' + o.list.length) : '');
+      tr.appendChild(tdn);
       tr.appendChild(el('td', {cls: 'r ' + cls(s.net), title: 'net with the page filters (premarket only / new rules)'}, s.n ? money(s.net) : ''));
       tr.appendChild(el('td', {style: 'color:var(--t3);white-space:nowrap;'}, o.first));
       tr.appendChild(el('td', {style: 'color:var(--t3);white-space:nowrap;'}, o.last));
       tr.appendChild(el('td', {style: o.run ? 'color:var(--green);font-weight:700;' : 'color:var(--t3);'}, st));
       if (!o.run) tr.style.opacity = '.55';
-      if (o.list.length) tr.onclick = function () { ST.rule = o.rule; showView('trades'); };
+      if (o.list.length) tr.onclick = function () {      // Max 12-05: a rule click shows ALL its trades - other filters cleared
+        ST.ib = 'ALL'; ST.test = 'ALL'; ST.tag = ''; ST.sym = ''; ST.from = ''; ST.to = ''; TL_PAGE = 0; TL_REASON = '';
+        ['stIb', 'stFrom', 'stTo', 'stSym'].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = id === 'stIb' ? 'ALL' : ''; });
+        ST.rule = o.rule; showView('trades');
+      };
       body.appendChild(tr);
     });
     document.getElementById('rulesLabel').textContent = 'Rules by family · ' + rows.filter(function (o) { return o.run; }).length + ' running' + (showOff || q ? ', ' + rows.filter(function (o) { return !o.run; }).length + ' off shown' : '');
