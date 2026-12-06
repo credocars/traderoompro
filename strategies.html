@@ -564,7 +564,7 @@ var STRATS = [
    hist: {n: null, net: null, pf: null, pf26: null, note: 'History removed 11-13 (old exits). A 2-year re-run with the new exits (entries end 09:00, all out 09:30) is still to do.'},
    sample: SRday(true), vwap: [2.00, 2.20], marks: [['07:48', 2.50, 'X', 'high of day 2.50'], ['08:20', 2.40, 'X', 'lower high: skipped'], ['08:44', 2.48, 'S', 'short the HOD retest'], ['08:58', 2.10, 'C', 'cover 2.10']],
    lines: [[2.575, C.red, 'stop 2.575'], [2.50, C.gold, 'high of day 2.50'], [2.10, C.green, 'target 2.10']], start: '08:00'},
-  {id: 'FR', test: 'PAPER', rule: 'FIRST_RED', short: 'Short the first red 1-min candle after a new high of the day — only when the spike is at least a normal size for the stock (zone Z1 and up). Your bot exits.', name: 'First red candle', status: 'REVIVED on paper from 12-07 (Max 12-06): simulated fills (IB paper rarely filled it), HOD entry chain, zone Z1+ filter · was off 12-03 to 12-06', statusShort: 'paper again from 12-07',
+  {id: 'FR', test: 'PAPER', rule: 'FIRST_RED', code: 'ZONE_RED', short: 'Short the first red 1-min candle after a new high of the day — only when the spike is at least a normal size for the stock (zone Z1 and up). Your bot exits.', name: 'Zone red candle (was FIRST_RED)', status: 'REVIVED on paper from 12-07 (Max 12-06): simulated fills (IB paper rarely filled it), HOD entry chain, zone Z1+ filter · was off 12-03 to 12-06', statusShort: 'paper again from 12-07',
    rules: ['Signal = the ENTRY alert on the scanner / MOMO scanner stocks: the first red 1-2 min candle after the high', 'HOD entry chain: new high of day on a volume push → first red candle within 3 min → room to VWAP', 'ZONE FILTER (from 12-07): the price must be at / above Z1 of the stock\'s market cap × float group (where 25% of past spikes of that kind topped) — a smaller move is skipped and waits for a later red candle', '$2–10, up $1 or 25%+ over the previous close, a big spike right before the red candle, fade room to the first TP, IB borrow needed', 'Exits = your bot rules on paper: adds, TP steps, ESL, trend exit (2 green 2-min candles), 30-min red rule; entries until 09:00, all out 09:30', 'Twins on the same signal: G2_ (out on 2 green candles), PCT_ (5% steps), S50_ ($0.50 steps), SM_ (small move), NB_ (no IB borrow)'],
    hist: {n: null, net: null, pf: null, pf26: null, note: 'Why the Z1 filter: on the SPIKE signal replay (594 trades, walk-forward zones) shorts below Z1 lost −$9,370 (PF 0.63) and from Z1 up made +$30,111 (PF 1.93). FIRST_RED itself has only a few trades since the new exits (11-13) — judge the 12-07+ trades on the Rules page.'},
    sample: [['06:30', 2.00], ['06:40', 2.20], ['06:50', 2.55], ['06:55', 2.85], ['06:58', 3.05], ['07:00', 2.92], ['07:05', 2.80], ['07:12', 2.65], ['07:20', 2.55], ['07:30', 2.50]],
@@ -745,7 +745,7 @@ function card(s) {
   var c = el('div', {cls: 'sl-card', id: 'card_' + s.id});
   var head = el('div', {cls: 'sl-card-head'});
   var h = el('div', {cls: 'sl-h'}, s.name);
-  h.appendChild(el('span', {cls: 'sl-code'}, s.rule));
+  h.appendChild(el('span', {cls: 'sl-code'}, s.code || s.rule));   // Max 12-06: FIRST_RED shown as ZONE_RED
   h.appendChild(el('span', {cls: 'sl-badge'}, s.status === 'paper' ? 'ON PAPER — new rules from 11-13' : s.status));
   head.appendChild(h);
   if (s.short) head.appendChild(el('div', {cls: 'sl-sub', style: 'font-size:14px;color:var(--t1);margin-top:4px;'}, s.short));   // Max 11-24: simple words first
@@ -890,7 +890,7 @@ function showReplay() {
     var s = REPLAY.rules[k], o = s.old || {}, w = s.new || {}, tr = el('tr', {cls: 'click'}), ch = (w.net || 0) - (o.net || 0);
     O += o.net || 0; N += w.net || 0; n += w.n || 0;
     tr.onclick = function () { replayDetail(k); };
-    tr.appendChild(el('td', null, s.test)); tr.appendChild(el('td', {style: 'font-weight:700;'}, s.rule));
+    tr.appendChild(el('td', null, s.test)); tr.appendChild(el('td', {style: 'font-weight:700;'}, s.code || s.rule));
     tr.appendChild(el('td', {cls: 'r'}, w.n || 0));
     tr.appendChild(colorTd(el('td', {cls: 'r'}, money(o.net || 0)), o.net || 0));
     tr.appendChild(el('td', {cls: 'r'}, w.n ? pfTxt(o.pf >= 99 ? Infinity : o.pf) : '—'));
