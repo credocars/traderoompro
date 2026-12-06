@@ -1326,11 +1326,12 @@ function scoreRow(test, rule, list) {
   var breach = list.filter(function (y) { var sh = Math.abs(y.shares || 0); return (y.net || 0) * (sh > 1000 ? 1000 / sh : 1) < -300; }).length
              + Object.keys(byDay).filter(function (d) { return byDay[d] < -500; }).length;
   var pf = x.pfv, last10 = list.slice(-10).reduce(function (a, y) { return a + (y.net || 0); }, 0);
-  x.score = (pf >= 2 ? 35 : pf >= 1.5 ? 28 : pf >= 1.2 ? 20 : pf >= 1 ? 10 : 0)
-          + (x.p100 > 10 ? 15 : x.p100 > 0 ? 8 : 0)
-          + (breach === 0 ? 20 : breach === 1 ? 10 : 0)
-          + 10                                                     // execution: not checked on the website = n/a
-          + (last10 > 0 ? 5 : 0) + (longest <= 4 ? 5 : 0);
+  var sp = [pf >= 2 ? 35 : pf >= 1.5 ? 28 : pf >= 1.2 ? 20 : pf >= 1 ? 10 : 0, x.p100 > 10 ? 15 : x.p100 > 0 ? 8 : 0,
+            breach === 0 ? 20 : breach === 1 ? 10 : 0, 10, last10 > 0 ? 5 : 0, longest <= 4 ? 5 : 0];   // execution: not checked = 10
+  x.score = sp.reduce(function (a, b) { return a + b; }, 0);
+  x.scoreWhy = 'PF ' + x.pf + ': ' + sp[0] + '/35 (1.2+ = 20, 1.5+ = 28, 2.0+ = 35) | per 100 sh ' + money(x.p100) + ': ' + sp[1] + '/15 (over $10 = 15)'
+    + ' | risk: ' + breach + ' trade(s) below -$300 / day(s) below -$500: ' + sp[2] + '/20 | execution 10/10 | last 10 trades ' + money(last10) + ': ' + sp[4] + '/5'
+    + ' | longest losing streak ' + longest + ': ' + sp[5] + '/5  =  ' + x.score + ' (A 80+, B 65+, C 50+, D 35+)';
   x.grade = x.score >= 80 ? 'A' : x.score >= 65 ? 'B' : x.score >= 50 ? 'C' : x.score >= 35 ? 'D' : 'F';
   x.last = list.length ? (list[list.length - 1]._day || DAY || '') : '';
   x.kind = /^LIVE/.test(test) ? 'LIVE' : 'paper';
@@ -1359,7 +1360,7 @@ function buildScore() {
     tr.appendChild(el('td', {cls: 'r'}, x.n)); tr.appendChild(el('td', {cls: 'r'}, x.days)); tr.appendChild(el('td', {cls: 'r'}, x.win + '%'));
     tr.appendChild(el('td', {cls: 'r ' + cls(x.net)}, money(x.net))); tr.appendChild(el('td', {cls: 'r ' + cls(x.p100)}, money(x.p100)));
     tr.appendChild(el('td', {cls: 'r'}, x.pf)); tr.appendChild(el('td', {cls: 'r ' + cls(x.worst)}, money(x.worst) + (x.worstSym ? ' ' + x.worstSym : '')));
-    tr.appendChild(el('td', {cls: 'r ' + cls(x.dd)}, money(x.dd))); tr.appendChild(el('td', {cls: 'r', style: 'font-weight:700;'}, x.score));
+    tr.appendChild(el('td', {cls: 'r ' + cls(x.dd)}, money(x.dd))); tr.appendChild(el('td', {cls: 'r', style: 'font-weight:700;', title: x.scoreWhy}, x.score));
     tr.appendChild(el('td', {cls: GC[x.grade], style: 'font-weight:800;'}, x.grade));
     tr.appendChild(el('td', {style: x.status === 'KEEP' ? 'color:var(--green);font-weight:700;' : (/FIX|RETIRE/.test(x.status) ? 'color:var(--red);' : 'color:var(--t2);')}, x.status));
     tr.appendChild(el('td', {style: 'color:var(--t3);'}, x.last));
@@ -2147,7 +2148,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       cell(sc && s.pf, '', 'profit factor = gross wins / gross losses', sc ? (s.pf === '∞' || parseFloat(s.pf) >= 1.3 ? 'color:var(--green);' : parseFloat(s.pf) < 1 ? 'color:var(--red);' : '') : '');
       cell(sc && (money(sc.worst) + (sc.worstSym ? ' ' + sc.worstSym : '')), sc && cls(sc.worst), '', 'white-space:nowrap;');
       cell(sc && money(sc.dd), sc && cls(sc.dd), 'max drawdown of the running total');
-      cell(sc && sc.score, '', 'Scorecard score 0-100', 'font-weight:700;');
+      cell(sc && sc.score, '', sc ? sc.scoreWhy : '', 'font-weight:700;');
       var tg = el('td', {cls: sc ? GC2[sc.grade] : '', style: 'font-weight:800;'}, sc ? sc.grade : ''); tr.appendChild(tg);
       var tv = el('td', {style: 'white-space:nowrap;' + (sc ? (sc.status === 'KEEP' ? 'color:var(--green);font-weight:700;' : (/FIX|RETIRE/.test(sc.status) ? 'color:var(--red);' : 'color:var(--t2);')) : '')}, sc ? sc.status : '');
       tr.appendChild(tv);
