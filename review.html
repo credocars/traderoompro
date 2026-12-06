@@ -1925,7 +1925,7 @@ var TV_SYM = null;
 // readable rule names (Max 10-30); the codes stay in the data
 var RULE_NAME = {BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOALL_LS: 'Ladder + 30% stop',
   BAOALL_C: 'Ladder + confirm', BAOALL_F: 'Fade every push', BAOALL_SP: 'Scale-in 3%', BAOALL_SD: 'Scale-in $ steps',
-  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_MH: 'HOD stop $250', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'HOD ladder', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2', HODLIVE: 'HOD LIVE (real)', 'FAM:HOD': 'ALL HOD (paper + live)', ZRLIVE: 'ZR LIVE (real)', LTWIN_BOTH: 'Twin BOT + HOD chain',
+  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_MH: 'HOD stop $250', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'HOD ladder', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2', HODLIVE: 'HOD LIVE (real)', 'FAM:HOD': 'HOD_ALL (paper + live)', ZRLIVE: 'ZR LIVE (real)', LTWIN_BOTH: 'Twin BOT + HOD chain',
   SR_S5_08: 'S/R stop 5%', SR_R3_08: 'S/R room 3x', SR_S5_08H: 'S/R stop 5% HOD', SR_R3_08H: 'S/R room 3x HOD'};
 function rn(r) { return RULE_NAME[r] || r || ''; }
 // Max 12-05 "organize the site by group or family": every rule belongs to one FAMILY; RUNNING = still trading on paper
@@ -1952,7 +1952,7 @@ function fam(r, test) {
 function famName(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return FAMILIES[i][1]; return f; }
 function famOrder(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return i; return 99; }
 // Max 12-06: 'FAM:HOD' = every trade of the HOD family together (paper + live) - first row of the HOD group
-var FAM_ALL = {HOD: 'ALL HOD (paper + live)'};
+var FAM_ALL = {HOD: 'HOD all (paper + live)'};
 function ruleOk(x, r) { if (r === 'ALL') return true; if (String(r).indexOf('FAM:') === 0) return fam(x.rule, x.test) === r.slice(4); return x.rule === r; }
 function running(r) { return !!RUNNING[r] || !!RUNNING[base(r)]; }
 // Max 12-03 "review strategies again for kill and change font candidates to yellow" - KILL CANDIDATES in yellow on the
@@ -2127,7 +2127,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       }
       var st = o.run ? (o.active ? 'RUNNING' : 'running (no trade lately)') : 'OFF', s = ruleStats(o.list.filter(keep));
       var tr = el('tr', o.list.length ? {cls: 'click'} : null);
-      tr.appendChild(killTd(o.rule, o.top ? 'ALL ' + o.fam : o.rule, 'font-weight:700;white-space:nowrap;' + (o.top ? 'color:var(--green);' : '')));
+      tr.appendChild(killTd(o.rule, o.top ? o.fam + '_ALL' : o.rule, 'font-weight:700;white-space:nowrap;' + (o.top ? 'color:var(--green);' : '')));
       tr.appendChild(killTd(o.rule, o.top ? FAM_ALL[o.fam] : (RULE_NAME[o.rule] || ''), 'white-space:nowrap;' + (o.top ? 'font-weight:700;' : '')));
       tr.appendChild(el('td', {style: 'white-space:nowrap;color:var(--t2);'}, TEST_NAME[o.test] || o.test || ''));
       var tdi = el('td', {style: 'white-space:normal;max-width:420px;font-size:13px;' + (o.info ? '' : 'color:var(--red);')}, o.info || 'no description yet');
