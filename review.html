@@ -1957,11 +1957,13 @@ function fam(r, test) {
 function famName(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return FAMILIES[i][1]; return f; }
 function famOrder(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return i; return 99; }
 // Max 12-06: 'FAM:HOD' = every trade of the HOD family together (paper + live) - first row of the HOD group
-var FAM_ALL = {HOD: 'HOD all (paper + live)', RED: 'Red candle all (paper)'};
+var FAM_ALL = {HOD: 'HOD all (paper + live)', RED: 'Red candle all (paper)', BAO: 'BAO spike all (paper)'};
 var FAM_ALL_INFO = {HOD: 'All running HOD rules together (paper + live). The same stock can be booked by several rules.',
+  BAO: 'All running BAO spike rules together (M, MH, C, ZR). The same spike can be booked by several rules.',
   RED: 'All running red-candle rules together (FIRST_RED + its twins). The same stock can be booked by several rules.'};
 // Max 12-06: what every rule of the family shares - shown once above its rules; each rule row then says only how it differs
-var FAM_DESC = {RED: 'Every red-candle rule: short the FIRST RED 1-min candle after a new high, only when the HOD entry chain passes (new HOD on a volume push -> first red candle within 3 min -> room to VWAP). Exits = your bot rules on paper: adds, TP steps, ESL, trend exit (2 green 2-min candles), 30-min red rule; entries until 09:00, all out 09:30. Paper = simulated fills.',
+var FAM_DESC = {BAO: 'Every BAO spike rule: the BAO_ALL spike signal - a stock up 30%+ in 15 min, still within 8% of its spike high and 10%+ above VWAP, with volume (50K shares in the spike window, 200K today); float 1M+, up $0.30+ over the close, no slow staircase climb, no SPAC, no short more than 50% over the 15-min low; from 12-04 the HOD entry chain too (new HOD on volume -> first red 1-min candle -> room). Entries 04:00-09:00, all out 09:30. Paper = simulated fills. The rules differ only in SIZE, STOP and EXIT.',
+  RED: 'Every red-candle rule: short the FIRST RED 1-min candle after a new high, only when the HOD entry chain passes (new HOD on a volume push -> first red candle within 3 min -> room to VWAP). Exits = your bot rules on paper: adds, TP steps, ESL, trend exit (2 green 2-min candles), 30-min red rule; entries until 09:00, all out 09:30. Paper = simulated fills.',
   HOD: 'Every HOD rule: MOMO stocks 04:00-09:00. Short 100 at a NEW HIGH OF THE DAY once the HOD entry chain passes (new HOD on volume -> first red 1-min candle -> room). Add 100 each step higher ($0.10 under $3, $0.25 at $3+), cover 100 each step down; loss cap $250 a stock (done for the day); all out 09:30. Paper = simulated fills.'};
 function ruleOk(x, r) { if (r === 'ALL') return true; if (String(r).indexOf('FAM:') === 0) return fam(x.rule, x.test) === r.slice(4) && running(x.rule); return x.rule === r; }   // Max 12-06: running rules only (killed HODL_3 out)
 function running(r) { return !!RUNNING[r] || !!RUNNING[base(r)]; }
@@ -2042,19 +2044,19 @@ var RULE_INFO = {
   BAOALL_L: 'Short in 5 small pieces as it spikes up. Out at VWAP. No stop.',
   BAOALL_LS: 'Same ladder, plus one hard stop 30% above.',
   BAOALL_LM: 'Same ladder, plus your bot\'s max loss per trade.',
-  BAOALL_C: 'Same ladder, plus a 7% stop that must hold 3 seconds.',
+  BAOALL_C: 'Ladder: 5 x 200 sh, a piece every 2% higher. Stop 7% above (must hold 3 s). Out at VWAP / spike midpoint / 10 min.',
   BAOALL_X: 'Same ladder, take profit in 3 parts on the way down.',
   BAOALL_R: 'Same ladder, all out when a 1-min candle breaks the last high.',
   BAOALL_F: 'Short every new push, cover each dip.',
   BAOALL_B: 'Your bot\'s rules: 500 sh + adds, 5% steps.',
-  BAOALL_M: 'Your bot\'s rules: 500 sh + two adds of 100.',
-  BAOALL_MH: 'Like M, but one stop just above the high of day, $250 risk, small starter, add only on the breakdown.',
+  BAOALL_M: 'Your bot\'s exits: 500 sh + 2 adds of 100 (max 700), TP / ESL in $ steps by price, $250 cap.',
+  BAOALL_MH: 'NEW 12-07. One stop just above the HOD that triggered (HOD + 1%). Size = $250 / stop distance (100-500 sh): 30% starter, the rest only on the breakdown.',
   BAOALL_1: 'One short, one exit: 10c profit or stop at the premarket high.',
   BAOALL_ONE: 'One short, one exit: 10c profit or stop at the premarket high.',
   BAOALL_SP: 'Add a piece every 3% up, take profit every 3% down.',
   BAOALL_SD: 'Add a piece every $ step up, take profit every step down.',
   BAOALL_LF: 'One 500 sh short on a big spike well above VWAP. Out at VWAP.',
-  BAOALL_ZR: 'Short the spike inside the price zones. Stop just above the next zone. Risk $250. Out at VWAP.',
+  BAOALL_ZR: 'Only inside zones Z1-Z4. Stop = the next zone line above + 1%. Size = $250 / stop (max 1,000 sh, only what IB lends). Out at VWAP. Paper twin of ZR LIVE.',
   SR_S5_08: 'Short at today\'s resistance. Stop 5% above. Target the next support.',
   SR_R3_08: 'Short at today\'s resistance. Stop 3% above. Needs 3x room to target.',
   SR_S5_08H: 'Short a retest of the high of day. Stop 5% above.',
@@ -2176,7 +2178,8 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       tr.appendChild(killTd(o.rule, o.top ? o.fam + '_ALL' : ruleShow(o.rule), 'font-weight:700;white-space:nowrap;' + (o.top ? 'color:var(--green);' : '')));
       tr.appendChild(killTd(o.rule, o.top ? FAM_ALL[o.fam] : (RULE_NAME[o.rule] || ''), 'white-space:nowrap;' + (o.top ? 'font-weight:700;' : '')));
       tr.appendChild(el('td', {style: 'white-space:nowrap;color:var(--t2);'}, TEST_NAME[o.test] || o.test || ''));
-      var tdi = el('td', {style: 'white-space:normal;max-width:420px;font-size:13px;' + (o.info ? '' : 'color:var(--red);')}, o.info || 'no description yet');
+      var infoTxt = o.info && !o.run && !o.top && !/^OFF/.test(o.info) ? 'OFF. ' + o.info : o.info;   // Max 12-07: an off rule says so first
+      var tdi = el('td', {style: 'white-space:normal;max-width:420px;font-size:13px;' + (o.info ? '' : 'color:var(--red);')}, infoTxt || 'no description yet');
       if (ruleMore(o.rule)) { tdi.title = ruleMore(o.rule); tdi.appendChild(el('div', {style: 'color:var(--t3);font-size:11px;margin-top:2px;'}, 'details: hover')); }
       tr.appendChild(tdi);
       if (o.top) tr.style.borderBottom = '2px solid var(--line, #334)';
