@@ -693,6 +693,7 @@ body{display:flex;}
         <div style="display:flex;gap:10px;align-items:center;margin:6px 0 10px;flex-wrap:wrap;">
           <input id="rulesQ" class="rv-select" placeholder="search: ZR, zone, VWAP, ladder…" oninput="buildRulesPage()" style="min-width:260px;">
           <label style="font-size:13px;color:var(--t2);display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" id="rulesOff" onchange="buildRulesPage()"> show killed / off rules</label>
+          <label title="Leave out the paper trades a live test could not take: float under 1M, China / HK / Macau (tagged on the HOD rules from 12-07, float / country tags on BAO rules)" style="font-size:13px;color:var(--t2);display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" id="rulesLiveOnly" onchange="buildRulesPage()"> live-eligible only</label>
           <span id="rulesWinBtns" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="color:var(--t3);font-size:12px;font-weight:700;">JUDGE ON</span><button class="rv-tab active" data-w="ALL" onclick="rulesWin('ALL')">All</button><button class="rv-tab" data-w="D30" onclick="rulesWin('D30')">30D</button><button class="rv-tab" data-w="D60" onclick="rulesWin('D60')">60D</button><button class="rv-tab" data-w="D90" onclick="rulesWin('D90')">90D</button><span style="width:8px;"></span><button class="rv-tab" data-w="T30" onclick="rulesWin('T30')">Last 30 tr</button><button class="rv-tab" data-w="T60" onclick="rulesWin('T60')">Last 60 tr</button><button class="rv-tab" data-w="T90" onclick="rulesWin('T90')">Last 90 tr</button></span>
           <span style="color:var(--t3);font-size:12px;">Running = still trading on paper. Trades "27 / 56" = 27 since the new exits (11-13), 56 in total - "Old rules" shows all. Click a rule = all its trades. Paper rules use simulated fills; LIVE = real money.</span>
         </div>
@@ -2103,13 +2104,20 @@ function rulesWin(w) {
   Array.prototype.forEach.call(document.querySelectorAll('#rulesWinBtns .rv-tab'), function (b) { b.classList.toggle('active', b.getAttribute('data-w') === w); });
   buildRulesPage();
 }
+function notLive(x) {                      // Max 12-06: a trade a live test could not take (float < 1M or China / HK / Macau)
+  var t = x.tags || {}, c = String(t.country || t.country_b || '').toUpperCase(), f = String(t.float_b || '');
+  if (t.live_ok === 'no') return true;
+  if (/^(CN|HK|MO)$/.test(c)) return true;
+  return f === '<0.5M' || f === '0.5-1M';
+}
 function winList(list) {                   // page filters, then the window; oldest first
-  var l = list.filter(keep).sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); });
+  var lo = (document.getElementById('rulesLiveOnly') || {}).checked;
+  var l = list.filter(keep).filter(function (x) { return !lo || !notLive(x); }).sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); });
   if (RULES_WIN[0] === 'T') return l.slice(-parseInt(RULES_WIN.slice(1), 10));
   if (RULES_WIN[0] === 'D') { var from = new Date(Date.now() - parseInt(RULES_WIN.slice(1), 10) * 864e5).toISOString().slice(0, 10); return l.filter(function (x) { return (x._day || '') >= from; }); }
   return l;
 }
-function winText() { return RULES_WIN === 'ALL' ? 'all trades' : RULES_WIN[0] === 'T' ? 'last ' + RULES_WIN.slice(1) + ' trades of each rule' : 'last ' + RULES_WIN.slice(1) + ' days'; }
+function winText() { return ((document.getElementById('rulesLiveOnly') || {}).checked ? 'live-eligible, ' : '') + (RULES_WIN === 'ALL' ? 'all trades' : RULES_WIN[0] === 'T' ? 'last ' + RULES_WIN.slice(1) + ' trades of each rule' : 'last ' + RULES_WIN.slice(1) + ' days'); }
 function buildRulesPage() {               // Max 11-24 "what it does": every rule with its description + where it traded
   var body = document.getElementById('rulesRows'); if (!body) return;
   loadAllDays().then(function (all) {
