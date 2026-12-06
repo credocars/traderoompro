@@ -695,7 +695,7 @@ body{display:flex;}
           <label style="font-size:13px;color:var(--t2);display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" id="rulesOff" onchange="buildRulesPage()"> show killed / off rules</label>
           <span style="color:var(--t3);font-size:12px;">Running = still trading on paper. Trades "27 / 56" = 27 since the new exits (11-13), 56 in total - "Old rules" shows all. Click a rule = all its trades. Paper rules use simulated fills; LIVE = real money.</span>
         </div>
-        <div style="overflow-x:auto;"><table class="rv-table"><thead><tr><th>Rule</th><th>Name</th><th>Test</th><th style="min-width:340px;">What it does</th><th class="r">Trades</th><th class="r">Days</th><th class="r">Win</th><th class="r">Net</th><th class="r">Per 100 sh</th><th class="r">PF</th><th class="r">Worst</th><th class="r">Max DD</th><th class="r">Score</th><th>Grade</th><th>Verdict</th><th>First</th><th>Last</th><th>Status</th></tr></thead><tbody id="rulesRows"></tbody></table></div>
+        <div style="overflow-x:auto;"><table class="rv-table"><thead><tr><th>Rule</th><th>Name</th><th>Test</th><th style="min-width:340px;">What it does</th><th class="r">Trades</th><th class="r">Days</th><th class="r">Win</th><th class="r">Net</th><th class="r">Per 100 sh</th><th class="r">PF</th><th class="r">Worst</th><th class="r">Max DD</th><th class="r">Score</th><th>Grade</th><th>Verdict</th><th class="r" title="last 30 trades">Last 30 tr</th><th class="r" title="last 60 trades">Last 60 tr</th><th class="r" title="last 90 trades">Last 90 tr</th><th class="r" title="trades of the last 30 calendar days">30 days</th><th class="r" title="trades of the last 60 calendar days">60 days</th><th class="r" title="trades of the last 90 calendar days">90 days</th><th>First</th><th>Last</th><th>Status</th></tr></thead><tbody id="rulesRows"></tbody></table></div>
       </div>
     </div>
 
@@ -2123,12 +2123,12 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
     rows.forEach(function (o) {
       if (o.fam !== lastFam) {
         lastFam = o.fam;
-        var fr = el('tr'), ftd = el('td', {colspan: '18', style: 'background:var(--card2);font-weight:800;font-size:13px;color:var(--t1);padding:10px 12px;letter-spacing:.3px;'}, famName(o.fam));
+        var fr = el('tr'), ftd = el('td', {colspan: '24', style: 'background:var(--card2);font-weight:800;font-size:13px;color:var(--t1);padding:10px 12px;letter-spacing:.3px;'}, famName(o.fam));
         var cnt = rows.filter(function (y) { return y.fam === o.fam && !y.top; }), nr = cnt.filter(function (y) { return y.run; }).length;
         ftd.appendChild(el('span', {style: 'font-weight:500;color:var(--t3);margin-left:10px;font-size:12px;'}, nr + ' running' + (cnt.length > nr ? ', ' + (cnt.length - nr) + ' off' : '')));
         fr.appendChild(ftd); body.appendChild(fr);
         if (FAM_DESC[o.fam]) {                           // Max 12-06: the shared rules once, above the family's rows
-          var dr = el('tr'), dtd = el('td', {colspan: '18', style: 'white-space:normal;font-size:13px;color:var(--t2);padding:8px 12px 10px;line-height:1.5;border-left:3px solid var(--green);'});
+          var dr = el('tr'), dtd = el('td', {colspan: '24', style: 'white-space:normal;font-size:13px;color:var(--t2);padding:8px 12px 10px;line-height:1.5;border-left:3px solid var(--green);'});
           dtd.appendChild(el('div', {style: 'max-width:1000px;'}, FAM_DESC[o.fam]));
           dr.appendChild(dtd); body.appendChild(dr);
         }
@@ -2159,6 +2159,28 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       var tg = el('td', {cls: sc ? GC2[sc.grade] : '', style: 'font-weight:800;'}, sc ? sc.grade : ''); tr.appendChild(tg);
       var tv = el('td', {style: 'white-space:nowrap;' + (sc ? (sc.status === 'KEEP' ? 'color:var(--green);font-weight:700;' : (/FIX|RETIRE/.test(sc.status) ? 'color:var(--red);' : 'color:var(--t2);')) : '')}, sc ? sc.status : '');
       tr.appendChild(tv);
+      // Max 12-06: judge on RECENT results - last 30 / 60 / 90 trades and last 30 / 60 / 90 days (same page filters)
+      (function () {
+        var lst = o.list.filter(keep).sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); });
+        function win(sub, label, need) {
+          var td = el('td', {cls: 'r', style: 'white-space:nowrap;line-height:1.3;'});
+          if (sub.length) {
+            var r = ruleStats(sub), pfn = r.pf === '∞' ? 99 : parseFloat(r.pf);
+            td.appendChild(el('div', {cls: cls(r.net), style: 'font-weight:700;'}, money(r.net)));
+            td.appendChild(el('div', {style: 'font-size:11px;' + (r.pf === '—' ? 'color:var(--t3);' : pfn >= 1.3 ? 'color:var(--green);' : pfn < 1 ? 'color:var(--red);' : 'color:var(--t2);')},
+              'PF ' + r.pf + ' · ' + sub.length + (need && sub.length < need ? ' of ' + need : '')));
+            td.title = label + ': ' + sub.length + ' trades, net ' + money(r.net) + ', PF ' + r.pf + ', win ' + r.win + '%' + (need && sub.length < need ? ' - only ' + sub.length + ' trades so far' : '');
+            if (need && sub.length < need) td.style.opacity = '.6';
+          }
+          tr.appendChild(td);
+        }
+        [30, 60, 90].forEach(function (n) { win(lst.slice(-n), 'last ' + n + ' trades', n); });
+        var today = new Date();
+        [30, 60, 90].forEach(function (d) {
+          var from = new Date(today.getTime() - d * 864e5).toISOString().slice(0, 10);
+          win(lst.filter(function (x) { return (x._day || '') >= from; }), 'last ' + d + ' days (from ' + from + ')', 0);
+        });
+      })();
       tr.appendChild(el('td', {style: 'color:var(--t3);white-space:nowrap;'}, o.first));
       tr.appendChild(el('td', {style: 'color:var(--t3);white-space:nowrap;'}, o.last));
       tr.appendChild(el('td', {style: o.run ? 'color:var(--green);font-weight:700;' : 'color:var(--t3);'}, st));
