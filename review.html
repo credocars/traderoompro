@@ -1925,7 +1925,7 @@ var TV_SYM = null;
 // readable rule names (Max 10-30); the codes stay in the data
 var RULE_NAME = {BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOALL_LS: 'Ladder + 30% stop',
   BAOALL_C: 'Ladder + confirm', BAOALL_F: 'Fade every push', BAOALL_SP: 'Scale-in 3%', BAOALL_SD: 'Scale-in $ steps',
-  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_MH: 'HOD stop $250', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'HOD ladder', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2', HODLIVE: 'HOD LIVE (real)', ZRLIVE: 'ZR LIVE (real)', LTWIN_BOTH: 'Twin BOT + HOD chain',
+  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_MH: 'HOD stop $250', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'HOD ladder', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2', HODLIVE: 'HOD LIVE (real)', 'FAM:HOD': 'ALL HOD (paper + live)', ZRLIVE: 'ZR LIVE (real)', LTWIN_BOTH: 'Twin BOT + HOD chain',
   SR_S5_08: 'S/R stop 5%', SR_R3_08: 'S/R room 3x', SR_S5_08H: 'S/R stop 5% HOD', SR_R3_08H: 'S/R room 3x HOD'};
 function rn(r) { return RULE_NAME[r] || r || ''; }
 // Max 12-05 "organize the site by group or family": every rule belongs to one FAMILY; RUNNING = still trading on paper
@@ -1938,6 +1938,7 @@ var RUNNING = {BAOALL_M: 1, BAOALL_MH: 1, BAOALL_C: 1, BAOALL_ZR: 1, SR_S5_08: 1
 function base(r) { r = String(r || ''); for (var p in RULE_PREFIX) if (r.indexOf(p) === 0) return r.slice(p.length); return r; }
 function fam(r, test) {
   var b = base(r);
+  if (b === 'HODLIVE') return 'HOD';                     // Max 12-06: HOD LIVE sits in the HOD family with its paper rules
   if (test === 'LIVE_LADDER' || b === 'LIVE' || /_TEST$|LIVE/.test(b)) return 'LIVE';
   if (/^HODL_/.test(b) || test === 'HOD_LADDER') return 'HOD';
   if (b === 'FIRST_RED' || b === 'RED_DAY' || /^ZAP_/.test(b) || b === 'CLAUDE_LH') return 'RED';
@@ -1950,6 +1951,9 @@ function fam(r, test) {
 }
 function famName(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return FAMILIES[i][1]; return f; }
 function famOrder(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return i; return 99; }
+// Max 12-06: 'FAM:HOD' = every trade of the HOD family together (paper + live) - first row of the HOD group
+var FAM_ALL = {HOD: 'ALL HOD (paper + live)'};
+function ruleOk(x, r) { if (r === 'ALL') return true; if (String(r).indexOf('FAM:') === 0) return fam(x.rule, x.test) === r.slice(4); return x.rule === r; }
 function running(r) { return !!RUNNING[r] || !!RUNNING[base(r)]; }
 // Max 12-03 "review strategies again for kill and change font candidates to yellow" - KILL CANDIDATES in yellow on the
 // Scorecard, By rule and Rules pages (hover = why). Max decides Fri 12-04; nothing is switched off by this list.
@@ -2103,24 +2107,33 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
     var showOff = (document.getElementById('rulesOff') || {}).checked;
     rows.forEach(function (o) { o.fam = fam(o.rule, o.test); o.run = running(o.rule); });
     if (!showOff && !q) rows = rows.filter(function (o) { return o.run; });
-    rows.sort(function (a, b) { return (famOrder(a.fam) - famOrder(b.fam)) || (b.run - a.run) || (b.active - a.active) || (b.last || '').localeCompare(a.last || '') || a.rule.localeCompare(b.rule); });
+    Object.keys(FAM_ALL).forEach(function (f) {          // Max 12-06: ALL <family> row first - every trade of the family together
+      var lst = all.trades.filter(function (x) { return fam(x.rule, x.test) === f; });
+      if (!rows.some(function (o) { return o.fam === f; })) return;
+      var o = {rule: 'FAM:' + f, test: '', list: lst, first: '', last: '', fam: f, run: true, top: 1,
+               info: 'Every ' + famName(f) + ' trade together - paper rules and the real-money test (HOD LIVE), all versions.'};
+      lst.forEach(function (x) { if (!o.first || x._day < o.first) o.first = x._day; if (x._day > o.last) o.last = x._day; });
+      o.active = !!o.last && o.last >= cut; rows.push(o);
+    });
+    rows.sort(function (a, b) { return (famOrder(a.fam) - famOrder(b.fam)) || ((b.top || 0) - (a.top || 0)) || (b.run - a.run) || (b.active - a.active) || (b.last || '').localeCompare(a.last || '') || a.rule.localeCompare(b.rule); });
     var lastFam = null;
     rows.forEach(function (o) {
       if (o.fam !== lastFam) {
         lastFam = o.fam;
         var fr = el('tr'), ftd = el('td', {colspan: '9', style: 'background:var(--card2);font-weight:800;font-size:13px;color:var(--t1);padding:10px 12px;letter-spacing:.3px;'}, famName(o.fam));
-        var cnt = rows.filter(function (y) { return y.fam === o.fam; }), nr = cnt.filter(function (y) { return y.run; }).length;
+        var cnt = rows.filter(function (y) { return y.fam === o.fam && !y.top; }), nr = cnt.filter(function (y) { return y.run; }).length;
         ftd.appendChild(el('span', {style: 'font-weight:500;color:var(--t3);margin-left:10px;font-size:12px;'}, nr + ' running' + (cnt.length > nr ? ', ' + (cnt.length - nr) + ' off' : '')));
         fr.appendChild(ftd); body.appendChild(fr);
       }
       var st = o.run ? (o.active ? 'RUNNING' : 'running (no trade lately)') : 'OFF', s = ruleStats(o.list.filter(keep));
       var tr = el('tr', o.list.length ? {cls: 'click'} : null);
-      tr.appendChild(killTd(o.rule, o.rule, 'font-weight:700;white-space:nowrap;'));
-      tr.appendChild(killTd(o.rule, RULE_NAME[o.rule] || '', 'white-space:nowrap;'));
+      tr.appendChild(killTd(o.rule, o.top ? 'ALL ' + o.fam : o.rule, 'font-weight:700;white-space:nowrap;' + (o.top ? 'color:var(--green);' : '')));
+      tr.appendChild(killTd(o.rule, o.top ? FAM_ALL[o.fam] : (RULE_NAME[o.rule] || ''), 'white-space:nowrap;' + (o.top ? 'font-weight:700;' : '')));
       tr.appendChild(el('td', {style: 'white-space:nowrap;color:var(--t2);'}, TEST_NAME[o.test] || o.test || ''));
       var tdi = el('td', {style: 'white-space:normal;max-width:420px;font-size:13px;' + (o.info ? '' : 'color:var(--red);')}, o.info || 'no description yet');
       if (ruleMore(o.rule)) { tdi.title = ruleMore(o.rule); tdi.appendChild(el('div', {style: 'color:var(--t3);font-size:11px;margin-top:2px;'}, 'details: hover')); }
       tr.appendChild(tdi);
+      if (o.top) tr.style.borderBottom = '2px solid var(--line, #334)';
       var nk = o.list.filter(keep).length;                 // Max 12-05: count = what the Trades page shows (new rules / premarket)
       var tdn = el('td', {cls: 'r', title: o.list.length + ' trades in total; ' + nk + ' with the page filters (from ' + RULES_FROM + ' new exits' + (PM_ONLY ? ', premarket only' : '') + ') - use the Old rules button to see all'}, o.list.length ? (nk === o.list.length ? nk : nk + ' / ' + o.list.length) : '');
       tr.appendChild(tdn);
@@ -2670,7 +2683,7 @@ function stTrades() {                      // every trade that passes the page f
   if (!ALL_DAYS) return [];
   var tg = ST.tag ? ST.tag.split('\u0001') : null, g = tg ? TAG_GROUPS.filter(function (q) { return q[0] === tg[0]; })[0] : null;
   return ALL_DAYS.trades.filter(function (x) {
-    return keep(x) && (ST.test === 'ALL' || x.test === ST.test) && (ST.rule === 'ALL' || x.rule === ST.rule)
+    return keep(x) && (ST.test === 'ALL' || x.test === ST.test) && ruleOk(x, ST.rule)
       && (ST.ib === 'ALL' || ibState(x) === ST.ib) && (!ST.sym || x.symbol === ST.sym) && (!ST.from || x._day >= ST.from) && (!ST.to || x._day <= ST.to) && (!g || g[1](x) === tg[1]);
   }).sort(function (a, b) { return (a._day + a.entry_time).localeCompare(b._day + b.entry_time); });
 }
@@ -2686,7 +2699,7 @@ function stFilters() {                     // fill the filter dropdowns (keeps t
   }
   fill('stTest', [['ALL', 'All tests']].concat(TESTS.filter(function (t) { return all.some(function (x) { return x.test === t; }); }).map(function (t) { return [t, TEST_NAME[t]]; })), ST.test);
   var rules = {}; all.forEach(function (x) { if (ST.test === 'ALL' || x.test === ST.test) rules[x.rule || '-'] = 1; });
-  if (ST.rule !== 'ALL' && !rules[ST.rule]) ST.rule = 'ALL';
+  if (ST.rule !== 'ALL' && ST.rule.indexOf('FAM:') !== 0 && !rules[ST.rule]) ST.rule = 'ALL';
   (function () {                                          // Max 12-05: rules grouped by family, running first
     var sel = document.getElementById('stRule'); sel.innerHTML = '';
     var o0 = el('option', {value: 'ALL'}, 'All rules'); if (ST.rule === 'ALL') o0.selected = true; sel.appendChild(o0);
@@ -2694,6 +2707,7 @@ function stFilters() {                     // fill the filter dropdowns (keeps t
     var g = {}; Object.keys(rules).forEach(function (r) { var f = fam(r, tOf[r]); (g[f] = g[f] || []).push(r); });
     Object.keys(g).sort(function (a, b) { return famOrder(a) - famOrder(b); }).forEach(function (f) {
       var og = el('optgroup', {label: famName(f)});
+      if (FAM_ALL[f]) { var ea = el('option', {value: 'FAM:' + f}, FAM_ALL[f]); if (ST.rule === 'FAM:' + f) ea.selected = true; og.appendChild(ea); }
       g[f].sort(function (a, b) { return (running(b) - running(a)) || rn(a).localeCompare(rn(b)); }).forEach(function (r) {
         var e = el('option', {value: r}, rn(r) + (rn(r) !== r ? '  [' + r + ']' : '') + (running(r) ? '' : '  (off)'));
         if (r === ST.rule) e.selected = true; og.appendChild(e);
