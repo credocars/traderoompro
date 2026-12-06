@@ -1933,7 +1933,7 @@ var RULE_NAME = {BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOA
 function rn(r) { return RULE_NAME[r] || r || ''; }
 // Max 12-05 "organize the site by group or family": every rule belongs to one FAMILY; RUNNING = still trading on paper
 // (after the 12-03 / 12-04 kill lists). Update RUNNING when a rule is switched on / off.
-var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Red candle (first red / zone red)'], ['BAO', 'BAO spike (BAO_ALL)'],
+var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Red candle (first red after the high, zone Z1+)'], ['BAO', 'BAO spike (BAO_ALL)'],
   ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
   ['TWIN', 'Ladder twin (BOTH revived 12-07, rest killed)'], ['OTHER', 'Other']];
 var RUNNING = {BAOALL_M: 1, BAOALL_MH: 1, BAOALL_C: 1, BAOALL_ZR: 1, SR_S5_08: 1, SR_R3_08: 1, SR_S5_08H: 1, SR_R3_08H: 1,
