@@ -1954,6 +1954,8 @@ function famName(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][
 function famOrder(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return i; return 99; }
 // Max 12-06: 'FAM:HOD' = every trade of the HOD family together (paper + live) - first row of the HOD group
 var FAM_ALL = {HOD: 'HOD all (paper + live)'};
+// Max 12-06: what every rule of the family shares - shown once above its rules; each rule row then says only how it differs
+var FAM_DESC = {HOD: 'Every HOD rule: MOMO stocks 04:00-09:00. Short 100 at a NEW HIGH OF THE DAY once the HOD entry chain passes (new HOD on volume -> first red 1-min candle -> room). Add 100 each step higher ($0.10 under $3, $0.25 at $3+), cover 100 each step down; loss cap $250 a stock (done for the day); all out 09:30. Paper = simulated fills.'};
 function ruleOk(x, r) { if (r === 'ALL') return true; if (String(r).indexOf('FAM:') === 0) return fam(x.rule, x.test) === r.slice(4) && running(x.rule); return x.rule === r; }   // Max 12-06: running rules only (killed HODL_3 out)
 function running(r) { return !!RUNNING[r] || !!RUNNING[base(r)]; }
 // Max 12-03 "review strategies again for kill and change font candidates to yellow" - KILL CANDIDATES in yellow on the
@@ -2052,11 +2054,11 @@ var RULE_INFO = {
   ZAP_LIMIT: 'Limit short waiting at the A+ price zone. Your bot exits.',
   ZAP_RED: 'Short the first red candle inside the A+ zone. Your bot exits.',
   CLAUDE_LH: 'Short a lower-high break after a big spike. Stop above the high. Risk $100.',
-  HODL_TP: 'Revived 12-07 (new version): short 100 at a new high of the day once the HOD entry chain passes (new HOD on volume, first red candle, room), too-hot stocks skipped; add 100 each step higher, cover 100 each step down.',
-  HODL_3: 'Revived 12-07 (new version): same HOD ladder, max 3 pieces, only stocks $2 and up; every round needs the HOD entry chain, too-hot stocks skipped.',
-  HODLIVE: 'REAL MONEY: the HODL_R2 rule with real orders (IB first, DAS fallback), 100-300 sh, $250 max loss. Twin: HODL_R2.',
+  HODL_TP: 'Trades from round 1, up to 10 pieces, 5 rounds a stock. Too-hot stocks skipped. (revived 12-07)',
+  HODL_3: 'Trades from round 1, max 3 pieces, $2+ stocks only. Too-hot stocks skipped. (revived 12-07)',
+  HODLIVE: 'REAL MONEY: the HODL_R2 rule with real orders - IB first, DAS if no borrow; 100-300 sh by risk.',
   ZRLIVE: 'REAL MONEY: spike short inside the price zones, stop above the next zone line, VWAP target. Twin: BAOALL_ZR.',
-  HODL_R2: 'HOD ladder from round 2: round 1 watched only, rounds 2-3 traded once the HOD entry chain passes; no short or add more than 50% over the 15-min low; max 3 pieces, any price. Paper twin of HOD LIVE.',
+  HODL_R2: 'Skips round 1 (watched only), trades rounds 2-3, max 3 pieces, any price; no short / add 50%+ over the 15-min low. Paper twin of HOD LIVE.',
   BAOX_C1: 'Short the top: 1 candle with no new high and less volume.',
   BAOX_C2: 'Short the top: 2 candles with no new high and less volume.',
   BAOX_M2: 'Short the top, confirmed on 2-min candles.',
@@ -2112,7 +2114,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       var lst = all.trades.filter(function (x) { return fam(x.rule, x.test) === f && running(x.rule); });   // running rules only
       if (!rows.some(function (o) { return o.fam === f; })) return;
       var o = {rule: 'FAM:' + f, test: '', list: lst, first: '', last: '', fam: f, run: true, top: 1,
-               info: 'Every trade of the RUNNING ' + famName(f) + ' rules together (HODL_R2, HODL_TP, HODL_3, HOD LIVE) - killed rules left out. The same stock can be booked by 2-3 rules.'};
+               info: 'All running HOD rules together (paper + live). The same stock can be booked by several rules.'};
       lst.forEach(function (x) { if (!o.first || x._day < o.first) o.first = x._day; if (x._day > o.last) o.last = x._day; });
       o.active = !!o.last && o.last >= cut; rows.push(o);
     });
@@ -2125,6 +2127,11 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
         var cnt = rows.filter(function (y) { return y.fam === o.fam && !y.top; }), nr = cnt.filter(function (y) { return y.run; }).length;
         ftd.appendChild(el('span', {style: 'font-weight:500;color:var(--t3);margin-left:10px;font-size:12px;'}, nr + ' running' + (cnt.length > nr ? ', ' + (cnt.length - nr) + ' off' : '')));
         fr.appendChild(ftd); body.appendChild(fr);
+        if (FAM_DESC[o.fam]) {                           // Max 12-06: the shared rules once, above the family's rows
+          var dr = el('tr'), dtd = el('td', {colspan: '18', style: 'white-space:normal;font-size:13px;color:var(--t2);padding:8px 12px 10px;line-height:1.5;border-left:3px solid var(--green);'});
+          dtd.appendChild(el('div', {style: 'max-width:1000px;'}, FAM_DESC[o.fam]));
+          dr.appendChild(dtd); body.appendChild(dr);
+        }
       }
       var st = o.run ? (o.active ? 'RUNNING' : 'running (no trade lately)') : 'OFF', s = ruleStats(o.list.filter(keep));
       var tr = el('tr', o.list.length ? {cls: 'click'} : null);
