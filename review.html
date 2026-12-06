@@ -695,7 +695,7 @@ body{display:flex;}
           <label style="font-size:13px;color:var(--t2);display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" id="rulesOff" onchange="buildRulesPage()"> show killed / off rules</label>
           <span style="color:var(--t3);font-size:12px;">Running = still trading on paper. Trades "27 / 56" = 27 since the new exits (11-13), 56 in total - "Old rules" shows all. Click a rule = all its trades. Paper rules use simulated fills; LIVE = real money.</span>
         </div>
-        <div style="overflow-x:auto;"><table class="rv-table"><thead><tr><th>Rule</th><th>Name</th><th>Test</th><th style="min-width:340px;">What it does</th><th class="r">Trades</th><th class="r">Net</th><th class="r">PF</th><th>First</th><th>Last</th><th>Status</th></tr></thead><tbody id="rulesRows"></tbody></table></div>
+        <div style="overflow-x:auto;"><table class="rv-table"><thead><tr><th>Rule</th><th>Name</th><th>Test</th><th style="min-width:340px;">What it does</th><th class="r">Trades</th><th class="r">Days</th><th class="r">Win</th><th class="r">Net</th><th class="r">Per 100 sh</th><th class="r">PF</th><th class="r">Worst</th><th class="r">Max DD</th><th class="r">Score</th><th>Grade</th><th>Verdict</th><th>First</th><th>Last</th><th>Status</th></tr></thead><tbody id="rulesRows"></tbody></table></div>
       </div>
     </div>
 
@@ -2120,7 +2120,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
     rows.forEach(function (o) {
       if (o.fam !== lastFam) {
         lastFam = o.fam;
-        var fr = el('tr'), ftd = el('td', {colspan: '10', style: 'background:var(--card2);font-weight:800;font-size:13px;color:var(--t1);padding:10px 12px;letter-spacing:.3px;'}, famName(o.fam));
+        var fr = el('tr'), ftd = el('td', {colspan: '18', style: 'background:var(--card2);font-weight:800;font-size:13px;color:var(--t1);padding:10px 12px;letter-spacing:.3px;'}, famName(o.fam));
         var cnt = rows.filter(function (y) { return y.fam === o.fam && !y.top; }), nr = cnt.filter(function (y) { return y.run; }).length;
         ftd.appendChild(el('span', {style: 'font-weight:500;color:var(--t3);margin-left:10px;font-size:12px;'}, nr + ' running' + (cnt.length > nr ? ', ' + (cnt.length - nr) + ' off' : '')));
         fr.appendChild(ftd); body.appendChild(fr);
@@ -2137,9 +2137,20 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       var nk = o.list.filter(keep).length;                 // Max 12-05: count = what the Trades page shows (new rules / premarket)
       var tdn = el('td', {cls: 'r', title: o.list.length + ' trades in total; ' + nk + ' with the page filters (from ' + RULES_FROM + ' new exits' + (PM_ONLY ? ', premarket only' : '') + ') - use the Old rules button to see all'}, o.list.length ? (nk === o.list.length ? nk : nk + ' / ' + o.list.length) : '');
       tr.appendChild(tdn);
-      tr.appendChild(el('td', {cls: 'r ' + cls(s.net), title: 'net with the page filters (premarket only / new rules)'}, s.n ? money(s.net) : ''));
-      tr.appendChild(el('td', {cls: 'r', title: 'profit factor = gross wins / gross losses, same trades as Net (win ' + s.win + '%)',
-        style: s.n ? (s.pf === '∞' || parseFloat(s.pf) >= 1.3 ? 'color:var(--green);' : parseFloat(s.pf) < 1 ? 'color:var(--red);' : '') : ''}, s.n ? s.pf : ''));
+      // Max 12-06 "add like we have in Scorecard": the scorecard numbers on the same (filtered) trades as Net
+      var sc = s.n ? scoreRow(o.test, o.rule, o.list.filter(keep)) : null, GC2 = {A: 'pos', B: 'pos', C: '', D: 'neg', F: 'neg'};
+      function cell(v, c, t, st) { var td = el('td', {cls: 'r ' + (c || ''), style: st || ''}, sc ? v : ''); if (t) td.title = t; tr.appendChild(td); }
+      cell(sc && sc.days);
+      cell(sc && sc.win + '%');
+      cell(sc && money(s.net), cls(s.net), 'net with the page filters (premarket only / new rules)');
+      cell(sc && money(sc.p100), sc && cls(sc.p100), 'average net per 100 shares');
+      cell(sc && s.pf, '', 'profit factor = gross wins / gross losses', sc ? (s.pf === '∞' || parseFloat(s.pf) >= 1.3 ? 'color:var(--green);' : parseFloat(s.pf) < 1 ? 'color:var(--red);' : '') : '');
+      cell(sc && (money(sc.worst) + (sc.worstSym ? ' ' + sc.worstSym : '')), sc && cls(sc.worst), '', 'white-space:nowrap;');
+      cell(sc && money(sc.dd), sc && cls(sc.dd), 'max drawdown of the running total');
+      cell(sc && sc.score, '', 'Scorecard score 0-100', 'font-weight:700;');
+      var tg = el('td', {cls: sc ? GC2[sc.grade] : '', style: 'font-weight:800;'}, sc ? sc.grade : ''); tr.appendChild(tg);
+      var tv = el('td', {style: 'white-space:nowrap;' + (sc ? (sc.status === 'KEEP' ? 'color:var(--green);font-weight:700;' : (/FIX|RETIRE/.test(sc.status) ? 'color:var(--red);' : 'color:var(--t2);')) : '')}, sc ? sc.status : '');
+      tr.appendChild(tv);
       tr.appendChild(el('td', {style: 'color:var(--t3);white-space:nowrap;'}, o.first));
       tr.appendChild(el('td', {style: 'color:var(--t3);white-space:nowrap;'}, o.last));
       tr.appendChild(el('td', {style: o.run ? 'color:var(--green);font-weight:700;' : 'color:var(--t3);'}, st));
