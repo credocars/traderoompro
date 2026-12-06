@@ -2160,6 +2160,14 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
           dtd.appendChild(el('div', {style: 'max-width:1000px;'}, FAM_DESC[o.fam]));
           dr.appendChild(dtd); body.appendChild(dr);
         }
+        var th0 = body.parentNode && body.parentNode.querySelector('thead tr');   // Max 12-06: the column names again under each group
+        if (th0) {
+          var hr2 = el('tr');
+          Array.prototype.forEach.call(th0.children, function (h) {
+            hr2.appendChild(el('td', {cls: h.className, style: 'background:var(--card2);padding:7px 12px;font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;'}, h.textContent));
+          });
+          body.appendChild(hr2);
+        }
       }
       var st = o.run ? (o.active ? 'RUNNING' : 'running (no trade lately)') : 'OFF', wl = winList(o.list), s = ruleStats(wl);
       var tr = el('tr', o.list.length ? {cls: 'click'} : null);
