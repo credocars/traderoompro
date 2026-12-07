@@ -456,7 +456,7 @@ body{display:flex;}
     <div id="grpHod"></div>
     <div class="sl-group">S/R levels — short the retest of today's resistance after 08:00</div>
     <div id="grpSr"></div>
-    <div class="sl-group">LADDER TWIN — paper copy of the old live ladder (only BOTH runs, from 12-07)</div>
+    <div class="sl-group">LADDER TWIN — paper copy of the old live ladder (all OFF from 12-08)</div>
     <div class="sl-sub" style="margin:-4px 0 10px;">The live ladder is off since 11-16 (killed 12-04). Its other paper twins (TODAY, C10, C15, B30, BTP, BTR, BTF, BOT) are off; their old trades stay in the Daily Review under "Ladder twin".</div>
     <div id="grpTwin"></div>
 
@@ -609,7 +609,7 @@ var STRATS = [
    sample: [['04:00', 2.00], ['04:04', 2.20], ['04:08', 2.45], ['04:10', 2.50], ['04:11', 2.42], ['04:13', 2.36], ['04:16', 2.30], ['04:20', 2.22], ['04:26', 2.12], ['04:34', 2.08]],
    vwap: [2.00, 2.20], marks: [['04:11', 2.42, 'S', 'first red candle: starter 100'], ['04:13', 2.36, 'S', 'breaks the red low: add 200'], ['04:20', 2.27, 'C', 'TP 100'], ['04:26', 2.17, 'C', 'TP 100'], ['04:34', 2.07, 'C', 'TP 100: flat']],
    lines: [[2.52, C.red, 'stop above the HOD candle'], [2.50, C.gold, 'high of day']]},
-  {id: 'LTB', test: 'LADDER_TWIN', rule: 'LTWIN_BOTH', short: 'The old ladder pop (+20% fast) only puts the stock on watch; short when the HOD entry chain passes, before 08:00, not too hot. Your bot\'s exits.', name: 'Twin BOT + HOD chain', status: 'ON PAPER from 12-07 (Max 12-05 "yes", ladder_twin v1.12) · old LTWIN_BOT killed 12-04, revived with the HOD chain · simulated fills', statusShort: 'paper from 12-07',
+  {id: 'LTB', test: 'LADDER_TWIN', rule: 'LTWIN_BOTH', short: 'The old ladder pop (+20% fast) only puts the stock on watch; short when the HOD entry chain passes, before 08:00, not too hot. Your bot\'s exits.', name: 'Twin BOT + HOD chain', status: 'OFF from 12-08 (Max 12-07): it took the same trades as ZONE_RED (first red candle after a new high, HOD chain, your bot exits) - Zone red is the one red-candle family · ran on paper 12-07 only', statusShort: 'off 12-08',
    rules: ['WATCH: the live ladder\'s trigger — a stock that pops 20%+ fast inside the ladder window (MOMO filters, $0.30+ over the close)', 'ENTRY only when the HOD entry chain passes: new high of day on a volume push → first red 1-min candle → room; before 08:00, else the stock is dropped', 'Too-hot stocks (float traded 2.5x+) skipped', 'Size = the live ladder\'s: first short at the bid + pieces resting 1 and 2 steps higher for 10 min (cancelled once a TP covers shares)', 'Exits = your bot now: cover 100 every step under the average, break-even after the first TP, trend exit on 2 green 2-min candles once in profit; held max 60 min, all out 09:30'],
    hist: {n: null, net: null, pf: null, pf26: null, note: 'No backtest for BOTH. The old LTWIN_BOT (same exits, no HOD chain): 14 paper trades to 11-27, PF 2.11 - most of it one stock (POM +$352) the live ladder could not short. First BOTH trade 12-07: WFF 701 sh 1.28 → 1.18, +$56 (simulated). Judge at 30 trades.'},
    sample: [['05:00', 1.00], ['05:10', 1.08], ['05:18', 1.22], ['05:22', 1.26], ['05:26', 1.30], ['05:27', 1.28], ['05:32', 1.24], ['05:38', 1.20], ['05:44', 1.18], ['05:50', 1.19]],
