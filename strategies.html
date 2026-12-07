@@ -456,6 +456,9 @@ body{display:flex;}
     <div id="grpHod"></div>
     <div class="sl-group">S/R levels — short the retest of today's resistance after 08:00</div>
     <div id="grpSr"></div>
+    <div class="sl-group">LADDER TWIN — paper copy of the old live ladder (only BOTH runs, from 12-07)</div>
+    <div class="sl-sub" style="margin:-4px 0 10px;">The live ladder is off since 11-16 (killed 12-04). Its other paper twins (TODAY, C10, C15, B30, BTP, BTR, BTF, BOT) are off; their old trades stay in the Daily Review under "Ladder twin".</div>
+    <div id="grpTwin"></div>
 
     <div class="sl-foot">Sample charts use made-up but typical prices to show HOW a rule trades — they are not real trades. History numbers are backtests (S/R: the 08:00 start and the high-of-day filter were found in the same data), so the live paper test with the new rules is the real check. Judge a rule after 60+ live trades.</div>
   </div>
@@ -605,7 +608,13 @@ var STRATS = [
    hist: {n: 8, net: 166, pf: 2.14, pf26: 2.14, note: 'Replay 12-06 on 1-min bars of the 8 stock-days the HOD rules traded 12-01..12-03 (tiny sample, not a backtest): HODL_SA +$166 (re-entries +$50 of it) vs HODL_TP −$41, HODL_3 −$80, HODL_R2 +$31, HOD LIVE +$27 on the same stocks. SDOT 12-02: the ladders lost −$328 / −$295, SA made +$150 (starter small, add only after the top was confirmed). Weak spot: a quick retest of the HOD stops the starter (PARA −$22, SMX −$90). Paper decides.'},
    sample: [['04:00', 2.00], ['04:04', 2.20], ['04:08', 2.45], ['04:10', 2.50], ['04:11', 2.42], ['04:13', 2.36], ['04:16', 2.30], ['04:20', 2.22], ['04:26', 2.12], ['04:34', 2.08]],
    vwap: [2.00, 2.20], marks: [['04:11', 2.42, 'S', 'first red candle: starter 100'], ['04:13', 2.36, 'S', 'breaks the red low: add 200'], ['04:20', 2.27, 'C', 'TP 100'], ['04:26', 2.17, 'C', 'TP 100'], ['04:34', 2.07, 'C', 'TP 100: flat']],
-   lines: [[2.52, C.red, 'stop above the HOD candle'], [2.50, C.gold, 'high of day']]}
+   lines: [[2.52, C.red, 'stop above the HOD candle'], [2.50, C.gold, 'high of day']]},
+  {id: 'LTB', test: 'LADDER_TWIN', rule: 'LTWIN_BOTH', short: 'The old ladder pop (+20% fast) only puts the stock on watch; short when the HOD entry chain passes, before 08:00, not too hot. Your bot\'s exits.', name: 'Twin BOT + HOD chain', status: 'ON PAPER from 12-07 (Max 12-05 "yes", ladder_twin v1.12) · old LTWIN_BOT killed 12-04, revived with the HOD chain · simulated fills', statusShort: 'paper from 12-07',
+   rules: ['WATCH: the live ladder\'s trigger — a stock that pops 20%+ fast inside the ladder window (MOMO filters, $0.30+ over the close)', 'ENTRY only when the HOD entry chain passes: new high of day on a volume push → first red 1-min candle → room; before 08:00, else the stock is dropped', 'Too-hot stocks (float traded 2.5x+) skipped', 'Size = the live ladder\'s: first short at the bid + pieces resting 1 and 2 steps higher for 10 min (cancelled once a TP covers shares)', 'Exits = your bot now: cover 100 every step under the average, break-even after the first TP, trend exit on 2 green 2-min candles once in profit; held max 60 min, all out 09:30'],
+   hist: {n: null, net: null, pf: null, pf26: null, note: 'No backtest for BOTH. The old LTWIN_BOT (same exits, no HOD chain): 14 paper trades to 11-27, PF 2.11 - most of it one stock (POM +$352) the live ladder could not short. First BOTH trade 12-07: WFF 701 sh 1.28 → 1.18, +$56 (simulated). Judge at 30 trades.'},
+   sample: [['05:00', 1.00], ['05:10', 1.08], ['05:18', 1.22], ['05:22', 1.26], ['05:26', 1.30], ['05:27', 1.28], ['05:32', 1.24], ['05:38', 1.20], ['05:44', 1.18], ['05:50', 1.19]],
+   vwap: [1.00, 1.12], marks: [['05:18', 1.22, 'X', 'pop +20%: watch'], ['05:27', 1.28, 'S', 'new HOD + first red candle: short'], ['05:38', 1.20, 'C', 'TP 100s under the average'], ['05:50', 1.19, 'C', 'trend exit']],
+   lines: [[1.30, C.gold, 'high of day']]}
 ];
 
 function el(tag, attrs, text) {
@@ -923,7 +932,7 @@ function startLab() {
       tr.onclick = function () { document.getElementById('card_' + s.id).scrollIntoView({behavior: 'smooth'}); };
       tr.appendChild(el('td', {style: 'font-weight:700;'}, s.name));
       tr.appendChild(el('td', {style: 'white-space:normal;color:var(--t2);font-size:13px;'}, s.short || ''));
-      tr.appendChild(el('td', null, s.test === 'SR' ? 'S/R levels' : s.test === 'ZAP' ? 'A+ ZONE' : s.test === 'CLAUDE' ? 'CLAUDE' : s.test === 'HOD_LADDER' ? 'HOD LADDER' : 'BAO_ALL'));
+      tr.appendChild(el('td', null, s.test === 'SR' ? 'S/R levels' : s.test === 'ZAP' ? 'A+ ZONE' : s.test === 'CLAUDE' ? 'CLAUDE' : s.test === 'HOD_LADDER' ? 'HOD LADDER' : s.test === 'LADDER_TWIN' ? 'LADDER TWIN' : 'BAO_ALL'));
       tr.appendChild(el('td', null, s.statusShort || 'paper'));
       tr.appendChild(el('td', {cls: 'r'}, s.hist.n === null ? '—' : s.hist.n.toLocaleString('en-US')));
       var hn = el('td', {cls: 'r'}, money(s.hist.net)); if (s.hist.net !== null) hn.style.color = s.hist.net >= 0 ? 'var(--green)' : 'var(--red)'; tr.appendChild(hn);
@@ -934,7 +943,7 @@ function startLab() {
       tr.appendChild(el('td', {cls: 'r'}, pfTxt(ls.pf)));
       tb.appendChild(tr);
       var c = card(s);
-      document.getElementById(s.test === 'SR' ? 'grpSr' : s.test === 'ZAP' ? 'grpZap' : s.test === 'CLAUDE' ? 'grpClaude' : s.test === 'HOD_LADDER' ? 'grpHod' : 'grpBao').appendChild(c.node);
+      document.getElementById(s.test === 'SR' ? 'grpSr' : s.test === 'ZAP' ? 'grpZap' : s.test === 'CLAUDE' ? 'grpClaude' : s.test === 'HOD_LADDER' ? 'grpHod' : s.test === 'LADDER_TWIN' ? 'grpTwin' : 'grpBao').appendChild(c.node);
       drawSample(c.box, s);
     });
   });
