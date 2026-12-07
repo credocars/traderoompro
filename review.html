@@ -751,7 +751,7 @@ firebase.auth().onAuthStateChanged(function(u) {
 var ROOT = 'traderoom/admin_review';
 var TESTS = ['LIVE_TESTS', 'LIVE_LADDER', 'LADDER_TWIN', 'BAOX', 'BAO_ALL', 'SR', 'PAPER', 'ZAP', 'CLAUDE', 'HOD_LADDER'];   // ZAP + CLAUDE (Max 11-23), HOD LADDER (11-30)
 function isReal(t) { return t && (t.test === 'LIVE_LADDER' || t.test === 'LIVE_TESTS'); }   // real-money tests (Max 12-06)
-var TEST_NAME = {LIVE_TESTS: 'Live tests (real)', LIVE_LADDER: 'Live ladder (real)', LADDER_TWIN: 'Ladder twin', BAOX: 'BAOX', BAO_ALL: 'BAO_ALL', SR: 'S/R levels', PAPER: 'Paper (SPIKE / FLUSH)', ZAP: 'A+ zone (ZAP)', CLAUDE: 'Claude (lower high)', HOD_LADDER: 'HOD ladder'};
+var TEST_NAME = {LIVE_TESTS: 'Live tests (real)', LIVE_LADDER: 'Live ladder (real)', LADDER_TWIN: 'Ladder twin', BAOX: 'BAOX', BAO_ALL: 'BAO_ALL', SR: 'S/R levels', PAPER: 'Paper trader', ZAP: 'A+ zone (ZAP)', CLAUDE: 'Claude (lower high)', HOD_LADDER: 'HOD ladder'};
 var ALL_DAYS = null, PM_ONLY = true;                       // hide trades entered at/after 09:30 (regular hours) - the tests trade premarket only
 // Max 11-13: every test runs new exits from RULES_FROM - stats start there; the old days stay (button "Old rules")
 var RULES_FROM = '2026-11-13', OLD_RULES = false;
@@ -1967,7 +1967,8 @@ var FAM_DESC = {BAO: 'Every BAO spike rule: the BAO_ALL spike signal - a stock u
   RED: 'Every Zone red rule: short the FIRST RED 1-min candle after a new high, only when the HOD entry chain passes (new HOD on a volume push -> first red candle within 3 min -> room to VWAP) and the high is in zone Z1 or higher. Entries until 09:00, all out 09:30. Paper = simulated fills. The rules differ only in how the trade is MANAGED: ZONE_RED = your bot exits (adds, TP steps, ESL, trend exit, 30-min red rule); ZONE_RED_HOD = the HOD ladder exits.',
   HOD: 'Every HOD rule: MOMO stocks 04:00-09:00. Short 100 at a NEW HIGH OF THE DAY once the HOD entry chain passes (new HOD on volume -> first red 1-min candle -> room). Add 100 each step higher ($0.10 under $3, $0.25 at $3+), cover 100 each step down; loss cap $250 a stock (done for the day); all out 09:30. Paper = simulated fills.'};
 function ruleOk(x, r) { if (r === 'ALL') return true; if (String(r).indexOf('FAM:') === 0) return fam(x.rule, x.test) === r.slice(4) && running(x.rule); return x.rule === r; }   // Max 12-06: running rules only (killed HODL_3 out)
-function running(r) { return !!RUNNING[r] || !!RUNNING[base(r)]; }
+var TWINS_OFF = /^(S50_|PCT_|G2_)/;   // Max 12-07: the old SPIKE-test exit twins (G2 / S50 / PCT) are off (.env LV_PAPER_*_TEST=False)
+function running(r) { if (TWINS_OFF.test(String(r || ''))) return false; return !!RUNNING[r] || !!RUNNING[base(r)]; }
 // Max 12-03 "review strategies again for kill and change font candidates to yellow" - KILL CANDIDATES in yellow on the
 // Scorecard, By rule and Rules pages (hover = why). Max decides Fri 12-04; nothing is switched off by this list.
 // 12-03 Max KILLED (paper off from 12-03): BAOALL_L, BAOALL_LS, BAOX_C1 / C2 / M2 / RED - removed from this list.
@@ -2222,7 +2223,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
 function ruleInfo(r) {
   if (RULE_INFO[r]) return RULE_INFO[r];
   for (var p in RULE_PREFIX) {
-    if (r && r.indexOf(p) === 0) { var base = r.slice(p.length); return 'Twin of ' + base + RULE_PREFIX[p][1] + '.'; }   // Max 12-06: a twin shows only how it differs
+    if (r && r.indexOf(p) === 0) { var base = r.slice(p.length); return (TWINS_OFF.test(r) ? 'OFF 12-07 (Max): old SPIKE-test exit twin. Was: twin of ' : 'Twin of ') + ruleShow(base) + RULE_PREFIX[p][1] + '.'; }   // Max 12-06: a twin shows only how it differs
   }
   return '';
 }
