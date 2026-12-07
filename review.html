@@ -1953,7 +1953,7 @@ var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Zone red (firs
   ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
   ['TWIN', 'Ladder twin (BOTH revived 12-07, rest killed)'], ['OTHER', 'Other']];
 var RUNNING = {BAOALL_MH: 1, BAOALL_C: 1, BAOALL_ZR: 1, SR_S5_08: 1, SR_R3_08: 1, SR_S5_08H: 1, SR_R3_08H: 1,
-  HODL_R2: 1, FIRST_RED: 1, HODL_TP: 1, HODL_TP1: 1, HODL_3: 1, LTWIN_BOTH: 1, HODLIVE: 1};   // HODL_3 revived on paper 12-07 (Max 12-06)   // HOD LIVE + ZR LIVE = real money (Max 12-06)   // HODL_TP + LTWIN_BOTH revived on paper 12-07 (Max 12-05)
+  HODL_R2: 1, FIRST_RED: 1, HODL_TP: 1, HODL_TP1: 1, HODL_3: 1, HODL_SA: 1, LTWIN_BOTH: 1, HODLIVE: 1};   // HODL_3 revived on paper 12-07 (Max 12-06)   // HOD LIVE + ZR LIVE = real money (Max 12-06)   // HODL_TP + LTWIN_BOTH revived on paper 12-07 (Max 12-05)
 function base(r) { r = String(r || ''); for (var p in RULE_PREFIX) if (r.indexOf(p) === 0) return r.slice(p.length); return r; }
 function fam(r, test) {
   var b = base(r);
@@ -2086,7 +2086,7 @@ var RULE_INFO = {
   HODL_TP: 'HOD ladder management: +100 each step higher (max 300/200/100 sh by price), TP 100 each step down, $250 cap, max 3 rounds. Backtest PF 1.92.',
   HODL_TP1: '100 sh only, no adds, max 3 rounds. Backtest PF 2.39.',
   HODL_3: 'Trades from round 1, max 3 pieces, $2+ stocks only. Only from zone Z1 up. Too-hot stocks skipped. (revived 12-07)',
-  HODL_SA: 'OFF 12-07 before its first day: the backtest stopped it out above the HOD on 61% of 993 trades (PF 0.62); wider stops being tested. Was: no ladder: 100 starter on the first red candle, +200 only when it breaks that candle\'s low. Stop above the HOD candle or $250, never moved. 1 re-entry after a new HOD.',
+  HODL_SA: 'BACK ON PAPER from 12-08 (Max 12-07: today\'s market, not 2-year history - the real test decides; backtest PF 0.62 was 2025-26). No ladder: 100 starter on the first red candle, +200 only when it breaks that candle\'s low. Stop above the HOD candle or $250, never moved. 1 re-entry after a new HOD.',
   HODLIVE: 'REAL MONEY: the HODL_R2 rule with real orders - IB first, DAS if no borrow; 100-300 sh by risk.',
   ZRLIVE: 'OFF 12-07 (BAO signal - live is HOD + ZONE only). Was: real-money spike short inside the zones. Paper BAOALL_ZR keeps running.',
   HODL_R2: 'Skips round 1 (watched only), trades rounds 2-3, max 3 pieces, any price; no short / add 50%+ over the 15-min low. Paper twin of HOD LIVE.',
