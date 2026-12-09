@@ -1868,6 +1868,7 @@ function stockStats(t, avgIn) {
   sTile('Dilution', [D.offer_90d ? 'offering ≤90d' : '', D.offer_after ? 'offering on/after' : '', has(D.shares_chg_pct) ? 'shares ' + pc(D.shares_chg_pct) + ' in 4 mo' : ''].filter(Boolean).join(' · ') || (D.src === 'db' ? 'none found' : null),
     [has(D.rs_days) ? 'reverse split ' + D.rs_days + ' days ago' : '', D.f_ma ? 'merger filing' : ''].filter(Boolean).join(' · '), D.offer_90d || D.offer_after ? 'neg' : '');
   sTile('Run before', pc(D.run_pct), has(D.green_streak) ? D.green_streak + ' green days in a row' : '');
+  sTile('Float rotation at entry', tg.rot !== undefined && tg.rot !== null ? tg.rot + 'x' : null, tg.rot_grp ? 'band ' + tg.rot_grp + ' (volume to the entry / float)' : '');
   sTile('Resistance above', tg.crr_h5 !== undefined ? (tg.crr_h5 === null ? 'nothing above' : '+' + Math.round(tg.crr_h5) + '%') : null, crrTxt(tg));
   sTile('HOD / next day', D.hod_time || null, has(D.n1_oc) ? 'next day open → close ' + pc(D.n1_oc) : '');
   sTile('BAO / data', tg.bao_posted ? 'BAO posted' : (tg.bao_posted === false ? 'not posted' : null), src);
@@ -2822,6 +2823,8 @@ var TAG_GROUPS = [                         // [name, function(trade) -> value]
   ['Day close vs prev close', function (x) { return pctB(dbv(x, 'close_pct'), [0, 20, 50, 100]); }],
   ['Volume vs 20-day avg', function (x) { return xB(dbv(x, 'vol_mult'), [2, 5, 10, 25, 50]); }],
   ['Float turnover', function (x) { return xB(dbv(x, 'turnover'), [1, 3, 10, 30]); }],
+  // 12-09 (Max "float rotation ... to learn and track"): volume 04:00 -> the entry minute / float (rot_tag.py), MOMO ROT bands
+  ['Float rotation at entry', function (x) { var r = (x.tags || {}).rot; return r === undefined || r === null ? '?' : ((x.tags || {}).rot_grp || xB(r, [1, 2.5, 10, 30])); }],
   ['$ volume', function (x) { var v = dbv(x, 'dollar_vol_m'); return v === undefined ? '?' : '$' + bucket(v, [1, 5, 20, 50], function (q) { return q; }) + 'M'; }],
   ['Premarket volume (% of the day)', function (x) { return pctB(dbv(x, 'pm_vol_pct'), [10, 25, 50, 100]); }],
   ['Run before (multi-day)', function (x) { return pctB(dbv(x, 'run_pct'), [50, 100, 300]); }],
