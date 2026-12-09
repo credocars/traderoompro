@@ -1945,7 +1945,7 @@ var TV_SYM = null;
 function ruleShow(r) { return String(r || '').replace(/FIRST_RED$/, 'ZONE_RED').replace(/^HODL_TP1$/, 'ZONE_RED_HOD_1').replace(/^HODL_TP$/, 'ZONE_RED_HOD'); }   // Max 12-06: HODL_TP = ZONE_RED with HOD management (v7.97p)
 var RULE_NAME = {FIRST_RED: 'Zone red candle (Z1+)', BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOALL_LS: 'Ladder + 30% stop',
   BAOALL_C: 'Ladder + confirm', BAOALL_F: 'Fade every push', BAOALL_SP: 'Scale-in 3%', BAOALL_SD: 'Scale-in $ steps',
-  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_MH: 'HOD stop $250', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'ZONE_RED HOD ladder', HODL_TP1: 'ZONE_RED HOD no adds', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2', HODL_SA: 'HOD starter + add', HODLIVE: 'HOD LIVE (real)', ZONELIVE: 'ZONE LIVE (real)', SR_S5_08HZ: 'S/R stop 5% HOD Z1+', SR_T1_08HZ: 'S/R stop 1% top HOD Z1+', SR_ZONE: 'S/R in zone, red candle 30/70', 'FAM:HOD': 'HOD_ALL (paper + live)', ZRLIVE: 'ZR LIVE (real)', LTWIN_BOTH: 'Twin BOT + HOD chain',
+  BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_MH: 'HOD stop $250', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'ZONE_RED HOD ladder', HODL_TP1: 'ZONE_RED HOD no adds', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2', HODL_R2_RUN: 'HOD R2 + runner', HODL_TP_RUN: 'ZONE_RED HOD + runner', HODL_SA: 'HOD starter + add', HODLIVE: 'HOD LIVE (real)', ZONELIVE: 'ZONE LIVE (real)', SR_S5_08HZ: 'S/R stop 5% HOD Z1+', SR_T1_08HZ: 'S/R stop 1% top HOD Z1+', SR_ZONE: 'S/R in zone, red candle 30/70', 'FAM:HOD': 'HOD_ALL (paper + live)', ZRLIVE: 'ZR LIVE (real)', LTWIN_BOTH: 'Twin BOT + HOD chain',
   SR_S5_08: 'S/R stop 5%', SR_R3_08: 'S/R room 3x', SR_S5_08H: 'S/R stop 5% HOD', SR_R3_08H: 'S/R room 3x HOD'};
 function rn(r) { return RULE_NAME[r] || r || ''; }
 // Max 12-05 "organize the site by group or family": every rule belongs to one FAMILY; RUNNING = still trading on paper
@@ -1954,14 +1954,14 @@ var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Zone red (firs
   ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
   ['TWIN', 'Ladder twin (all off from 12-08)'], ['OTHER', 'Other']];
 var RUNNING = {BAOALL_MH: 1, BAOALL_C: 1, BAOALL_ZR: 1,   // S/R: only SR_S5_08HZ from 12-08 (Max 03:18: S5_08 / R3_08 / S5_08H / R3_08H / T1_08HZ killed, SR_ZONE planned)
-  HODL_R2: 1, FIRST_RED: 1, HODL_TP: 1, HODL_TP1: 1, HODL_3: 1, HODL_SA: 1, HODLIVE: 1, ZONELIVE: 1, ZRLIVE: 1, SR_S5_08HZ: 1};   // ZR LIVE back ON 12-08 05:45 (Max, during the session)   // ZR LIVE OFF again 12-08 02:56 (Max, before the session)   // 12-08: ZONE LIVE (real, from 12-07) + 2 new S/R paper rules (Max 12-07 S/R stop study)   // ZR LIVE back ON 12-08 (Max 12-07: functionality test, 3 live tests)   // LTWIN_BOTH off from 12-08 (Max 12-07: same trade as ZONE_RED)   // HODL_3 revived on paper 12-07 (Max 12-06)   // HOD LIVE + ZR LIVE = real money (Max 12-06)   // HODL_TP + LTWIN_BOTH revived on paper 12-07 (Max 12-05)
+  HODL_R2: 1, HODL_R2_RUN: 1, HODL_TP_RUN: 1, FIRST_RED: 1, HODL_TP: 1, HODL_TP1: 1, HODL_3: 1, HODL_SA: 1, HODLIVE: 1, ZONELIVE: 1, ZRLIVE: 1, SR_S5_08HZ: 1};   // ZR LIVE back ON 12-08 05:45 (Max, during the session)   // ZR LIVE OFF again 12-08 02:56 (Max, before the session)   // 12-08: ZONE LIVE (real, from 12-07) + 2 new S/R paper rules (Max 12-07 S/R stop study)   // ZR LIVE back ON 12-08 (Max 12-07: functionality test, 3 live tests)   // LTWIN_BOTH off from 12-08 (Max 12-07: same trade as ZONE_RED)   // HODL_3 revived on paper 12-07 (Max 12-06)   // HOD LIVE + ZR LIVE = real money (Max 12-06)   // HODL_TP + LTWIN_BOTH revived on paper 12-07 (Max 12-05)
 function base(r) { r = String(r || ''); for (var p in RULE_PREFIX) if (r.indexOf(p) === 0) return r.slice(p.length); return r; }
 function fam(r, test) {
   var b = base(r);
   if (b === 'HODLIVE') return 'HOD';
   if (b === 'ZONELIVE') return 'RED';                    // ZONE LIVE sits with its paper twin ZONE_RED_HOD (HODL_TP)                     // Max 12-06: HOD LIVE sits in the HOD family with its paper rules
   if (test === 'LIVE_LADDER' || b === 'LIVE' || /_TEST$|LIVE/.test(b)) return 'LIVE';
-  if (b === 'HODL_TP' || b === 'HODL_TP1') return 'RED';             // Max 12-06: ZONE_RED_HOD + no-adds twin sit in the Zone red group
+  if (b === 'HODL_TP' || b === 'HODL_TP1' || b === 'HODL_TP_RUN') return 'RED';             // Max 12-06: ZONE_RED_HOD + no-adds twin sit in the Zone red group
   if (/^HODL_/.test(b) || test === 'HOD_LADDER') return 'HOD';
   if (b === 'FIRST_RED' || b === 'RED_DAY' || /^ZAP_/.test(b) || b === 'CLAUDE_LH') return 'RED';
   if (/^BAOALL_/.test(b) || test === 'BAO_ALL') return 'BAO';
@@ -2282,6 +2282,8 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
 // Max 12-09 "WHAT IT DOES - make short desc": one short line on the Rules page; the full text stays on hover
 var RULE_SHORT = {
   HODL_R2: 'Watch round 1, short rounds 2-3 at new HODs. Twin of HOD LIVE.',
+  HODL_R2_RUN: 'HODL_R2 + runner: last 100 sh held to VWAP, break-even stop. NEW 12-09 (paper).',
+  HODL_TP_RUN: 'ZONE_RED_HOD + runner: last 100 sh held to VWAP, break-even stop. NEW 12-09 (paper).',
   HODLIVE: 'REAL: HODL_R2 with real DAS orders, $250 cap.',
   HODL_TP: 'Red candle after a new HOD in zone Z1+, ladder exits. Twin of ZONE LIVE.',
   HODL_TP1: 'ZONE_RED_HOD with 100 sh, no adds.',
