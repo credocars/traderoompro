@@ -3358,6 +3358,8 @@ function foldSet(h, shut) {
   (h._fold || []).forEach(function (e) { e.style.display = shut ? 'none' : (e._foldDisp || ''); });
   h.classList.toggle('rv-shut', !!shut);
   h._shut = shut;
+  (h._mates || []).forEach(function (m) { m.classList.toggle('rv-shut', !!shut); m._shut = shut; });
+  if (!shut) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0);   // charts opened while hidden get their width
 }
 function initFolds() {
   var card = document.getElementById('chartCard'); if (!card) return;
@@ -3383,7 +3385,26 @@ function initFolds() {
 (function () { var st = document.createElement('style');
   st.textContent = '.rv-fold{cursor:pointer;}.rv-fold::before{content:"\\25BE  ";color:var(--t3);font-size:12px;}.rv-fold.rv-shut::before{content:"\\25B8  ";}';
   document.head.appendChild(st); })();
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFolds); else initFolds();
+function initPnlFold() {                 // Max 12-09 "make TRADE RUNNING P&L collapsed too": both P&L charts fold together
+  var a = document.getElementById('pnlBox'), b = document.getElementById('dayPnlBox');
+  if (!a || !b || a._foldDone) return;
+  a._foldDone = true;
+  var la = a.previousElementSibling, lb = b.previousElementSibling, ls = [la, lb];
+  la._fold = [a, b]; la._foldName = 'Running P&L'; la._mates = [lb];
+  lb._fold = la._fold; lb._foldName = la._foldName; lb._mates = [la];
+  ls.forEach(function (h) {
+    h.classList.add('rv-fold'); h.title = 'click = fold open / shut';
+    h.addEventListener('click', function () {
+      foldSet(la, !la._shut); foldSet(lb, la._shut);
+      try { localStorage.setItem(foldKey(la), la._shut ? '1' : '0'); } catch (x) {}
+    });
+  });
+  var saved = null; try { saved = localStorage.getItem(foldKey(la)); } catch (x) {}
+  var shut = saved === null ? true : saved === '1';
+  foldSet(la, shut); foldSet(lb, shut);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initFolds(); initPnlFold(); });
+else { initFolds(); initPnlFold(); }
 </script>
 
 </body>
