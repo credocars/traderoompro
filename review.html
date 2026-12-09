@@ -1943,17 +1943,18 @@ var TV_SYM = null;
 // readable rule names (Max 10-30); the codes stay in the data
 // Max 12-06: FIRST_RED is shown as ZONE_RED (red candle, zone Z1+); the trades keep the rule id FIRST_RED (history, server code)
 function ruleShow(r) { return String(r || '').replace(/FIRST_RED$/, 'ZONE_RED').replace(/^HODL_TP1$/, 'ZONE_RED_HOD_1').replace(/^HODL_TP$/, 'ZONE_RED_HOD'); }   // Max 12-06: HODL_TP = ZONE_RED with HOD management (v7.97p)
-var RULE_NAME = {FIRST_RED: 'Zone red candle (Z1+)', BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOALL_LS: 'Ladder + 30% stop',
+var RULE_NAME = {BAOPG_L: 'PLAYGROUND ladder (BAO only)', BAOPG_F: 'PLAYGROUND fade every push (BAO only)', BAOPG_X: 'PLAYGROUND scale-out (BAO only)', CLAUDE_LH: 'CLAUDE lower high (v1.1)', FIRST_RED: 'Zone red candle (Z1+)', BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOALL_LS: 'Ladder + 30% stop',
   BAOALL_C: 'Ladder + confirm', BAOALL_F: 'Fade every push', BAOALL_SP: 'Scale-in 3%', BAOALL_SD: 'Scale-in $ steps',
   BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_MH: 'HOD stop $250', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'ZONE_RED HOD ladder', HODL_TP1: 'ZONE_RED HOD no adds', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2', HODL_R2_RUN: 'HOD R2 + runner', HODL_TP_RUN: 'ZONE_RED HOD + runner', HODL_SA: 'HOD starter + add', HODLIVE: 'HOD LIVE (real)', ZONELIVE: 'ZONE LIVE (real)', SR_S5_08HZ: 'S/R stop 5% HOD Z1+', SR_T1_08HZ: 'S/R stop 1% top HOD Z1+', SR_ZONE: 'S/R in zone, red candle 30/70', 'FAM:HOD': 'HOD_ALL (paper + live)', ZRLIVE: 'ZR LIVE (real)', LTWIN_BOTH: 'Twin BOT + HOD chain',
   SR_S5_08: 'S/R stop 5%', SR_R3_08: 'S/R room 3x', SR_S5_08H: 'S/R stop 5% HOD', SR_R3_08H: 'S/R room 3x HOD'};
 function rn(r) { return RULE_NAME[r] || r || ''; }
 // Max 12-05 "organize the site by group or family": every rule belongs to one FAMILY; RUNNING = still trading on paper
 // (after the 12-03 / 12-04 kill lists). Update RUNNING when a rule is switched on / off.
-var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Zone red (first red candle after the high, zone Z1+)'], ['BAO', 'BAO spike (BAO_ALL)'],
+var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Zone red (first red candle after the high, zone Z1+)'], ['BAO', 'BAO spike (BAO_ALL)'], ['PG', 'BAO PLAYGROUND (BAO only - no Max settings, no filters)'],
   ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
   ['TWIN', 'Ladder twin (all off from 12-08)'], ['OTHER', 'Other']];
-var RUNNING = {BAOALL_MH: 1, BAOALL_C: 1, BAOALL_ZR: 1,   // S/R: only SR_S5_08HZ from 12-08 (Max 03:18: S5_08 / R3_08 / S5_08H / R3_08H / T1_08HZ killed, SR_ZONE planned)
+var RUNNING = {BAOALL_MH: 1, BAOALL_C: 1, BAOALL_ZR: 1, BAOPG_L: 1, BAOPG_F: 1, BAOPG_X: 1, CLAUDE_LH: 1,   // 12-10: BAO PLAYGROUND + CLAUDE v1.1 (Max 12-09)
+    // S/R: only SR_S5_08HZ from 12-08 (Max 03:18: S5_08 / R3_08 / S5_08H / R3_08H / T1_08HZ killed, SR_ZONE planned)
   HODL_R2: 1, HODL_R2_RUN: 1, HODL_TP_RUN: 1, FIRST_RED: 1, HODL_TP: 1, HODL_TP1: 1, HODL_3: 1, HODL_SA: 1, HODLIVE: 1, ZONELIVE: 1, ZRLIVE: 1, SR_S5_08HZ: 1};   // ZR LIVE back ON 12-08 05:45 (Max, during the session)   // ZR LIVE OFF again 12-08 02:56 (Max, before the session)   // 12-08: ZONE LIVE (real, from 12-07) + 2 new S/R paper rules (Max 12-07 S/R stop study)   // ZR LIVE back ON 12-08 (Max 12-07: functionality test, 3 live tests)   // LTWIN_BOTH off from 12-08 (Max 12-07: same trade as ZONE_RED)   // HODL_3 revived on paper 12-07 (Max 12-06)   // HOD LIVE + ZR LIVE = real money (Max 12-06)   // HODL_TP + LTWIN_BOTH revived on paper 12-07 (Max 12-05)
 function base(r) { r = String(r || ''); for (var p in RULE_PREFIX) if (r.indexOf(p) === 0) return r.slice(p.length); return r; }
 function fam(r, test) {
@@ -1964,6 +1965,7 @@ function fam(r, test) {
   if (b === 'HODL_TP' || b === 'HODL_TP1' || b === 'HODL_TP_RUN') return 'RED';             // Max 12-06: ZONE_RED_HOD + no-adds twin sit in the Zone red group
   if (/^HODL_/.test(b) || test === 'HOD_LADDER') return 'HOD';
   if (b === 'FIRST_RED' || b === 'RED_DAY' || /^ZAP_/.test(b) || b === 'CLAUDE_LH') return 'RED';
+  if (/^BAOPG_/.test(b) || test === 'BAO_PLAYGROUND') return 'PG';   // Max 12-09 BAO PLAYGROUND
   if (/^BAOALL_/.test(b) || test === 'BAO_ALL') return 'BAO';
   if (/^SR_/.test(b) || test === 'SR' || b === 'LEVEL_ORDERS') return 'SR';
   if (/^BAOX_/.test(b) || test === 'BAOX') return 'BAOX';
@@ -1988,11 +1990,11 @@ Object.keys(FAM_SPLIT).forEach(function (f) {
   RULE_NAME['FAM:' + f + ':PAPER'] = (f === 'HOD' ? 'HOD' : 'Red candle') + ' PAPER only (' + FAM_SPLIT[f][1] + ')';
 });
 // Max 12-06: what every rule of the family shares - shown once above its rules; each rule row then says only how it differs
-var FAM_DESC = {TWIN: 'ALL OFF from 12-08 (Max 12-07): LTWIN_BOTH took the same trades as ZONE_RED (first red candle after a new high, HOD chain, bot exits) - Zone red is the one red-candle family. History only. The ladder twin = a paper copy of the old live ladder (live ladder off since 11-16, killed 12-04): a stock that pops 20%+ fast inside the ladder window, first short + pieces resting 1-2 steps higher for 10 min, cover 100 every step under the average. Only LTWIN_BOTH runs from 12-07: the pop only puts the stock on WATCH, the short needs the HOD entry chain (new HOD on volume -> first red 1-min candle -> room) before 08:00, too-hot stocks (float traded 2.5x+) skipped; your bot\'s exits (break-even after the first TP, trend exit on 2 green 2-min candles). The other twins (TODAY, C10, C15, B30, BTP, BTR, BTF, BOT) are OFF and kept for history only. Paper = simulated fills.',
+var FAM_DESC = {PG: 'BAO PLAYGROUND (paper from 12-10, Max 12-09 "BAO only setting, skip my setting strategy and criteria" + "copy his execution pattern, no matter PNL"): BAO\'s own methods only, none of Max\'s settings (no ESL / $250 cap / entry filter, hold 10 min, re-short every pop) and none of our filters (no float min / zone gate / HOD chain / min-up / trend block / SPAC skip), $0.10-10, 1,000 sh a round. A pattern test, not a money test: the trade tags (country, float, price, borrow, posted by BAO) show which of HIS kind of stock work. Next rule: BAO_EXEC = a copy of his execution measured from his charts.', TWIN: 'ALL OFF from 12-08 (Max 12-07): LTWIN_BOTH took the same trades as ZONE_RED (first red candle after a new high, HOD chain, bot exits) - Zone red is the one red-candle family. History only. The ladder twin = a paper copy of the old live ladder (live ladder off since 11-16, killed 12-04): a stock that pops 20%+ fast inside the ladder window, first short + pieces resting 1-2 steps higher for 10 min, cover 100 every step under the average. Only LTWIN_BOTH runs from 12-07: the pop only puts the stock on WATCH, the short needs the HOD entry chain (new HOD on volume -> first red 1-min candle -> room) before 08:00, too-hot stocks (float traded 2.5x+) skipped; your bot\'s exits (break-even after the first TP, trend exit on 2 green 2-min candles). The other twins (TODAY, C10, C15, B30, BTP, BTR, BTF, BOT) are OFF and kept for history only. Paper = simulated fills.',
   SR: 'Every S/R rule: short a push into TODAY\'s resistance (the 5-min top, set 10 min after the top) from 08:00 - a push of 5%+ in 10 min, 3%+ above VWAP; target = the next support (5-min low or VWAP, 1c through); size = $100 risk / stop distance; entries 08:00-09:00, all out 09:30. From 12-04 also the HOD entry chain (new HOD on volume -> first red 1-min candle -> room) and the MOMO filters (no China / HK, unknown float = out). No trend-day block, no 2-min exit. Paper = simulated fills; SR LIVE (real money) is off. The rules differ only in the STOP, the ROOM needed and WHICH tops count.',
   BAO: 'Every BAO spike rule: the BAO_ALL spike signal - a stock up 30%+ in 15 min, still within 8% of its spike high and 10%+ above VWAP, with volume (50K shares in the spike window, 200K today); float 1M+, up $0.30+ over the close, no slow staircase climb, no SPAC, no short more than 50% over the 15-min low; from 12-04 the HOD entry chain too (new HOD on volume -> first red 1-min candle -> room). Entries 04:00-09:00, all out 09:30. Paper = simulated fills. The rules differ only in SIZE, STOP and EXIT.',
   RED: 'Every Zone red rule: short the FIRST RED 1-min candle after a new high, only when the HOD entry chain passes (new HOD on a volume push -> first red candle within 3 min -> room to VWAP) and the high is in zone Z1 or higher. Entries until 09:00, all out 09:30. Paper = simulated fills. The rules differ only in how the trade is MANAGED: ZONE_RED = your bot exits (adds, TP steps, ESL, trend exit, 30-min red rule); ZONE_RED_HOD = the HOD ladder exits.',
-  HOD: 'Every HOD rule: MOMO stocks 04:00-09:00. Short 100 at a NEW HIGH OF THE DAY once the HOD entry chain passes (new HOD on volume -> first red 1-min candle -> room). Add 100 each step higher ($0.10 under $3, $0.25 at $3+), cover 100 each step down; loss cap $250 a stock (done for the day); all out 09:30. Paper = simulated fills.'};
+  HOD: 'Every HOD rule: MOMO stocks 04:00-09:00. Short 200 (from 12-09, was 100) at a NEW HIGH OF THE DAY once the HOD entry chain passes (new HOD on volume -> first red 1-min candle -> room). Add 200 (was 100) each step higher ($0.10 under $3, $0.25 at $3+), cover 200 each step down; max 600 sh (every HOD rule, 12-09); loss cap $500 a round (was $250), HOD LIVE / HODL_R2 also $0.50 a share (ends the round); all out 09:30. Paper = simulated fills.'};
 function ruleOk(x, r) {
   if (r === 'ALL') return true;
   if (String(r).indexOf('FAM:') === 0) {
@@ -2022,6 +2024,9 @@ function killTd(r, text, base) {
 }
 function killNote() { if (!Object.keys(KILL_CANDIDATES).length) return document.createTextNode(''); return el('div', {style: 'color:var(--gold);font-size:12px;margin:2px 0 6px;'}, 'Yellow = kill candidate (Max decides ' + KILL_DECIDE + ') - hover a yellow rule for the reason'); }
 var RULE_MORE = {
+  BAOPG_L: 'PLAYGROUND (BAO only, paper from 12-10): his ladder - 5 x 200 sh into the spike, one every 2% higher; cover all at VWAP, the spike midpoint or after 10 min; NO stop (that is how he trades - the MAE column shows the risk). Re-short every bounce, max 10 rounds. No Max settings, no filters.',
+  BAOPG_F: 'PLAYGROUND (BAO only, paper from 12-10): fade every push (his BURU day) - ladder into the push, cover all on the first 6% dip / VWAP / 15 min, re-short each new push 8% over the last cover, up to 20 rounds, NO P&L stop (Max 12-09 "no matter PNL, for testing his pattern").',
+  BAOPG_X: 'PLAYGROUND (BAO only, paper from 12-10): the ladder, cover 1/3 at -2% / -4% / -6% under the average (BAO execution study), stop +10%, all out after 30 min.',
   SR_S5_08: 'KILLED 12-08 (Max 03:18: S/R only inside the zones from now - SR_S5_08HZ runs, SR_ZONE planned). Was: intraday S/R: short a push (5%+ in 10 min, 3%+ over VWAP) into today\'s 5-min top from 08:00, target the next 5-min low / VWAP (room 2x), stop level +5% off round numbers, $100 risk; from 12-04 HOD entry chain + MOMO filters (sr_paper v1.11). Paper to 12-04: 16 trades +$700 PF 1.73; without too-hot stocks (100x+ volume) +$810.',
   SR_R3_08: 'KILLED 12-08 (Max 03:18: S/R only inside the zones from now - SR_S5_08HZ runs, SR_ZONE planned). Was: intraday S/R: the same as S5_08 with room 3x and stop level +3%. Paper to 12-04: 14 trades +$882 PF 2.22 (best kept rule); without too-hot stocks +$1,351.',
   SR_S5_08H: 'KILLED 12-08 (Max 03:18: S/R only inside the zones from now - SR_S5_08HZ runs, SR_ZONE planned). Was: S/R stop 5%, only retests of the high of the day (double top). Paper to 12-04: 11 trades +$22 PF 1.03 (weak).',
@@ -2054,7 +2059,7 @@ var RULE_MORE = {
   SR_T1_08HZ: 'KILLED 12-08 before its first trade (Max 03:18 - SR_ZONE tests a tight stop above the retest high instead). Was: NEW on paper 12-08 (Max 12-07 S/R stop study): stop 1% above the TOP (not 5% above the level), HOD retest, level in zone Z1+, room 2x, max 1,000 sh. Tests a tight structure stop. Paper only.',
   HODL_TP: 'ZONE_RED_HOD (from 12-07, Max 12-06, hod_paper v1.13): the ZONE_RED entry (HOD entry chain + zone Z1 or higher, too-hot stocks skipped) with the HOD ladder management: short 100, +100 each step higher ($0.10 under $3, $0.25 at $3+; max 300 sh under $3 / 200 at $3-5 / 100 at $5+), cover 100 each step down, loss cap $250 a stock, max 3 rounds a stock, all out 09:30. Backtest 12-06 (zr, 2 years): 542 trades, +$6,308, PF 1.92 (2025 4.09 / 2026 1.52), worst day -$266. Internal id HODL_TP; the trades before 12-07 are the old HOD ladder versions. From 12-08 also a HOD candle +5% stop next to the $250 cap (same as ZONE LIVE).',
   HODL_TP1: 'ZONE_RED_HOD_1 (from 12-07, Max 12-06): twin of ZONE_RED_HOD with 100 sh only - no adds, max 3 rounds. Backtest 12-06: 563 trades, +$4,878, PF 2.39 (2025 5.11 / 2026 1.84). Shows whether the adds earn their risk.',
-  CLAUDE_LH: "Claude's own: high >= Z2 and 15%+ over VWAP, short the lower-high break, stop high + 1%, $100 risk (100-500 sh), IB borrow needed, bot exits no adds, out 09:28",
+  CLAUDE_LH: "v1.1 from 12-10 (Max 12-09 \"no trades means no edge ... go ahead\": v1.0 took 1 trade in 3 weeks): high >= Z1 (was Z2), lower high within 30 min (was 15), $1-10 (was $2-10), a stock IB can't lend = DAS locate, 100-600 sh. v1.0: Claude's own: high >= Z2 and 15%+ over VWAP, short the lower-high break, stop high + 1%, $100 risk (100-500 sh), IB borrow needed, bot exits no adds, out 09:28",
   BAOX_C1: 'climax top, 1 finished 1-min candle: no new high, less volume',
   BAOX_C2: 'climax top, 2 finished 1-min candles: no new high, less volume',
   BAOX_M2: 'climax top confirmed on 2-min candles',
@@ -2083,6 +2088,9 @@ var RULE_MORE = {
 };
 // Max 11-24 "I expected a simple description": short plain words; the full detail (RULE_MORE) shows on mouse-over
 var RULE_INFO = {
+  BAOPG_L: 'BAO only: ladder into the spike, out at VWAP / midpoint / 10 min, no stop.',
+  BAOPG_F: 'BAO only: short every push, cover each dip, no P&L stop.',
+  BAOPG_X: 'BAO only: ladder, cover in 3 parts at -2/-4/-6%, stop +10%.',
   LTWIN_BOTH: 'OFF from 12-08 (Max 12-07: same trade as ZONE_RED, ran 1 day). Was REVIVED 12-07 (ladder_twin v1.12): the ladder twin\'s +20% pop only puts the stock on watch; the short needs the HOD chain (new high on volume, first red 1-min candle, room), before 08:00, too-hot stocks skipped; the ladder pieces 1-2 steps higher, cover 100 every step under the average, break-even after the first TP, trend exit on 2 green 2-min candles, out 09:30. Old LTWIN_BOT (same exits, no chain): 14 trades to 11-27, PF 2.11 - mostly one stock (POM +$352). First BOTH trade 12-07: WFF 701 sh 1.28 -> 1.18, +$56 (simulated).',
   BAOALL_L: 'Short in 5 small pieces as it spikes up. Out at VWAP. No stop.',
   BAOALL_LS: 'Same ladder, plus one hard stop 30% above.',
@@ -2106,7 +2114,7 @@ var RULE_INFO = {
   SR_R3_08H: 'Stop 3%, room 3x - only a retest of the HIGH OF DAY (double top), lower tops skipped.',
   ZAP_LIMIT: 'OFF (killed 12-04). Was: a limit short waiting at Z2, the start of the A+ zone.',
   ZAP_RED: 'OFF (killed 12-06). Was: the same red candle, only inside the A+ zone - the zone is now a filter on FIRST_RED.',
-  CLAUDE_LH: 'OFF. Was: lower-high break after a big spike (high >= Z2, 15%+ over VWAP), stop above the high, $100 risk.',
+  CLAUDE_LH: 'RUNNING v1.1 from 12-10: lower-high break after a spike (high >= Z1, 15%+ over VWAP, within 30 min), $1-10, stop above the high, $100 risk. Was OFF risk.',
   HODL_TP: 'HOD ladder management: +100 each step higher (max 300/200/100 sh by price), TP 100 each step down, $250 cap + HOD +5% stop (12-08), max 3 rounds. Backtest PF 1.92. Paper twin of ZONE LIVE.',
   HODL_TP1: '100 sh only, no adds, max 3 rounds. Backtest PF 2.39.',
   HODL_3: 'Trades from round 1, max 3 pieces, $2+ stocks only. Only from zone Z1 up. Too-hot stocks skipped. (revived 12-07)',
@@ -2281,13 +2289,17 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
 }
 // Max 12-09 "WHAT IT DOES - make short desc": one short line on the Rules page; the full text stays on hover
 var RULE_SHORT = {
-  HODL_R2: 'Watch round 1, short rounds 2-3 at new HODs. Twin of HOD LIVE.',
+  BAOPG_L: 'BAO PLAYGROUND: his ladder, no stop, no filters. NEW 12-10 (paper).',
+  BAOPG_F: 'BAO PLAYGROUND: fade every push, no P&L stop. NEW 12-10 (paper).',
+  BAOPG_X: 'BAO PLAYGROUND: ladder + scale-out 2/4/6%. NEW 12-10 (paper).',
+  CLAUDE_LH: 'Claude v1.1: lower-high break after a Z1+ spike. Back on 12-10 (paper).',
+  HODL_R2: 'Watch round 1, short rounds 2-3 at new HODs. Twin of HOD LIVE. From 12-09: 200 sh pieces, max 600, $0.50/sh stop.',
   HODL_R2_RUN: 'HODL_R2 + runner: last 100 sh held to VWAP, break-even stop. NEW 12-09 (paper).',
   HODL_TP_RUN: 'ZONE_RED_HOD + runner: last 100 sh held to VWAP, break-even stop. NEW 12-09 (paper).',
-  HODLIVE: 'REAL: HODL_R2 with real DAS orders, $250 cap.',
-  HODL_TP: 'Red candle after a new HOD in zone Z1+, ladder exits. Twin of ZONE LIVE.',
+  HODLIVE: 'REAL: HODL_R2 with real DAS orders - from 12-09 200 sh pieces (max 600), $0.50 a share stop, $500 cap, day stop -$1,000.',
+  HODL_TP: 'Red candle after a new HOD in zone Z1+, ladder exits. Twin of ZONE LIVE. From 12-09: 200 sh pieces, max 600.',
   HODL_TP1: 'ZONE_RED_HOD with 100 sh, no adds.',
-  ZONELIVE: 'REAL: ZONE_RED_HOD with real DAS orders, $250 cap / HOD +5% stop.',
+  ZONELIVE: 'REAL: ZONE_RED_HOD with real DAS orders - from 12-09 200 sh pieces (max 600), HOD +5% stop, $500 cap, day stop -$1,000.',
   HODL_3: 'HOD ladder from round 1, max 3 pieces, $2+, zone Z1+.',
   HODL_SA: '100 starter on the first red candle, add 200 on its break, stop above the HOD.',
   BAOALL_MH: 'Spike short: 30% starter, rest on the breakdown, stop HOD +1%.',
