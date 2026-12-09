@@ -2202,6 +2202,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
     var showOff = (document.getElementById('rulesOff') || {}).checked;
     rows.forEach(function (o) { o.fam = fam(o.rule, o.test); o.run = running(o.rule); });
     if (!showOff && !q) rows = rows.filter(function (o) { return o.run; });
+    if (RULES_SRC !== 'ALL') rows = rows.filter(function (o) { return o.list.some(srcOk); });   // Max 12-09: Real only / Paper only = only the rules with such trades
     Object.keys(FAM_ALL).forEach(function (f) {          // Max 12-06: ALL <family> row first - every trade of the family together
       var lst = all.trades.filter(function (x) { return fam(x.rule, x.test) === f && running(x.rule); });   // running rules only
       if (!rows.some(function (o) { return o.fam === f; })) return;
@@ -2241,20 +2242,6 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       var infoTxt = o.info && !o.run && !o.top && !/^OFF/.test(o.info) ? 'OFF. ' + o.info : o.info;   // Max 12-07: an off rule says so first
       var tdi = el('td', {style: 'white-space:normal;max-width:420px;font-size:13px;' + (o.info ? '' : 'color:var(--red);')}, infoTxt || 'no description yet');
       if (ruleMore(o.rule)) { tdi.title = ruleMore(o.rule); tdi.appendChild(el('div', {style: 'color:var(--t3);font-size:11px;margin-top:2px;'}, 'details: hover')); }
-      (function () {                                    // Max 12-09: the twin's numbers in the same window, side by side
-        var b0 = base(o.rule), tw = !o.top && (LIVE_TWIN[b0] || PAPER_TWIN[b0]);
-        if (!tw) return;
-        var real = !!LIVE_TWIN[b0], tl = winList(all.trades.filter(function (x) { return base(x.rule) === tw; }), true);
-        var me = winList(o.list, true), ts = ruleStats(tl), ms = ruleStats(me);
-        var line = function (lab, st, col) {
-          return el('div', {style: 'font-size:12px;margin-top:3px;color:' + col + ';'},
-                    lab + ': ' + (st.n ? st.n + ' tr · ' + money(st.net) + ' · win ' + st.win + '% · PF ' + st.pf : 'no trades in this window'));
-        };
-        var box = el('div', {style: 'margin-top:6px;padding:5px 8px;border-left:3px solid ' + (real ? 'var(--gold)' : 'var(--cyan)') + ';background:rgba(255,255,255,.03);'});
-        box.appendChild(line(real ? 'PAPER (this rule)' : 'REAL (this live test)', ms, real ? 'var(--t2)' : 'var(--gold)'));
-        box.appendChild(line(real ? 'REAL twin ' + rn(tw) : 'PAPER twin ' + rn(tw) + ' [' + tw + ']', ts, real ? 'var(--gold)' : 'var(--t2)'));
-        tdi.appendChild(box);
-      })();
       tr.appendChild(tdi);
       if (o.top) tr.style.borderBottom = '2px solid var(--line, #334)';
       var nk = wl.length, need = RULES_WIN[0] === 'T' ? parseInt(RULES_WIN.slice(1), 10) : 0;   // Max 12-06: count = the chosen window
