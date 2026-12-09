@@ -3349,6 +3349,41 @@ function stTradeList(box, list) {
     firebase.database().ref(ROOT + '/bao').get().then(function (s) { BAO_DAYS = s.val() || {}; if (CUR_VIEW === 'trades') buildStats(); }, function () {});
   }
 }
+
+// Max 12-09 "make collapse tables like Stock info / what we track": every section of the trade page folds open / shut
+// on its title (a caret shows the state); your choice is remembered in this browser. Default shut: the long info blocks.
+var FOLD_DEFAULT_SHUT = /^(Stock|Stock — what we track|What we track on this trade|By rule|Totals so far)/i;
+function foldKey(h) { return 'rvfold:' + (h._foldName || ''); }
+function foldSet(h, shut) {
+  (h._fold || []).forEach(function (e) { e.style.display = shut ? 'none' : (e._foldDisp || ''); });
+  h.classList.toggle('rv-shut', !!shut);
+  h._shut = shut;
+}
+function initFolds() {
+  var card = document.getElementById('chartCard'); if (!card) return;
+  var hs = card.querySelectorAll('.rv-block > .rv-card-title, .rv-block > .rv-clabel, :scope > .rv-cbox > .rv-card-title');
+  Array.prototype.forEach.call(hs, function (h) {
+    if (h._fold || /^Charts$/.test((h.textContent || '').trim())) return;
+    var sib = [], e = h.nextElementSibling;
+    while (e && !(e.classList.contains('rv-card-title') || (e.classList.contains('rv-clabel') && e.parentNode === h.parentNode))) {
+      sib.push(e); e._foldDisp = e.style.display || ''; e = e.nextElementSibling;
+    }
+    if (!sib.length) return;
+    h._fold = sib; h._foldName = (h.textContent || '').trim().slice(0, 40);
+    h.classList.add('rv-fold'); h.title = 'click = fold open / shut';
+    var saved = null; try { saved = localStorage.getItem(foldKey(h)); } catch (x) {}
+    foldSet(h, saved === null ? FOLD_DEFAULT_SHUT.test(h._foldName) : saved === '1');
+    h.addEventListener('click', function (ev) {
+      if (ev.target.closest && ev.target.closest('button, a, select, input')) return;   // the buttons inside a title still work
+      foldSet(h, !h._shut);
+      try { localStorage.setItem(foldKey(h), h._shut ? '1' : '0'); } catch (x) {}
+    });
+  });
+}
+(function () { var st = document.createElement('style');
+  st.textContent = '.rv-fold{cursor:pointer;}.rv-fold::before{content:"\\25BE  ";color:var(--t3);font-size:12px;}.rv-fold.rv-shut::before{content:"\\25B8  ";}';
+  document.head.appendChild(st); })();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFolds); else initFolds();
 </script>
 
 </body>
