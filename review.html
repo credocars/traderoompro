@@ -1973,18 +1973,35 @@ function fam(r, test) {
 function famName(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return FAMILIES[i][1]; return f; }
 function famOrder(f) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0] === f) return i; return 99; }
 // Max 12-06: 'FAM:HOD' = every trade of the HOD family together (paper + live) - first row of the HOD group
-var FAM_ALL = {HOD: 'HOD all (paper + live)', RED: 'Red candle all (paper)', BAO: 'BAO spike all (paper)', SR: 'S/R all (paper)'};
+var FAM_ALL = {HOD: 'HOD all (paper + live)', RED: 'Red candle all (paper + live)', BAO: 'BAO spike all (paper)', SR: 'S/R all (paper)'};
 var FAM_ALL_INFO = {HOD: 'All running HOD rules together (paper + live). The same stock can be booked by several rules.',
   SR: 'All running S/R rules together (S5_08, R3_08 and their HOD-retest twins). The same push can be booked by several rules.',
   BAO: 'All running BAO spike rules together (MH, C, ZR). The same spike can be booked by several rules.',
   RED: 'All running Zone red rules together (ZONE_RED, ZONE_RED_HOD, ZONE_RED_HOD_1 + twins). The same stock can be booked by several rules.'};
+// Max 12-09 "HOD ladder - real trades and paper separately": REAL = the live tests' real-money trades (HOD LIVE / ZONE LIVE),
+// PAPER = the simulated paper rules only - extra choices next to 'FAM:HOD' / 'FAM:RED' (value 'FAM:HOD:REAL' / 'FAM:HOD:PAPER')
+var FAM_SPLIT = {HOD: ['HOD LIVE', 'HOD paper rules'], RED: ['ZONE LIVE', 'Red candle paper rules']};
+function isRealTrade(x) { return isReal(x) || /^(HODLIVE|ZONELIVE|ZRLIVE)$/.test(base(x.rule)); }
+Object.keys(FAM_SPLIT).forEach(function (f) {
+  RULE_NAME['FAM:' + f + ':REAL'] = (f === 'HOD' ? 'HOD' : 'Red candle') + ' REAL trades only (' + FAM_SPLIT[f][0] + ')';
+  RULE_NAME['FAM:' + f + ':PAPER'] = (f === 'HOD' ? 'HOD' : 'Red candle') + ' PAPER only (' + FAM_SPLIT[f][1] + ')';
+});
 // Max 12-06: what every rule of the family shares - shown once above its rules; each rule row then says only how it differs
 var FAM_DESC = {TWIN: 'ALL OFF from 12-08 (Max 12-07): LTWIN_BOTH took the same trades as ZONE_RED (first red candle after a new high, HOD chain, bot exits) - Zone red is the one red-candle family. History only. The ladder twin = a paper copy of the old live ladder (live ladder off since 11-16, killed 12-04): a stock that pops 20%+ fast inside the ladder window, first short + pieces resting 1-2 steps higher for 10 min, cover 100 every step under the average. Only LTWIN_BOTH runs from 12-07: the pop only puts the stock on WATCH, the short needs the HOD entry chain (new HOD on volume -> first red 1-min candle -> room) before 08:00, too-hot stocks (float traded 2.5x+) skipped; your bot\'s exits (break-even after the first TP, trend exit on 2 green 2-min candles). The other twins (TODAY, C10, C15, B30, BTP, BTR, BTF, BOT) are OFF and kept for history only. Paper = simulated fills.',
   SR: 'Every S/R rule: short a push into TODAY\'s resistance (the 5-min top, set 10 min after the top) from 08:00 - a push of 5%+ in 10 min, 3%+ above VWAP; target = the next support (5-min low or VWAP, 1c through); size = $100 risk / stop distance; entries 08:00-09:00, all out 09:30. From 12-04 also the HOD entry chain (new HOD on volume -> first red 1-min candle -> room) and the MOMO filters (no China / HK, unknown float = out). No trend-day block, no 2-min exit. Paper = simulated fills; SR LIVE (real money) is off. The rules differ only in the STOP, the ROOM needed and WHICH tops count.',
   BAO: 'Every BAO spike rule: the BAO_ALL spike signal - a stock up 30%+ in 15 min, still within 8% of its spike high and 10%+ above VWAP, with volume (50K shares in the spike window, 200K today); float 1M+, up $0.30+ over the close, no slow staircase climb, no SPAC, no short more than 50% over the 15-min low; from 12-04 the HOD entry chain too (new HOD on volume -> first red 1-min candle -> room). Entries 04:00-09:00, all out 09:30. Paper = simulated fills. The rules differ only in SIZE, STOP and EXIT.',
   RED: 'Every Zone red rule: short the FIRST RED 1-min candle after a new high, only when the HOD entry chain passes (new HOD on a volume push -> first red candle within 3 min -> room to VWAP) and the high is in zone Z1 or higher. Entries until 09:00, all out 09:30. Paper = simulated fills. The rules differ only in how the trade is MANAGED: ZONE_RED = your bot exits (adds, TP steps, ESL, trend exit, 30-min red rule); ZONE_RED_HOD = the HOD ladder exits.',
   HOD: 'Every HOD rule: MOMO stocks 04:00-09:00. Short 100 at a NEW HIGH OF THE DAY once the HOD entry chain passes (new HOD on volume -> first red 1-min candle -> room). Add 100 each step higher ($0.10 under $3, $0.25 at $3+), cover 100 each step down; loss cap $250 a stock (done for the day); all out 09:30. Paper = simulated fills.'};
-function ruleOk(x, r) { if (r === 'ALL') return true; if (String(r).indexOf('FAM:') === 0) return fam(x.rule, x.test) === r.slice(4) && running(x.rule); return x.rule === r; }   // Max 12-06: running rules only (killed HODL_3 out)
+function ruleOk(x, r) {
+  if (r === 'ALL') return true;
+  if (String(r).indexOf('FAM:') === 0) {
+    var p = r.slice(4).split(':'), ok = fam(x.rule, x.test) === p[0] && running(x.rule);
+    if (p[1] === 'REAL') ok = ok && isRealTrade(x);          // Max 12-09: real trades only
+    if (p[1] === 'PAPER') ok = ok && !isRealTrade(x);        // Max 12-09: paper only
+    return ok;
+  }
+  return x.rule === r;
+}   // Max 12-06: running rules only (killed HODL_3 out)
 var TWINS_OFF = /^(S50_|PCT_|G2_)/;   // Max 12-07: the old SPIKE-test exit twins (G2 / S50 / PCT) are off (.env LV_PAPER_*_TEST=False)
 function running(r) { if (TWINS_OFF.test(String(r || ''))) return false; return !!RUNNING[r] || !!RUNNING[base(r)]; }
 // Max 12-03 "review strategies again for kill and change font candidates to yellow" - KILL CANDIDATES in yellow on the
@@ -2180,6 +2197,14 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
                info: FAM_ALL_INFO[f] || 'All running rules of the family together.'};
       lst.forEach(function (x) { if (!o.first || x._day < o.first) o.first = x._day; if (x._day > o.last) o.last = x._day; });
       o.active = !!o.last && o.last >= cut; rows.push(o);
+      if (FAM_SPLIT[f]) ['REAL', 'PAPER'].forEach(function (k, j) {   // Max 12-09: real and paper as their own rows
+        var sl = lst.filter(function (x) { return k === 'REAL' ? isRealTrade(x) : !isRealTrade(x); });
+        var so = {rule: 'FAM:' + f + ':' + k, test: '', list: sl, first: '', last: '', fam: f, run: true, top: 1 - (j + 1) * 0.1,
+                  info: k === 'REAL' ? 'Only the REAL-money trades of the family (' + FAM_SPLIT[f][0] + ', DAS). Private - never shown to students.'
+                                     : 'Only the PAPER (simulated) trades of the family\'s running rules.'};
+        sl.forEach(function (x) { if (!so.first || x._day < so.first) so.first = x._day; if (x._day > so.last) so.last = x._day; });
+        so.active = !!so.last && so.last >= cut; rows.push(so);
+      });
     });
     rows.sort(function (a, b) { return (famOrder(a.fam) - famOrder(b.fam)) || ((b.top || 0) - (a.top || 0)) || (b.run - a.run) || (b.active - a.active) || (b.last || '').localeCompare(a.last || '') || a.rule.localeCompare(b.rule); });
     var lastFam = null;
@@ -2803,6 +2828,9 @@ function stFilters() {                     // fill the filter dropdowns (keeps t
     Object.keys(g).sort(function (a, b) { return famOrder(a) - famOrder(b); }).forEach(function (f) {
       var og = el('optgroup', {label: famName(f)});
       if (FAM_ALL[f]) { var ea = el('option', {value: 'FAM:' + f}, FAM_ALL[f]); if (ST.rule === 'FAM:' + f) ea.selected = true; og.appendChild(ea); }
+      if (FAM_SPLIT[f]) ['REAL', 'PAPER'].forEach(function (k) {   // Max 12-09: real / paper separately
+        var v = 'FAM:' + f + ':' + k, eo = el('option', {value: v}, rn(v)); if (ST.rule === v) eo.selected = true; og.appendChild(eo);
+      });
       g[f].sort(function (a, b) { return (running(b) - running(a)) || rn(a).localeCompare(rn(b)); }).forEach(function (r) {
         var e = el('option', {value: r}, rn(r) + (rn(r) !== r ? '  [' + r + ']' : '') + (running(r) ? '' : '  (off)'));
         if (r === ST.rule) e.selected = true; og.appendChild(e);
