@@ -2239,9 +2239,11 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       tr.appendChild(killTd(o.rule, o.top ? o.fam + '_ALL' : ruleShow(o.rule), 'font-weight:700;white-space:nowrap;' + (o.top ? 'color:var(--green);' : '')));
       tr.appendChild(killTd(o.rule, o.top ? FAM_ALL[o.fam] : (RULE_NAME[o.rule] || ''), 'white-space:nowrap;' + (o.top ? 'font-weight:700;' : '')));
       tr.appendChild(el('td', {style: 'white-space:nowrap;color:var(--t2);'}, TEST_NAME[o.test] || o.test || ''));
-      var infoTxt = o.info && !o.run && !o.top && !/^OFF/.test(o.info) ? 'OFF. ' + o.info : o.info;   // Max 12-07: an off rule says so first
+      var sh = o.top ? o.info : ruleShort(o.rule, o.info);      // Max 12-09: short line; the full text on hover
+      var infoTxt = sh && !o.run && !o.top && !/^OFF/.test(sh) ? 'OFF. ' + sh : sh;   // Max 12-07: an off rule says so first
       var tdi = el('td', {style: 'white-space:normal;max-width:420px;font-size:13px;' + (o.info ? '' : 'color:var(--red);')}, infoTxt || 'no description yet');
-      if (ruleMore(o.rule)) { tdi.title = ruleMore(o.rule); tdi.appendChild(el('div', {style: 'color:var(--t3);font-size:11px;margin-top:2px;'}, 'details: hover')); }
+      var full = [o.info, ruleMore(o.rule)].filter(function (t) { return t && t !== sh; }).join('\n\n');
+      if (full) { tdi.title = full; tdi.style.cursor = 'help'; }
       tr.appendChild(tdi);
       if (o.top) tr.style.borderBottom = '2px solid var(--line, #334)';
       var nk = wl.length, need = RULES_WIN[0] === 'T' ? parseInt(RULES_WIN.slice(1), 10) : 0;   // Max 12-06: count = the chosen window
@@ -2276,6 +2278,33 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
     });
     document.getElementById('rulesLabel').textContent = 'Rules by family · ' + winText() + ' · ' + rows.filter(function (o) { return o.run; }).length + ' running' + (showOff || q ? ', ' + rows.filter(function (o) { return !o.run; }).length + ' off shown' : '');
   });
+}
+// Max 12-09 "WHAT IT DOES - make short desc": one short line on the Rules page; the full text stays on hover
+var RULE_SHORT = {
+  HODL_R2: 'Watch round 1, short rounds 2-3 at new HODs. Twin of HOD LIVE.',
+  HODLIVE: 'REAL: HODL_R2 with real DAS orders, $250 cap.',
+  HODL_TP: 'Red candle after a new HOD in zone Z1+, ladder exits. Twin of ZONE LIVE.',
+  HODL_TP1: 'ZONE_RED_HOD with 100 sh, no adds.',
+  ZONELIVE: 'REAL: ZONE_RED_HOD with real DAS orders, $250 cap / HOD +5% stop.',
+  HODL_3: 'HOD ladder from round 1, max 3 pieces, $2+, zone Z1+.',
+  HODL_SA: '100 starter on the first red candle, add 200 on its break, stop above the HOD.',
+  BAOALL_MH: 'Spike short: 30% starter, rest on the breakdown, stop HOD +1%.',
+  BAOALL_C: 'Spike ladder 5 x 200 sh, stop 7% above, out at VWAP.',
+  BAOALL_ZR: 'Spike short inside zones Z1-Z4, stop at the next zone line, out at VWAP. Twin of ZR LIVE.',
+  ZRLIVE: 'REAL: BAOALL_ZR with real DAS orders.',
+  BAOALL_M: 'RETIRED 12-07, replaced by MH.',
+  FIRST_RED: 'First red candle after a new high, zone Z1+, bot exits.',
+  SR_S5_08HZ: 'HOD retest at resistance in zone Z1+, stop 5%.',
+  SR_T1_08HZ: 'HOD retest at resistance in zone Z1+, stop 1% above the top.',
+  SR_ZONE: 'PLANNED: red candle back under HOD resistance in a zone, 30% starter.',
+  LTWIN_BOTH: 'OFF 12-08: same trade as ZONE_RED.'
+};
+function ruleShort(r, full) {
+  var b = String(r || '').replace(/^(NB_|SM_|S50_|PCT_|G2_)/, '');
+  if (RULE_SHORT[r]) return RULE_SHORT[r];
+  if (RULE_SHORT[b] && b !== r) return 'Twin of ' + b + ': ' + RULE_SHORT[b];
+  var t = String(full || ''), m = t.match(/^(.{20,110}?[.!])(\s|$)/);   // else the first sentence, max ~110 chars
+  return m ? m[1] : (t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, '') + '…' : t);
 }
 function ruleInfo(r) {
   if (RULE_INFO[r]) return RULE_INFO[r];
