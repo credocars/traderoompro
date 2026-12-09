@@ -695,6 +695,7 @@ body{display:flex;}
           <label style="font-size:13px;color:var(--t2);display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" id="rulesOff" onchange="buildRulesPage()"> show killed / off rules</label>
           <label title="Leave out the paper trades a live test could not take: float under 1M, China / HK / Macau (tagged on the HOD rules from 12-07, float / country tags on BAO rules)" style="font-size:13px;color:var(--t2);display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" id="rulesLiveOnly" onchange="buildRulesPage()"> live-eligible only</label>
           <span id="rulesWinBtns" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="color:var(--t3);font-size:12px;font-weight:700;">JUDGE ON</span><button class="rv-tab active" data-w="ALL" onclick="rulesWin('ALL')">All</button><button class="rv-tab" data-w="D30" onclick="rulesWin('D30')">30D</button><button class="rv-tab" data-w="D60" onclick="rulesWin('D60')">60D</button><button class="rv-tab" data-w="D90" onclick="rulesWin('D90')">90D</button><span style="width:8px;"></span><button class="rv-tab" data-w="T30" onclick="rulesWin('T30')">Last 30 tr</button><button class="rv-tab" data-w="T60" onclick="rulesWin('T60')">Last 60 tr</button><button class="rv-tab" data-w="T90" onclick="rulesWin('T90')">Last 90 tr</button></span>
+          <span id="rulesSrcBtns" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="color:var(--t3);font-size:12px;font-weight:700;">TRADES</span><button class="rv-tab active" data-s="ALL" onclick="rulesSrc('ALL')">Real + paper</button><button class="rv-tab" data-s="REAL" onclick="rulesSrc('REAL')">Real only</button><button class="rv-tab" data-s="PAPER" onclick="rulesSrc('PAPER')">Paper only</button></span>
           <span style="color:var(--t3);font-size:12px;">Running = still trading on paper. Trades "27 / 56" = 27 since the new exits (11-13), 56 in total - "Old rules" shows all. Click a rule = all its trades. Paper rules use simulated fills; LIVE = real money.</span>
         </div>
         <!-- Max 12-07: the three families side by side (admin page only - BAO research is private) -->
@@ -2159,6 +2160,14 @@ function rulesWin(w) {
   Array.prototype.forEach.call(document.querySelectorAll('#rulesWinBtns .rv-tab'), function (b) { b.classList.toggle('active', b.getAttribute('data-w') === w); });
   buildRulesPage();
 }
+// Max 12-09 "buttons like JUDGE ON": show the real-money trades (HOD / ZONE / ZR LIVE) and the paper trades separately
+var RULES_SRC = 'ALL';
+function rulesSrc(w) {
+  RULES_SRC = w;
+  Array.prototype.forEach.call(document.querySelectorAll('#rulesSrcBtns .rv-tab'), function (b) { b.classList.toggle('active', b.getAttribute('data-s') === w); });
+  buildRulesPage();
+}
+function srcOk(x) { return RULES_SRC === 'ALL' || (RULES_SRC === 'REAL' ? isRealTrade(x) : !isRealTrade(x)); }
 function notLive(x) {                      // Max 12-06: a trade a live test could not take (float < 1M or China / HK / Macau)
   var t = x.tags || {}, c = String(t.country || t.country_b || '').toUpperCase(), f = String(t.float_b || '');
   if (t.live_ok === 'no') return true;
@@ -2167,12 +2176,12 @@ function notLive(x) {                      // Max 12-06: a trade a live test cou
 }
 function winList(list) {                   // page filters, then the window; oldest first
   var lo = (document.getElementById('rulesLiveOnly') || {}).checked;
-  var l = list.filter(keep).filter(function (x) { return !lo || !notLive(x); }).sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); });
+  var l = list.filter(keep).filter(srcOk).filter(function (x) { return !lo || !notLive(x); }).sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); });
   if (RULES_WIN[0] === 'T') return l.slice(-parseInt(RULES_WIN.slice(1), 10));
   if (RULES_WIN[0] === 'D') { var from = new Date(Date.now() - parseInt(RULES_WIN.slice(1), 10) * 864e5).toISOString().slice(0, 10); return l.filter(function (x) { return (x._day || '') >= from; }); }
   return l;
 }
-function winText() { return ((document.getElementById('rulesLiveOnly') || {}).checked ? 'live-eligible, ' : '') + (RULES_WIN === 'ALL' ? 'all trades' : RULES_WIN[0] === 'T' ? 'last ' + RULES_WIN.slice(1) + ' trades of each rule' : 'last ' + RULES_WIN.slice(1) + ' days'); }
+function winText() { return (RULES_SRC === 'REAL' ? 'REAL trades only, ' : RULES_SRC === 'PAPER' ? 'paper only, ' : '') + ((document.getElementById('rulesLiveOnly') || {}).checked ? 'live-eligible, ' : '') + (RULES_WIN === 'ALL' ? 'all trades' : RULES_WIN[0] === 'T' ? 'last ' + RULES_WIN.slice(1) + ' trades of each rule' : 'last ' + RULES_WIN.slice(1) + ' days'); }
 function buildRulesPage() {               // Max 11-24 "what it does": every rule with its description + where it traded
   var body = document.getElementById('rulesRows'); if (!body) return;
   loadAllDays().then(function (all) {
@@ -2197,14 +2206,6 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
                info: FAM_ALL_INFO[f] || 'All running rules of the family together.'};
       lst.forEach(function (x) { if (!o.first || x._day < o.first) o.first = x._day; if (x._day > o.last) o.last = x._day; });
       o.active = !!o.last && o.last >= cut; rows.push(o);
-      if (FAM_SPLIT[f]) ['REAL', 'PAPER'].forEach(function (k, j) {   // Max 12-09: real and paper as their own rows
-        var sl = lst.filter(function (x) { return k === 'REAL' ? isRealTrade(x) : !isRealTrade(x); });
-        var so = {rule: 'FAM:' + f + ':' + k, test: '', list: sl, first: '', last: '', fam: f, run: true, top: 1 - (j + 1) * 0.1,
-                  info: k === 'REAL' ? 'Only the REAL-money trades of the family (' + FAM_SPLIT[f][0] + ', DAS). Private - never shown to students.'
-                                     : 'Only the PAPER (simulated) trades of the family\'s running rules.'};
-        sl.forEach(function (x) { if (!so.first || x._day < so.first) so.first = x._day; if (x._day > so.last) so.last = x._day; });
-        so.active = !!so.last && so.last >= cut; rows.push(so);
-      });
     });
     rows.sort(function (a, b) { return (famOrder(a.fam) - famOrder(b.fam)) || ((b.top || 0) - (a.top || 0)) || (b.run - a.run) || (b.active - a.active) || (b.last || '').localeCompare(a.last || '') || a.rule.localeCompare(b.rule); });
     var lastFam = null;
@@ -2265,7 +2266,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       if (o.list.length) tr.onclick = function () {      // Max 12-05: a rule click shows ALL its trades - other filters cleared
         ST.ib = 'ALL'; ST.test = 'ALL'; ST.tag = ''; ST.sym = ''; ST.from = ''; ST.to = ''; TL_PAGE = 0; TL_REASON = '';
         ['stIb', 'stFrom', 'stTo', 'stSym'].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = id === 'stIb' ? 'ALL' : ''; });
-        ST.rule = o.rule; showView('trades');
+        ST.rule = (o.top && RULES_SRC !== 'ALL' && FAM_SPLIT[o.fam]) ? o.rule + ':' + RULES_SRC : o.rule; showView('trades');   // Max 12-09: keep Real / Paper
       };
       body.appendChild(tr);
     });
