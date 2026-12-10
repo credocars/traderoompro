@@ -764,9 +764,9 @@ firebase.auth().onAuthStateChanged(function(u) {
 
 // ══ DAILY REVIEW ══ (data: traderoom/admin_review, readable by instructors only - firebase-rules-v5)
 var ROOT = 'traderoom/admin_review';
-var TESTS = ['LIVE_TESTS', 'LIVE_LADDER', 'LADDER_TWIN', 'BAOX', 'BAO_ALL', 'SR', 'PAPER', 'ZAP', 'CLAUDE', 'HOD_LADDER'];   // ZAP + CLAUDE (Max 11-23), HOD LADDER (11-30)
+var TESTS = ['LIVE_TESTS', 'LIVE_LADDER', 'LADDER_TWIN', 'BAOX', 'BAO_ALL', 'SR', 'PAPER', 'ZAP', 'CLAUDE', 'HOD_LADDER', 'BAO_PLAYGROUND'];   // + BAO PLAYGROUND tab / card (Max 12-10)   // ZAP + CLAUDE (Max 11-23), HOD LADDER (11-30)
 function isReal(t) { return t && (t.test === 'LIVE_LADDER' || t.test === 'LIVE_TESTS'); }   // real-money tests (Max 12-06)
-var TEST_NAME = {LIVE_TESTS: 'Live tests (real)', LIVE_LADDER: 'Live ladder (real)', LADDER_TWIN: 'Ladder twin', BAOX: 'BAOX', BAO_ALL: 'BAO_ALL', SR: 'S/R levels', PAPER: 'Paper trader', ZAP: 'A+ zone (ZAP)', CLAUDE: 'Claude (lower high)', HOD_LADDER: 'HOD ladder'};
+var TEST_NAME = {LIVE_TESTS: 'Live tests (real)', LIVE_LADDER: 'Live ladder (real)', LADDER_TWIN: 'Ladder twin', BAOX: 'BAOX', BAO_ALL: 'BAO_ALL', SR: 'S/R levels', PAPER: 'Paper trader', ZAP: 'A+ zone (ZAP)', CLAUDE: 'Claude (lower high)', HOD_LADDER: 'HOD ladder', BAO_PLAYGROUND: 'BAO playground'};
 var ALL_DAYS = null, PM_ONLY = true;                       // hide trades entered at/after 09:30 (regular hours) - the tests trade premarket only
 // Max 11-13: every test runs new exits from RULES_FROM - stats start there; the old days stay (button "Old rules")
 var RULES_FROM = '2026-11-13', OLD_RULES = false;
@@ -784,6 +784,9 @@ function toggleOld() {
   if (days.length) loadDay(days.indexOf(DAY) >= 0 ? DAY : days.slice(-1)[0]);
 }
 var IB_FILTER = 'ALL';                     // day view: ALL / yes / no (shortable at IB)
+var STRAT_FILTER = 'ALL';                  // day view: one BAO strategy (rule) - Max 12-10 "add BAO buttons strategy for sorting"
+var STRAT_TESTS = {BAO_PLAYGROUND: 1, BAO_ALL: 1, BAOX: 1};
+function isBaoTrade(x) { return !!STRAT_TESTS[x.test]; }
 var INDEX = {}, DAY = null, TRADES = [], TEST_FILTER = 'ALL', CHART = null, REPORTS = {};
 var BAO = {};                              // BAO's X posts of this day {SYM: [post]} (review_sync v1.5)
 var BAO_DAYS = null;                       // every day's BAO posts {day: {SYM: ...}} - the Trades list badges
@@ -1161,6 +1164,24 @@ function buildTestTabs() {
     b.onclick = function () { IB_FILTER = k[0]; buildTestTabs(); buildRows(); closeChart(); };
     box.appendChild(b);
   });
+  // Max 12-10: one button per BAO strategy (rule) of today's BAO trades, with its count + net; shown when a BAO test or All tests is selected
+  var bao = TRADES.filter(function (x) { return isBaoTrade(x) && (TEST_FILTER === 'ALL' || x.test === TEST_FILTER); });
+  var strats = {};
+  bao.forEach(function (x) { var k = String(x.rule || '?'); strats[k] = strats[k] || {n: 0, net: 0}; strats[k].n++; strats[k].net += (x.net || 0); });
+  var keys = Object.keys(strats).sort(function (a, b) { return rn(a).localeCompare(rn(b)); });
+  if (STRAT_FILTER !== 'ALL' && !strats[STRAT_FILTER]) STRAT_FILTER = 'ALL';
+  var sbox = document.getElementById('stratTabs');
+  if (!sbox) { sbox = el('div', {cls: 'rv-tabs', id: 'stratTabs', style: 'margin-top:8px;'}); box.parentNode.insertBefore(sbox, box.nextSibling); }
+  sbox.innerHTML = '';
+  if (!keys.length || (TEST_FILTER !== 'ALL' && !STRAT_TESTS[TEST_FILTER])) { sbox.style.display = 'none'; return; }
+  sbox.style.display = '';
+  [['ALL', 'All BAO strategies (' + bao.length + ')']].concat(keys.map(function (k) {
+    return [k, rn(k).replace(/ \(BAO only\)$/, '') + ' (' + strats[k].n + ', ' + money(strats[k].net) + ')'];
+  })).forEach(function (k) {
+    var b = el('button', {cls: 'rv-tab' + (k[0] === STRAT_FILTER ? ' active' : '')}, k[1]);
+    b.onclick = function () { STRAT_FILTER = k[0]; buildTestTabs(); buildRows(); closeChart(); };
+    sbox.appendChild(b);
+  });
 }
 
 function ibBadge(t) {                      // IB / NO IB / IB? next to the symbol (the IB borrow file at the signal)
@@ -1175,7 +1196,8 @@ function ibBadge(t) {                      // IB / NO IB / IB? next to the symbo
 
 function buildRows() {
   var body = document.getElementById('tradeRows'); body.innerHTML = '';
-  VISIBLE = TRADES.filter(function (x) { return (TEST_FILTER === 'ALL' || x.test === TEST_FILTER) && (IB_FILTER === 'ALL' || ibState(x) === IB_FILTER); });
+  VISIBLE = TRADES.filter(function (x) { return (TEST_FILTER === 'ALL' || x.test === TEST_FILTER) && (IB_FILTER === 'ALL' || ibState(x) === IB_FILTER)
+    && (STRAT_FILTER === 'ALL' || String(x.rule || '?') === STRAT_FILTER); });   // Max 12-10 BAO strategy button
   CUR = -1;
   VISIBLE.forEach(function (t, i) {
     var tr = el('tr', {cls: 'click'});
@@ -1634,7 +1656,7 @@ function navTop() {
   document.getElementById('btnNext').textContent = CUR >= VISIBLE.length - 1 && di < days.length - 1 ? days[di + 1] + ' ▶' : 'Next ▶';
 }
 function findIn(x) {                        // the trade x in the loaded day (VISIBLE)
-  TEST_FILTER = 'ALL'; IB_FILTER = 'ALL'; buildTestTabs(); buildRows();
+  TEST_FILTER = 'ALL'; IB_FILTER = 'ALL'; STRAT_FILTER = 'ALL'; buildTestTabs(); buildRows();
   var k = VISIBLE.indexOf(VISIBLE.filter(function (y) { return y.id && y.id === x.id; })[0]);
   if (k < 0) k = VISIBLE.map(function (y) { return y.symbol + y.entry_time + y.rule; }).indexOf(x.symbol + x.entry_time + x.rule);
   return k;
