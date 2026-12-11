@@ -596,7 +596,7 @@ body{display:flex;}
       <div class="rv-card">
         <div class="rv-scroll">
           <table class="rv-table">
-            <thead><tr><th>Time</th><th>Test</th><th>Symbol</th><th>Rule</th><th>Shares</th><th>Entry</th><th>Exit</th><th>Out at</th><th>Reason</th><th class="r">Net</th></tr></thead>
+            <thead><tr><th>Time</th><th>Test</th><th>Symbol</th><th>Rule</th><th>Shares</th><th>Entry</th><th>Exit</th><th>Out at</th><th>Reason</th><th class="r" title="DAS locate of this stock-day: $ per share x shares (live tests only)">Locate $/sh</th><th class="r" title="what the locate cost; r1 = paid by an earlier round">Locate $</th><th class="r">Net</th><th class="r" title="net minus the locate it paid">Net − loc</th></tr></thead>
             <tbody id="tradeRows"></tbody>
           </table>
         </div>
@@ -1220,11 +1220,17 @@ function buildRows() {
     tr.appendChild(el('td', null, px(t.exit)));
     tr.appendChild(el('td', null, (t.exit_time || '').slice(0, 5) || '—'));
     tr.appendChild(el('td', {style: 'white-space:normal;max-width:260px;color:var(--t2);'}, t.reason));
+    var lg = t.tags || {}, hasLoc = lg.loc_px !== undefined && lg.loc_px !== null;   // Max 12-11 locate fee columns
+    var lpx = hasLoc ? (lg.loc_route === 'shortable' ? 'free' : '$' + (+lg.loc_px).toFixed(4).replace(/0+$/, '').replace(/\.$/, '.0') + (lg.loc_sh ? ' × ' + lg.loc_sh : '')) : '—';
+    tr.appendChild(el('td', {cls: 'r', style: hasLoc && +lg.loc_px > 0.05 ? 'color:var(--red);' : (hasLoc && +lg.loc_px > 0.025 ? 'color:var(--gold);' : ''),
+      title: hasLoc ? ((lg.loc_route ? 'route ' + lg.loc_route : '') + (lg.loc_paid ? ' · located by an earlier round' : '')) : 'no locate recorded (paper or before 12-08)'}, lpx));
+    tr.appendChild(el('td', {cls: 'r'}, hasLoc ? (lg.loc_paid ? 'r1' : money(-(+lg.loc_cost || 0))) : '—'));
     tr.appendChild(el('td', {cls: 'r ' + cls(t.net)}, money(t.net)));
+    tr.appendChild(el('td', {cls: 'r ' + (t.net_loc !== undefined ? cls(t.net_loc) : '')}, t.net_loc !== undefined ? money(t.net_loc) : '—'));
     tr.onclick = function () { NAV = null; openTrade(i, true); };
     body.appendChild(tr);
   });
-  if (!body.children.length) { var r = el('tr'); var c = el('td', {colspan: 10, style: 'color:var(--t3);'}, 'No closed trades.'); r.appendChild(c); body.appendChild(r); }
+  if (!body.children.length) { var r = el('tr'); var c = el('td', {colspan: 13, style: 'color:var(--t3);'}, 'No closed trades.'); r.appendChild(c); body.appendChild(r); }
 }
 
 function ruleStats(list) {
