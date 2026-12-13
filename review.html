@@ -1992,7 +1992,7 @@ function fam(r, test) {
   if (b === 'ZONELIVE') return 'RED';                    // ZONE LIVE sits with its paper twin ZONE_RED_HOD (HODL_TP)                     // Max 12-06: HOD LIVE sits in the HOD family with its paper rules
   if (test === 'LIVE_LADDER' || b === 'LIVE' || /_TEST$|LIVE/.test(b)) return 'LIVE';
   if (b === 'HODL_TP' || b === 'HODL_TP1' || b === 'HODL_TP_RUN') return 'RED';             // Max 12-06: ZONE_RED_HOD + no-adds twin sit in the Zone red group
-  if (/^HODL_/.test(b) || test === 'HOD_LADDER') return 'HOD';
+  if (/^HODL_/.test(b) || /^SPK_/.test(b) || test === 'HOD_LADDER') return 'HOD';   // 12-14 SPIKE paper tests in the HOD group
   if (b === 'FIRST_RED' || b === 'RED_DAY' || /^ZAP_/.test(b) || b === 'CLAUDE_LH') return 'RED';
   if (/^BAOPG_/.test(b) || test === 'BAO_PLAYGROUND') return 'PG';   // Max 12-09 BAO PLAYGROUND
   if (/^BAOALL_/.test(b) || test === 'BAO_ALL') return 'BAO';
@@ -2123,9 +2123,9 @@ var RULE_MORE = {
 };
 // Max 11-24 "I expected a simple description": short plain words; the full detail (RULE_MORE) shows on mouse-over
 var RULE_INFO = {
-  SPK_ROOM5: 'Spike entry at the red close + room rule, HOD +5% stop, out at VWAP (= HOD / ZONE LIVE). NEW 12-14 (paper).',
-  SPK_ROOM2: 'Spike entry + room rule, HOD +2% stop, out at VWAP. NEW 12-14 (paper).',
-  SPK_NOROOM5: 'Spike entry, NO room rule, HOD +5% stop, out at VWAP - more trades. NEW 12-14 (paper).',
+  SPK_ROOM5: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus) + room rule (VWAP 10% / 3 steps under the red close). Stop HOD +5%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. = HOD / ZONE LIVE. NEW 12-14 (paper).',
+  SPK_ROOM2: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus) + room rule (VWAP 10% / 3 steps under the red close). Stop HOD +2%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. NEW 12-14 (paper).',
+  SPK_NOROOM5: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus), NO room rule (only the red close above VWAP) - more trades. Stop HOD +5%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. NEW 12-14 (paper).',
   BAOPG_BEST_L: 'BAO ladder L, 3 x 300, out after 30 min, no stop. Paper from 12-12.',
   PGLIVE: 'REAL, 12-14 only: BAO PG BEST at 1/3 size on DAS, day stop -$200.',
   BAOPG_L: 'BAO only: ladder into the spike, out at VWAP / midpoint / 10 min, no stop.',
@@ -2197,6 +2197,7 @@ var RULE_INFO = {
 };
 function ruleMore(r) { return RULE_MORE[r] || (r && RULE_MORE[r.replace(/^(NB_|SM_|S50_|PCT_|G2_)/, '')]) || ''; }
 // twins / side tests of a base rule: the prefix says how it differs (Max 11-05: no rule without a description)
+var RULE_TEST = {SPK_ROOM5: 'HOD_LADDER', SPK_ROOM2: 'HOD_LADDER', SPK_NOROOM5: 'HOD_LADDER', BAOPG_BEST_L: 'BAO_PLAYGROUND', PGLIVE: 'LIVE_TESTS'};   // the test of a rule with no trades yet (Max 12-13)
 var RULE_PREFIX = {
   NB_: ['', ' - on a stock IB could not lend (simulated, needs a locate broker)'],
   SM_: ['', ' - small move test: the signal failed only the $1 / 25% move filter'],
@@ -2245,7 +2246,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       var r = x.rule || '-', o = (by[r] = by[r] || {rule: r, test: x.test, list: [], first: x._day, last: x._day});
       o.list.push(x); if (x._day < o.first) o.first = x._day; if (x._day > o.last) o.last = x._day; days[x._day] = 1;
     });
-    Object.keys(RULE_INFO).forEach(function (r) { if (!by[r]) by[r] = {rule: r, test: '', list: [], first: '', last: ''}; });
+    Object.keys(RULE_INFO).forEach(function (r) { if (!by[r]) by[r] = {rule: r, test: RULE_TEST[r] || '', list: [], first: '', last: ''}; });
     var dl = Object.keys(days).sort().reverse(), cut = dl.length > 9 ? dl[9] : (dl[dl.length - 1] || '');
     var q = (document.getElementById('rulesQ').value || '').toLowerCase();
     var rows = Object.keys(by).map(function (r) { var o = by[r]; o.info = ruleInfo(r); o.active = !!o.last && o.last >= cut; return o; })
@@ -2332,9 +2333,9 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
 }
 // Max 12-09 "WHAT IT DOES - make short desc": one short line on the Rules page; the full text stays on hover
 var RULE_SHORT = {
-  SPK_ROOM5: 'Spike entry at the red close + room rule, HOD +5% stop, out at VWAP (= HOD / ZONE LIVE). NEW 12-14 (paper).',
-  SPK_ROOM2: 'Spike entry + room rule, HOD +2% stop, out at VWAP. NEW 12-14 (paper).',
-  SPK_NOROOM5: 'Spike entry, NO room rule, HOD +5% stop, out at VWAP - more trades. NEW 12-14 (paper).',
+  SPK_ROOM5: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus) + room rule (VWAP 10% / 3 steps under the red close). Stop HOD +5%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. = HOD / ZONE LIVE. NEW 12-14 (paper).',
+  SPK_ROOM2: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus) + room rule (VWAP 10% / 3 steps under the red close). Stop HOD +2%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. NEW 12-14 (paper).',
+  SPK_NOROOM5: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus), NO room rule (only the red close above VWAP) - more trades. Stop HOD +5%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. NEW 12-14 (paper).',
   BAOPG_BEST_L: 'BAO ladder L, 3 x 300, out after 30 min, no stop. Paper from 12-12.',
   PGLIVE: 'REAL, 12-14 only: BAO PG BEST at 1/3 size on DAS, day stop -$200.',
   BAOPG_L: 'BAO PLAYGROUND: his ladder, no stop, no filters. NEW 12-10 (paper).',
