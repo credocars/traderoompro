@@ -1982,7 +1982,7 @@ function rn(r) { return RULE_NAME[r] || r || ''; }
 var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Zone red (first red candle after the high, zone Z1+)'], ['BAO', 'BAO spike (BAO_ALL)'], ['PG', 'BAO PLAYGROUND (BAO only - no Max settings, no filters)'],
   ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
   ['TWIN', 'Ladder twin (all off from 12-08)'], ['OTHER', 'Other']];
-var RUNNING = {BAOALL_MH: 1, BAOALL_C: 1, BAOALL_ZR: 1, BAOPG_L: 1, BAOPG_F: 1, BAOPG_X: 1, CLAUDE_LH: 1,   // 12-10: BAO PLAYGROUND + CLAUDE v1.1 (Max 12-09)
+var RUNNING = {BAOALL_MH: 1, BAOALL_C: 1, BAOALL_ZR: 1, BAOPG_L: 1, CLAUDE_LH: 1,   // 12-14: BAOPG_F + BAOPG_X killed (Max 12-13)   // 12-10: BAO PLAYGROUND + CLAUDE v1.1 (Max 12-09)
     // S/R: only SR_S5_08HZ from 12-08 (Max 03:18: S5_08 / R3_08 / S5_08H / R3_08H / T1_08HZ killed, SR_ZONE planned)
   HODL_R2: 1, HODL_R2_RUN: 1, HODL_TP_RUN: 1, FIRST_RED: 1, HODL_TP: 1, HODL_TP1: 1, HODL_3: 1, HODL_SA: 1, HODLIVE: 1, ZONELIVE: 1, ZRLIVE: 1, SR_S5_08HZ: 1, SR_CL2: 1, SPK_ROOM5: 1, SPK_ROOM2: 1, SPK_NOROOM5: 1, BAOPG_BEST_L: 1, PGLIVE: 1};   // 12-14: 3 SPIKE paper tests + BAO PG BEST + PG LIVE (Max 12-12)   // ZR LIVE back ON 12-08 05:45 (Max, during the session)   // ZR LIVE OFF again 12-08 02:56 (Max, before the session)   // 12-08: ZONE LIVE (real, from 12-07) + 2 new S/R paper rules (Max 12-07 S/R stop study)   // ZR LIVE back ON 12-08 (Max 12-07: functionality test, 3 live tests)   // LTWIN_BOTH off from 12-08 (Max 12-07: same trade as ZONE_RED)   // HODL_3 revived on paper 12-07 (Max 12-06)   // HOD LIVE + ZR LIVE = real money (Max 12-06)   // HODL_TP + LTWIN_BOTH revived on paper 12-07 (Max 12-05)
 function base(r) { r = String(r || ''); for (var p in RULE_PREFIX) if (r.indexOf(p) === 0) return r.slice(p.length); return r; }
@@ -2059,8 +2059,8 @@ var RULE_MORE = {
   BAOPG_BEST_L: 'BAO PG BEST (paper from 12-12): BAO\'s ladder L only on the PLAYGROUND selection, 3 x 300 sh, one piece every 2% higher, out after 30 min, no stop, locate $0.01 a share in the net. Mirrored for real on DAS by PG LIVE on 12-14.',
   PGLIVE: 'PG LIVE - REAL MONEY, ONE DAY (Mon 12-14) on DAS: the BAO PG BEST paper line mirrored at 1/3 size (3 x 100 sh), premarket only (entries until 09:25, all covered 09:28), locate max $0.05 a share once a stock-day, resting stop avg + $200 / shares, day stop -$200 trading P&L. Its own PG LIVE window (closing it = stop). Fills in DAS / Tradervue.',
   BAOPG_L: 'PLAYGROUND (BAO only, paper from 12-10): his ladder - 5 x 200 sh into the spike, one every 2% higher; cover all at VWAP, the spike midpoint or after 10 min; NO stop (that is how he trades - the MAE column shows the risk). Re-short every bounce, max 10 rounds. No Max settings, no filters.',
-  BAOPG_F: 'PLAYGROUND (BAO only, paper from 12-10): fade every push (his BURU day) - ladder into the push, cover all on the first 6% dip / VWAP / 15 min, re-short each new push 8% over the last cover, up to 20 rounds, NO P&L stop (Max 12-09 "no matter PNL, for testing his pattern").',
-  BAOPG_X: 'PLAYGROUND (BAO only, paper from 12-10): the ladder, cover 1/3 at -2% / -4% / -6% under the average (BAO execution study), stop +10%, all out after 30 min.',
+  BAOPG_F: 'KILLED 12-13 (Max) - history only. Was: PLAYGROUND (BAO only, paper from 12-10): fade every push (his BURU day) - ladder into the push, cover all on the first 6% dip / VWAP / 15 min, re-short each new push 8% over the last cover, up to 20 rounds, NO P&L stop (Max 12-09 "no matter PNL, for testing his pattern").',
+  BAOPG_X: 'KILLED 12-13 (Max) - history only. Was: PLAYGROUND (BAO only, paper from 12-10): the ladder, cover 1/3 at -2% / -4% / -6% under the average (BAO execution study), stop +10%, all out after 30 min.',
   SR_S5_08: 'KILLED 12-08 (Max 03:18: S/R only inside the zones from now - SR_S5_08HZ runs, SR_ZONE planned). Was: intraday S/R: short a push (5%+ in 10 min, 3%+ over VWAP) into today\'s 5-min top from 08:00, target the next 5-min low / VWAP (room 2x), stop level +5% off round numbers, $100 risk; from 12-04 HOD entry chain + MOMO filters (sr_paper v1.11). Paper to 12-04: 16 trades +$700 PF 1.73; without too-hot stocks (100x+ volume) +$810.',
   SR_R3_08: 'KILLED 12-08 (Max 03:18: S/R only inside the zones from now - SR_S5_08HZ runs, SR_ZONE planned). Was: intraday S/R: the same as S5_08 with room 3x and stop level +3%. Paper to 12-04: 14 trades +$882 PF 2.22 (best kept rule); without too-hot stocks +$1,351.',
   SR_S5_08H: 'KILLED 12-08 (Max 03:18: S/R only inside the zones from now - SR_S5_08HZ runs, SR_ZONE planned). Was: S/R stop 5%, only retests of the high of the day (double top). Paper to 12-04: 11 trades +$22 PF 1.03 (weak).',
@@ -2129,8 +2129,8 @@ var RULE_INFO = {
   BAOPG_BEST_L: 'BAO ladder L, 3 x 300, out after 30 min, no stop. Paper from 12-12.',
   PGLIVE: 'REAL, 12-14 only: BAO PG BEST at 1/3 size on DAS, day stop -$200.',
   BAOPG_L: 'BAO only: ladder into the spike, out at VWAP / midpoint / 10 min, no stop.',
-  BAOPG_F: 'BAO only: short every push, cover each dip, no P&L stop.',
-  BAOPG_X: 'BAO only: ladder, cover in 3 parts at -2/-4/-6%, stop +10%.',
+  BAOPG_F: 'KILLED 12-13. BAO only: short every push, cover each dip, no P&L stop.',
+  BAOPG_X: 'KILLED 12-13. BAO only: ladder, cover in 3 parts at -2/-4/-6%, stop +10%.',
   LTWIN_BOTH: 'OFF from 12-08 (Max 12-07: same trade as ZONE_RED, ran 1 day). Was REVIVED 12-07 (ladder_twin v1.12): the ladder twin\'s +20% pop only puts the stock on watch; the short needs the HOD chain (new high on volume, first red 1-min candle, room), before 08:00, too-hot stocks skipped; the ladder pieces 1-2 steps higher, cover 100 every step under the average, break-even after the first TP, trend exit on 2 green 2-min candles, out 09:30. Old LTWIN_BOT (same exits, no chain): 14 trades to 11-27, PF 2.11 - mostly one stock (POM +$352). First BOTH trade 12-07: WFF 701 sh 1.28 -> 1.18, +$56 (simulated).',
   BAOALL_L: 'Short in 5 small pieces as it spikes up. Out at VWAP. No stop.',
   BAOALL_LS: 'Same ladder, plus one hard stop 30% above.',
@@ -2338,8 +2338,8 @@ var RULE_SHORT = {
   BAOPG_BEST_L: 'BAO ladder L, 3 x 300, out after 30 min, no stop. Paper from 12-12.',
   PGLIVE: 'REAL, 12-14 only: BAO PG BEST at 1/3 size on DAS, day stop -$200.',
   BAOPG_L: 'BAO PLAYGROUND: his ladder, no stop, no filters. NEW 12-10 (paper).',
-  BAOPG_F: 'BAO PLAYGROUND: fade every push, no P&L stop. NEW 12-10 (paper).',
-  BAOPG_X: 'BAO PLAYGROUND: ladder + scale-out 2/4/6%. NEW 12-10 (paper).',
+  BAOPG_F: 'BAO PLAYGROUND: fade every push. KILLED 12-13.',
+  BAOPG_X: 'BAO PLAYGROUND: ladder + scale-out 2/4/6%. KILLED 12-13.',
   CLAUDE_LH: 'Claude v1.1: lower-high break after a Z1+ spike. Back on 12-10 (paper).',
   HODL_R2: 'Twin of HOD LIVE: spike entry at the red close, full size, HOD +5% stop, out at VWAP (from 12-14).',
   HODL_R2_RUN: 'HODL_R2 + runner: last 100 sh held to VWAP, break-even stop. NEW 12-09 (paper).',
