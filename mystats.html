@@ -221,7 +221,7 @@ body{display:flex;}
 .rv-legend .k{color:#8a8f9c;margin:0 2px 0 6px;}
 .rv-legend .up{color:#26a69a;} .rv-legend .dn{color:#ef5350;} .rv-legend .vw{color:#f5c542;} .rv-legend .em{color:#3b5bdb;}
 .ms-tchart{border-radius:8px;overflow:hidden;}
-.ms-trade{max-width:1180px;margin:0 auto;}
+.ms-in1180{max-width:1180px;margin:0 auto;}.ms-in575{max-width:575px;margin:0 auto;}   /* Max 12-19: cards full width as before, charts centered at a smaller size */
 .ms-pchart{height:190px;border-radius:8px;overflow:hidden;}   /* Max 12-19: P&L charts smaller, same width as the calendar */
 .rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;}
 .rv-stat{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;min-width:0;}
@@ -997,12 +997,12 @@ function viewTrade(el, key) {
     '<div class="ms-tile" id="tBest"><div class="l">Best / worst open P&amp;L</div><div class="v">…</div><div class="s">from the 1-min bars</div></div>' +
     '<div class="ms-tile" id="tKept"><div class="l">Kept of the best</div><div class="v">…</div><div class="s">low / high while in</div></div>' + '</div>';
   // big 1-min chart on its own row like Tradervue (Max 11-21), the daily chart under it
-  h += '<div class="ms-card"><h3><span style="display:flex;align-items:center;gap:10px;">' + esc(t.s) + '<span class="ms-rng" id="tfBtns">' +   // 1 / 2 / 5 / 15 min (Max 11-21)
+  h += '<div class="ms-card"><div class="ms-in1180"><h3><span style="display:flex;align-items:center;gap:10px;">' + esc(t.s) + '<span class="ms-rng" id="tfBtns">' +   // 1 / 2 / 5 / 15 min (Max 11-21)
     [1, 2, 5, 15].map(function (m) { return '<button data-tf="' + m + '"' + (m === TF ? ' class="active"' : '') + '>' + m + ' min</button>'; }).join('') +
-    '</span></span><small id="chartNote">loading…</small></h3><div id="tchart" class="ms-tchart ms-big"></div></div>' +
-    '<div class="ms-card"><h3><span>' + esc(t.s) + ' · daily</span><small id="dchartNote">loading…</small></h3><div id="dchart" class="ms-tchart ms-mid"></div></div>';
-  h += '<div class="ms-grid2"><div class="ms-card"><h3><span>Trade running P&amp;L</span><small>before costs, minute closes</small></h3><div id="pchart" class="ms-pchart"></div></div>' +
-    '<div class="ms-card"><h3><span>Day running P&amp;L</span><small id="dpNote">all your trades that day</small></h3><div id="dpchart" class="ms-pchart"></div></div></div>';
+    '</span></span><small id="chartNote">loading…</small></h3><div id="tchart" class="ms-tchart ms-big"></div></div></div>' +
+    '<div class="ms-card"><div class="ms-in1180"><h3><span>' + esc(t.s) + ' · daily</span><small id="dchartNote">loading…</small></h3><div id="dchart" class="ms-tchart ms-mid"></div></div></div>';
+  h += '<div class="ms-grid2"><div class="ms-card"><div class="ms-in575"><h3><span>Trade running P&amp;L</span><small>before costs, minute closes</small></h3><div id="pchart" class="ms-pchart"></div></div></div>' +
+    '<div class="ms-card"><div class="ms-in575"><h3><span>Day running P&amp;L</span><small id="dpNote">all your trades that day</small></h3><div id="dpchart" class="ms-pchart"></div></div></div></div>';
   h += '<div class="ms-card"><h3><span>Executions</span><span style="display:flex;gap:6px;">' +   // one full row like the Daily Review (Max 11-21)
     (prev ? '<button class="ms-btn" onclick="go(\'trade\',\'' + prev.k + '\')">‹ Prev</button>' : '') +
     (next ? '<button class="ms-btn" onclick="go(\'trade\',\'' + next.k + '\')">Next ›</button>' : '') + '</span></h3><div id="execs" class="ms-empty">loading…</div></div>';
@@ -1014,7 +1014,7 @@ function viewTrade(el, key) {
     '<textarea class="ms-note" id="tnote" placeholder="Your notes on this trade (only instructors see them)">' + esc(NOTES[t.k] || '') + '</textarea>' +
     '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="ms-btn" onclick="saveTrade(\'' + t.k + '\')">Save</button></div>' +
     (t.tvn ? '<h3 style="margin-top:14px">Tradervue notes</h3><pre class="ms-pre">' + esc(t.tvn) + '</pre>' : '') + '</div></div>';
-  el.innerHTML = '<div class="ms-trade">' + h + '</div>';   // Max 12-19 "make looks better": one centered column
+  el.innerHTML = h;
   toTop();
   if (t.src === 'TV') { document.getElementById('execs').innerHTML = '<div class="ms-empty">Tradervue history - no executions in the export.</div>'; }
   tradeStats(t, null, []);   // execution numbers at once; bar numbers fill in when the bars arrive
