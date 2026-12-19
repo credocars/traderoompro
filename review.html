@@ -1995,6 +1995,7 @@ function rn(r) { return RULE_NAME[r] || r || ''; }
 var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Zone red (first red candle after the high, zone Z1+)'], ['BAO', 'BAO spike (BAO_ALL)'], ['PG', 'BAO PLAYGROUND (BAO only - no Max settings, no filters)'],
   ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
   ['TWIN', 'Ladder twin (all off from 12-08)'], ['OTHER', 'Other']];
+var SHOW_FAM_ALL = false;                 // Max 12-19 "remove all rows (PAPER+LIVE) ... no make sense now to mix it"
 var RUNNING = {BAOPG_L: 1,   // 12-19: BAO_ALL (MH / C / ZR) + HODL_SA killed (Max), ZR LIVE off 12-17
   CLAUDE_LH: 1,   // 12-14: BAOPG_F + BAOPG_X killed (Max 12-13)   // 12-10: BAO PLAYGROUND + CLAUDE v1.1 (Max 12-09)
     // S/R: only SR_S5_08HZ from 12-08 (Max 03:18: S5_08 / R3_08 / S5_08H / R3_08H / T1_08HZ killed, SR_ZONE planned)
@@ -2272,7 +2273,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
     rows.forEach(function (o) { o.fam = fam(o.rule, o.test); o.run = running(o.rule); });
     if (!showOff && !q) rows = rows.filter(function (o) { return o.run; });
     if (RULES_SRC !== 'ALL') rows = rows.filter(function (o) { return o.list.some(srcOk); });   // Max 12-09: Real only / Paper only = only the rules with such trades
-    Object.keys(FAM_ALL).forEach(function (f) {          // Max 12-06: ALL <family> row first - every trade of the family together
+    if (SHOW_FAM_ALL) Object.keys(FAM_ALL).forEach(function (f) {   // Max 12-19: off - no mixed paper + live ALL rows; (12-06: ALL <family> row first)
       var lst = all.trades.filter(function (x) { return fam(x.rule, x.test) === f && running(x.rule); });   // running rules only
       if (!rows.some(function (o) { return o.fam === f; })) return;
       var o = {rule: 'FAM:' + f, test: '', list: lst, first: '', last: '', fam: f, run: true, top: 1,
@@ -2946,7 +2947,7 @@ function stFilters() {                     // fill the filter dropdowns (keeps t
     var g = {}; Object.keys(rules).forEach(function (r) { var f = fam(r, tOf[r]); (g[f] = g[f] || []).push(r); });
     Object.keys(g).sort(function (a, b) { return famOrder(a) - famOrder(b); }).forEach(function (f) {
       var og = el('optgroup', {label: famName(f)});
-      if (FAM_ALL[f]) { var ea = el('option', {value: 'FAM:' + f}, FAM_ALL[f]); if (ST.rule === 'FAM:' + f) ea.selected = true; og.appendChild(ea); }
+      if (SHOW_FAM_ALL && FAM_ALL[f]) { var ea = el('option', {value: 'FAM:' + f}, FAM_ALL[f]); if (ST.rule === 'FAM:' + f) ea.selected = true; og.appendChild(ea); }
       if (FAM_SPLIT[f]) ['REAL', 'PAPER'].forEach(function (k) {   // Max 12-09: real / paper separately
         var v = 'FAM:' + f + ':' + k, eo = el('option', {value: v}, rn(v)); if (ST.rule === v) eo.selected = true; og.appendChild(eo);
       });
