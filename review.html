@@ -1140,9 +1140,9 @@ function buildCards() {
   if (all.length) {
     var tn = all.reduce(function (s, x) { return s + (x.net || 0); }, 0);
     var tw = all.filter(function (x) { return x.net > 0; }).length;
-    var tc = el('div', {cls: 'stat-card', style: 'border:1px solid ' + (tn >= 0 ? 'var(--green, #3fb950)' : 'var(--red, #f85149)') + ';'});
-    tc.appendChild(el('div', {cls: 'stat-label', style: 'font-weight:700;'}, 'TOTAL NET P&L'));
-    tc.appendChild(el('div', {cls: 'stat-value ' + cls(tn), style: 'font-size:44px;line-height:1.1;'}, money(tn)));
+    var tc = el('div', {cls: 'stat-card'});
+    tc.appendChild(el('div', {cls: 'stat-label'}, 'TOTAL NET P&L'));
+    tc.appendChild(el('div', {cls: 'stat-value ' + cls(tn)}, money(tn)));
     tc.appendChild(el('div', {cls: 'stat-label', style: 'margin:6px 0 0;text-transform:none;'}, all.length + ' trades · ' + Math.round(tw / all.length * 100) + '% win · all tests'));
     box.appendChild(tc);
   }
