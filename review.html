@@ -713,6 +713,11 @@ body{display:flex;}
           <div style="font-size:13px;color:var(--t2);margin-top:8px;">Overlap: a big runner can trigger all three - HOD first (early highs), ZONE RED once the move reaches Z1, BAO only if it turns into a +30% / 15-min spike. ZONE_RED_HOD vs HODL_R2 shows what the zone filter adds. Max 12-07: HOD and ZONE RED are the priority; BAO keeps running on paper as is, no new work until MH / ZR have 20 trades.</div>
         </details>
         <div style="overflow-x:auto;"><table class="rv-table"><thead><tr><th>Rule</th><th>Name</th><th>Test</th><th style="min-width:340px;">What it does</th><th class="r">Trades</th><th class="r">Days</th><th class="r">Win</th><th class="r">Net</th><th class="r">Per 100 sh</th><th class="r">PF</th><th class="r">Worst</th><th class="r">Max DD</th><th class="r">Score</th><th>Grade</th><th>Verdict</th><th>First</th><th>Last</th><th>Status</th></tr></thead><tbody id="rulesRows"></tbody></table></div>
+        <details id="zoneBox" style="margin-top:14px;" ontoggle="if (this.open) buildZoneTable()">
+          <summary style="cursor:pointer;font-weight:600;">By entry zone - every running rule, every trade so far (Max 12-19)</summary>
+          <div style="font-size:13px;color:var(--t2);margin:8px 0;">Each trade's average short price against that stock-day's premarket zones (the same zones as on the trade chart). Cells = trades · net. <b>Floor Z1+ / Z2+</b> = what the rule would have made if it shorted only from that zone up (close, not exact: a skipped low-zone round can change later rounds - the exact answer comes from the twins HODL_R2_Z1 / R2_Z2, HODL_TP (Z1) / TP_Z2, BAOPG_RED_Z1 / Z2 from 12-21). No zone = the stock-day had no zone row (premarket move under +20% or no data).</div>
+          <div style="overflow-x:auto;"><table class="rv-table" style="font-size:13px;"><thead><tr><th>Rule</th><th class="r">Below Z1</th><th class="r">Z1–Z2</th><th class="r">Z2–Z3 (A+)</th><th class="r">Z3–Z4</th><th class="r">Above Z4</th><th class="r">No zone</th><th class="r">Floor Z1+</th><th class="r">Floor Z2+</th></tr></thead><tbody id="zoneRows"><tr><td colspan="9">loading…</td></tr></tbody></table></div>
+        </details>
       </div>
     </div>
 
@@ -2257,6 +2262,51 @@ function winList(list, anySrc) {           // page filters, then the window; old
   return l;
 }
 function winText() { return (RULES_SRC === 'REAL' ? 'REAL trades only, ' : RULES_SRC === 'PAPER' ? 'paper only, ' : '') + ((document.getElementById('rulesLiveOnly') || {}).checked ? 'live-eligible, ' : '') + (RULES_WIN === 'ALL' ? 'all trades' : RULES_WIN[0] === 'T' ? 'last ' + RULES_WIN.slice(1) + ' trades of each rule' : 'last ' + RULES_WIN.slice(1) + ' days'); }
+var ZONE_DAY = {};
+function loadZoneDay(day, sym) {           // Max 12-19: the zones of any day (the chart's loadZone is for the open day)
+  var k = day + '|' + sym;
+  if (!ZONE_DAY[k]) ZONE_DAY[k] = firebase.database().ref(ROOT + '/zones/' + day + '/rows/' + sym.replace(/[.$#\[\]\/]/g, '_')).get()
+    .then(function (s) { return s.val(); }, function () { return null; });
+  return ZONE_DAY[k];
+}
+function buildZoneTable() {                // Max 12-19 "paper tests for each zone (Z1/Z2) for all paper strategies"
+  var body = document.getElementById('zoneRows'); if (!body) return;
+  loadAllDays().then(function (all) {
+    var tr = all.trades.filter(function (x) { return running(x.rule) && x.entry && x.symbol && x._day && keep(x); });
+    return Promise.all(tr.map(function (x) { return loadZoneDay(x._day, x.symbol).then(function (z) { return [x, z]; }); }));
+  }).then(function (pairs) {
+    var by = {};
+    pairs.forEach(function (p) {
+      var x = p[0], z = p[1], k;
+      if (!z || !z.pm) k = 'nz'; else { var e = +x.entry, q = z.pm; k = e < q[0] ? 'z0' : e < q[1] ? 'z1' : e < q[2] ? 'z2' : e < q[3] ? 'z3' : 'z4'; }
+      var o = by[x.rule] = by[x.rule] || {};
+      var c = o[k] = o[k] || {n: 0, net: 0, w: 0, l: 0};
+      c.n++; c.net += +x.net || 0; if ((+x.net || 0) > 0) c.w += +x.net; else c.l -= +x.net || 0;
+    });
+    function cell(c) {
+      var td = el('td', {cls: 'r'});
+      if (!c || !c.n) { td.textContent = '—'; return td; }
+      td.innerHTML = c.n + ' · <span class="' + cls(c.net) + '">' + money(c.net) + '</span>'; return td;
+    }
+    function floor(o, ks) {
+      var c = {n: 0, net: 0, w: 0, l: 0};
+      ks.forEach(function (k) { var y = o[k]; if (y) { c.n += y.n; c.net += y.net; c.w += y.w; c.l += y.l; } });
+      var td = cell(c);
+      if (c.n) td.innerHTML += ' <span style="color:var(--t3)">PF ' + (c.l ? (c.w / c.l).toFixed(2) : '∞') + '</span>';
+      return td;
+    }
+    body.innerHTML = '';
+    var rules = Object.keys(by).sort(function (a, b) { return (fam(a, '') + a).localeCompare(fam(b, '') + b); });
+    if (!rules.length) { body.appendChild(el('tr', null, el('td', {colspan: 9}, 'no trades'))); return; }
+    rules.forEach(function (r) {
+      var o = by[r], row = el('tr');
+      row.appendChild(el('td', {title: ruleInfo(r)}, r));
+      ['z0', 'z1', 'z2', 'z3', 'z4', 'nz'].forEach(function (k) { row.appendChild(cell(o[k])); });
+      row.appendChild(floor(o, ['z1', 'z2', 'z3', 'z4'])); row.appendChild(floor(o, ['z2', 'z3', 'z4']));
+      body.appendChild(row);
+    });
+  });
+}
 function buildRulesPage() {               // Max 11-24 "what it does": every rule with its description + where it traded
   var body = document.getElementById('rulesRows'); if (!body) return;
   loadAllDays().then(function (all) {
