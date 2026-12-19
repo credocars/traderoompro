@@ -765,6 +765,8 @@ firebase.auth().onAuthStateChanged(function(u) {
 // ══ DAILY REVIEW ══ (data: traderoom/admin_review, readable by instructors only - firebase-rules-v5)
 var ROOT = 'traderoom/admin_review';
 var TESTS = ['LIVE_TESTS', 'LIVE_LADDER', 'LADDER_TWIN', 'BAOX', 'BAO_ALL', 'SR', 'PAPER', 'ZAP', 'CLAUDE', 'HOD_LADDER', 'BAO_PLAYGROUND'];   // + BAO PLAYGROUND tab / card (Max 12-10)   // ZAP + CLAUDE (Max 11-23), HOD LADDER (11-30)
+var OFF_TESTS = {LIVE_LADDER: 1, LADDER_TWIN: 1, BAOX: 1, BAO_ALL: 1, ZAP: 1};   // killed tests (BAO_ALL 12-19, Max): no column / tab; history stays (button "All days (old rules too)" shows them)
+function liveTests() { return TESTS.filter(function (t) { return OLD_RULES || !OFF_TESTS[t]; }); }
 function isReal(t) { return t && (t.test === 'LIVE_LADDER' || t.test === 'LIVE_TESTS'); }   // real-money tests (Max 12-06)
 var TEST_NAME = {LIVE_TESTS: 'Live tests (real)', LIVE_LADDER: 'Live ladder (real)', LADDER_TWIN: 'Ladder twin', BAOX: 'BAOX', BAO_ALL: 'BAO_ALL', SR: 'S/R levels', PAPER: 'Paper trader', ZAP: 'A+ zone (ZAP)', CLAUDE: 'Claude (lower high)', HOD_LADDER: 'HOD ladder', BAO_PLAYGROUND: 'BAO playground'};
 var ALL_DAYS = null, PM_ONLY = true;                       // hide trades entered at/after 09:30 (regular hours) - the tests trade premarket only
@@ -1587,7 +1589,8 @@ function buildBest() {
 function buildTotals() {
   var days = Object.keys(INDEX).sort();
   var body = document.getElementById('totRows'); body.innerHTML = '';
-  TESTS.forEach(function (t) {
+  var cols = liveTests().filter(function (t) { return days.some(function (d) { return INDEX[d][t]; }); });   // Max 12-19: no killed / empty columns
+  cols.forEach(function (t) {
     var ds = days.filter(function (d) { return INDEX[d][t]; });
     if (!ds.length) return;
     var nets = ds.map(function (d) { return INDEX[d][t].net || 0; });
@@ -1604,12 +1607,12 @@ function buildTotals() {
   });
   var head = document.getElementById('dayHead'); head.innerHTML = '';
   var hr = el('tr'); hr.appendChild(el('th', null, 'Day'));
-  TESTS.forEach(function (t) { hr.appendChild(el('th', {cls: 'r'}, TEST_NAME[t])); });
+  cols.forEach(function (t) { hr.appendChild(el('th', {cls: 'r'}, TEST_NAME[t])); });
   head.appendChild(hr);
   var rows = document.getElementById('dayRows'); rows.innerHTML = '';
-  days.slice().reverse().forEach(function (d) {
+  days.slice().reverse().filter(function (d) { return cols.some(function (t) { return INDEX[d][t]; }); }).forEach(function (d) {
     var tr = el('tr', {cls: 'click'}); tr.appendChild(el('td', null, d));
-    TESTS.forEach(function (t) { var x = INDEX[d][t]; tr.appendChild(el('td', {cls: 'r ' + (x ? cls(x.net) : '')}, x ? money(x.net) + ' (' + x.n + ')' : '')); });
+    cols.forEach(function (t) { var x = INDEX[d][t]; tr.appendChild(el('td', {cls: 'r ' + (x ? cls(x.net) : '')}, x ? money(x.net) + ' (' + x.n + ')' : '')); });
     tr.onclick = function () { loadDay(d); showView('day'); };
     rows.appendChild(tr);
   });
@@ -2932,7 +2935,7 @@ function stFilters() {                     // fill the filter dropdowns (keeps t
     var s = document.getElementById(id); s.innerHTML = '';
     opts.forEach(function (o) { var e = el('option', {value: o[0]}, o[1]); if (o[0] === cur) e.selected = true; s.appendChild(e); });
   }
-  fill('stTest', [['ALL', 'All tests']].concat(TESTS.filter(function (t) { return all.some(function (x) { return x.test === t; }); }).map(function (t) { return [t, TEST_NAME[t]]; })), ST.test);
+  fill('stTest', [['ALL', 'All tests']].concat(liveTests().filter(function (t) { return all.some(function (x) { return x.test === t; }); }).map(function (t) { return [t, TEST_NAME[t]]; })), ST.test);
   var rules = {}; all.forEach(function (x) { if (ST.test === 'ALL' || x.test === ST.test) rules[x.rule || '-'] = 1; });
   if (ST.rule !== 'ALL' && ST.rule.indexOf('FAM:') !== 0 && !rules[ST.rule]) ST.rule = 'ALL';
   (function () {                                          // Max 12-05: rules grouped by family, running first
