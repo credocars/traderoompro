@@ -1208,7 +1208,12 @@ function drawChart(t, bars, fl, keepRange) {
   // candle width - about 180 candles on screen, 90 before the entry candle and 90 after it
   try {
     if (keepRange) ch.timeScale().setVisibleRange(keepRange);
-    else ch.timeScale().setVisibleLogicalRange({from: k0 - 90, to: k0 + 90});
+    else {   // 12-19 fix: never more empty space than candles - show min(180, all candles) but at least 40 slots
+      var nC = candles.length, want = Math.max(40, Math.min(180, nC)), f0;
+      if (nC <= want) f0 = (nC - 1) / 2 - want / 2;                       // few candles: centre them
+      else f0 = Math.min(Math.max(0, k0 - want / 2), nC - want);           // many: around the entry, inside the data
+      ch.timeScale().setVisibleLogicalRange({from: f0 - 0.5, to: f0 + want + 0.5});
+    }
   } catch (e) {}
   note.innerHTML = 'ET · shaded = premarket / after hours · <span style="color:#f5c542">VWAP</span> · <span style="color:#3b5bdb">EMA 9</span> · <span style="color:#ff3b5c">▼ short / add</span> · <span style="color:#c6ff00">▲ cover</span> · wheel = zoom, drag = scroll';
 }
