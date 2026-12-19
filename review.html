@@ -602,7 +602,7 @@ body{display:flex;}
         </div>
       </div>
       <div class="rv-card">
-        <div class="rv-card-title rv-rule-head"><span id="ruleRowsLabel">By rule — this day</span><span class="rv-rule-btns" id="dayScopeBtns"><button class="rv-tab active" data-s="day" onclick="ruleScope('day', 'day')">By rule — this day</button><button class="rv-tab" data-s="all" onclick="ruleScope('day', 'all')">By rule — All time</button></span></div>
+        <div class="rv-card-title rv-rule-head" id="ruleRowsTitle"><span id="ruleRowsLabel">By rule — this day</span><span class="rv-rule-btns" id="dayScopeBtns"><button class="rv-tab active" data-s="day" onclick="ruleScope('day', 'day')">By rule — this day</button><button class="rv-tab" data-s="all" onclick="ruleScope('day', 'all')">By rule — All time</button></span></div>
         <div class="rv-scroll"><table class="rv-table"><thead id="ruleRowsHead"><tr><th class="sk" data-k="testName">Test</th><th class="sk" data-k="ruleName">Rule</th><th class="r sk" data-k="n">Trades</th><th class="r sk" data-k="days">Days</th><th class="r sk" data-k="win">Win</th><th class="r sk" data-k="net">Net</th><th class="r sk" data-k="pfv">PF</th><th class="r sk" data-k="avg">Avg</th><th class="r sk" data-k="best">Best</th><th class="r sk" data-k="worst">Worst</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
       </div>
     </div>
@@ -3454,6 +3454,23 @@ function initFolds() {
 (function () { var st = document.createElement('style');
   st.textContent = '.rv-fold{cursor:pointer;}.rv-fold::before{content:"\\25BE  ";color:var(--t3);font-size:12px;}.rv-fold.rv-shut::before{content:"\\25B8  ";}';
   document.head.appendChild(st); })();
+// Max 12-19 "make last table collapsed": the day page's "By rule - this day" table folds on its title, shut by default
+(function () {
+  function init() {
+    var h = document.getElementById('ruleRowsTitle'); if (!h || h._fold) return;
+    var box = h.nextElementSibling; if (!box) return;
+    h._fold = [box]; h._foldName = 'By rule (day page)'; box._foldDisp = box.style.display || '';
+    h.classList.add('rv-fold'); h.title = 'click = fold open / shut';
+    var saved = null; try { saved = localStorage.getItem(foldKey(h)); } catch (x) {}
+    foldSet(h, saved === null ? true : saved === '1');
+    h.addEventListener('click', function (ev) {
+      if (ev.target.closest && ev.target.closest('button, a, select, input')) return;
+      foldSet(h, !h._shut);
+      try { localStorage.setItem(foldKey(h), h._shut ? '1' : '0'); } catch (x) {}
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
 function initPnlFold() {                 // Max 12-09 "make TRADE RUNNING P&L collapsed too": both P&L charts fold together
   var a = document.getElementById('pnlBox'), b = document.getElementById('dayPnlBox');
   if (!a || !b || a._foldDone) return;
