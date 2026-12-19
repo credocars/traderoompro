@@ -221,7 +221,7 @@ body{display:flex;}
 .rv-legend .k{color:#8a8f9c;margin:0 2px 0 6px;}
 .rv-legend .up{color:#26a69a;} .rv-legend .dn{color:#ef5350;} .rv-legend .vw{color:#f5c542;} .rv-legend .em{color:#3b5bdb;}
 .ms-tchart{border-radius:8px;overflow:hidden;}
-.ms-pchart{height:230px;border-radius:8px;overflow:hidden;}
+.ms-pchart{height:190px;border-radius:8px;overflow:hidden;}   /* Max 12-19: P&L charts smaller, same width as the calendar */
 .rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;}
 .rv-stat{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;min-width:0;}
 .rv-stat .k{font-size:10.5px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:4px;}
@@ -1000,7 +1000,7 @@ function viewTrade(el, key) {
     [1, 2, 5, 15].map(function (m) { return '<button data-tf="' + m + '"' + (m === TF ? ' class="active"' : '') + '>' + m + ' min</button>'; }).join('') +
     '</span></span><small id="chartNote">loading…</small></h3><div id="tchart" class="ms-tchart ms-big"></div></div></div>' +
     '<div class="ms-card"><div class="cal-in"><h3><span>' + esc(t.s) + ' · daily</span><small id="dchartNote">loading…</small></h3><div id="dchart" class="ms-tchart ms-mid"></div></div></div>';
-  h += '<div class="ms-grid2"><div class="ms-card"><h3><span>Trade running P&amp;L</span><small>before costs, minute closes</small></h3><div id="pchart" class="ms-pchart"></div></div>' +
+  h += '<div class="ms-grid2" style="max-width:1180px;margin-left:auto;margin-right:auto;"><div class="ms-card"><h3><span>Trade running P&amp;L</span><small>before costs, minute closes</small></h3><div id="pchart" class="ms-pchart"></div></div>' +
     '<div class="ms-card"><h3><span>Day running P&amp;L</span><small id="dpNote">all your trades that day</small></h3><div id="dpchart" class="ms-pchart"></div></div></div>';
   h += '<div class="ms-card"><h3><span>Executions</span><span style="display:flex;gap:6px;">' +   // one full row like the Daily Review (Max 11-21)
     (prev ? '<button class="ms-btn" onclick="go(\'trade\',\'' + prev.k + '\')">‹ Prev</button>' : '') +
