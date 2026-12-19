@@ -1995,6 +1995,7 @@ function rn(r) { return RULE_NAME[r] || r || ''; }
 var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Zone red (first red candle after the high, zone Z1+)'], ['BAO', 'BAO spike (BAO_ALL)'], ['PG', 'BAO PLAYGROUND (BAO only - no Max settings, no filters)'],
   ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
   ['TWIN', 'Ladder twin (all off from 12-08)'], ['OTHER', 'Other']];
+var DESC_OPEN = {};                       // Max 12-19: family descriptions folded (click the family row to open)
 var SHOW_FAM_ALL = false;                 // Max 12-19 "remove all rows (PAPER+LIVE) ... no make sense now to mix it"
 var RUNNING = {BAOPG_L: 1,   // 12-19: BAO_ALL (MH / C / ZR) + HODL_SA killed (Max), ZR LIVE off 12-17
   CLAUDE_LH: 1,   // 12-14: BAOPG_F + BAOPG_X killed (Max 12-13)   // 12-10: BAO PLAYGROUND + CLAUDE v1.1 (Max 12-09)
@@ -2290,7 +2291,13 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
         var cnt = rows.filter(function (y) { return y.fam === o.fam && !y.top; }), nr = cnt.filter(function (y) { return y.run; }).length;
         ftd.appendChild(el('span', {style: 'font-weight:500;color:var(--t3);margin-left:10px;font-size:12px;'}, nr + ' running' + (cnt.length > nr ? ', ' + (cnt.length - nr) + ' off' : '')));
         fr.appendChild(ftd); body.appendChild(fr);
-        if (FAM_DESC[o.fam]) {                           // Max 12-06: the shared rules once, above the family's rows
+        if (FAM_DESC[o.fam]) {                           // Max 12-06: the shared rules once; Max 12-19: folded, click the family name
+          var open_ = !!DESC_OPEN[o.fam];
+          ftd.insertBefore(el('span', {style: 'display:inline-block;width:16px;color:var(--t3);'}, open_ ? '▾' : '▸'), ftd.firstChild);
+          fr.style.cursor = 'pointer'; fr.title = open_ ? 'Hide the description' : 'Show the description';
+          fr.onclick = (function (f_) { return function () { DESC_OPEN[f_] = !DESC_OPEN[f_]; buildRulesPage(); }; })(o.fam);
+        }
+        if (FAM_DESC[o.fam] && DESC_OPEN[o.fam]) {
           var dr = el('tr'), dtd = el('td', {colspan: '18', style: 'white-space:normal;font-size:13px;color:var(--t2);padding:8px 12px 10px;line-height:1.5;border-left:3px solid var(--green);'});
           dtd.appendChild(el('div', {style: 'max-width:1000px;'}, FAM_DESC[o.fam]));
           dr.appendChild(dtd); body.appendChild(dr);
