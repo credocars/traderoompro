@@ -2217,7 +2217,7 @@ var RULE_INFO = {
 };
 function ruleMore(r) { return RULE_MORE[r] || (r && RULE_MORE[r.replace(/^(NB_|SM_|S50_|PCT_|G2_)/, '')]) || ''; }
 // twins / side tests of a base rule: the prefix says how it differs (Max 11-05: no rule without a description)
-var RULE_TEST = {SPK_ROOM5: 'HOD_LADDER', SPK_ROOM2: 'HOD_LADDER', SPK_NOROOM5: 'HOD_LADDER', BAOPG_BEST_L: 'BAO_PLAYGROUND', BAOPG_RED_L: 'BAO_PLAYGROUND', PGLIVE: 'LIVE_TESTS'};   // the test of a rule with no trades yet (Max 12-13)
+var RULE_TEST = {SPK_ROOM5: 'HOD_LADDER', SPK_ROOM2: 'HOD_LADDER', SPK_NOROOM5: 'HOD_LADDER', HODL_R2_RUN: 'HOD_LADDER', HODL_R2_Z1: 'HOD_LADDER', HODL_TP_Z2: 'HOD_LADDER', BAOPG_BEST_L: 'BAO_PLAYGROUND', BAOPG_RED_L: 'BAO_PLAYGROUND', PGLIVE: 'LIVE_TESTS'};   // the test of a rule with no trades yet (Max 12-13)
 var RULE_PREFIX = {
   NB_: ['', ' - on a stock IB could not lend (simulated, needs a locate broker)'],
   SM_: ['', ' - small move test: the signal failed only the $1 / 25% move filter'],
