@@ -1138,7 +1138,7 @@ function redrawChart(t, bars, fl) {   // keep the same time window when the time
   var rng = null; try { rng = CHART && CHART.timeScale().getVisibleRange(); } catch (e) {}
   if (CHART) { var i = CHARTS.indexOf(CHART); if (i >= 0) CHARTS.splice(i, 1); try { CHART.remove(); } catch (e) {} CHART = null; }
   document.getElementById('tchart').innerHTML = '';
-  drawChart(t, bars, fl, rng);
+  drawChart(t, bars, fl);   // Max 12-19: a new timeframe opens with the same candle width (~180 candles around the entry), not the old time window
 }
 function drawChart(t, bars, fl, keepRange) {
   var box = document.getElementById('tchart'), note = document.getElementById('chartNote');
@@ -1204,9 +1204,12 @@ function drawChart(t, bars, fl, keepRange) {
   draw(k0);
   ch.subscribeCrosshairMove(function (prm) { var k = prm && prm.time !== undefined ? byT[prm.time] : undefined; draw(k === undefined ? k0 : k); });
   var endM = t.x && !t.on ? (+t.x.slice(11, 13) * 60 + +t.x.slice(14, 16)) : t.mins + 60;
-  var zm = Math.max(1, (+TF || 1) / 2);              // Max 12-19 "zoom out, the candles so big": ~3 h around the trade on 1 min
-  var a = te - 90 * 60 * zm, b = etS(d0, Math.floor(endM / 60) + ':' + (endM % 60)) + 60 * 60 * zm;
-  try { ch.timeScale().setVisibleRange(keepRange || {from: a, to: Math.max(b, a + 3 * 3600 * zm)}); } catch (e) {}
+  // Max 12-19 "zoom out, the candles so big" + "make the same for 2 / 5 / 15 min": every timeframe opens with the same
+  // candle width - about 180 candles on screen, 90 before the entry candle and 90 after it
+  try {
+    if (keepRange) ch.timeScale().setVisibleRange(keepRange);
+    else ch.timeScale().setVisibleLogicalRange({from: k0 - 90, to: k0 + 90});
+  } catch (e) {}
   note.innerHTML = 'ET · shaded = premarket / after hours · <span style="color:#f5c542">VWAP</span> · <span style="color:#3b5bdb">EMA 9</span> · <span style="color:#ff3b5c">▼ short / add</span> · <span style="color:#c6ff00">▲ cover</span> · wheel = zoom, drag = scroll';
 }
 function drawDaily(t, d) {
