@@ -1136,6 +1136,16 @@ function showBC(day) {
 
 function buildCards() {
   var box = document.getElementById('dayCards'); box.innerHTML = '';
+  var all = TRADES.filter(function (x) { return TESTS.indexOf(x.test) >= 0; });   // Max 12-19: big TOTAL NET P&L card first
+  if (all.length) {
+    var tn = all.reduce(function (s, x) { return s + (x.net || 0); }, 0);
+    var tw = all.filter(function (x) { return x.net > 0; }).length;
+    var tc = el('div', {cls: 'stat-card', style: 'border:1px solid ' + (tn >= 0 ? 'var(--green, #3fb950)' : 'var(--red, #f85149)') + ';'});
+    tc.appendChild(el('div', {cls: 'stat-label', style: 'font-weight:700;'}, 'TOTAL NET P&L'));
+    tc.appendChild(el('div', {cls: 'stat-value ' + cls(tn), style: 'font-size:44px;line-height:1.1;'}, money(tn)));
+    tc.appendChild(el('div', {cls: 'stat-label', style: 'margin:6px 0 0;text-transform:none;'}, all.length + ' trades · ' + Math.round(tw / all.length * 100) + '% win · all tests'));
+    box.appendChild(tc);
+  }
   TESTS.forEach(function (t) {
     var tr = TRADES.filter(function (x) { return x.test === t; });
     if (!tr.length) return;
