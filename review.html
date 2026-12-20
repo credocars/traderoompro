@@ -769,11 +769,11 @@ firebase.auth().onAuthStateChanged(function(u) {
 
 // ══ DAILY REVIEW ══ (data: traderoom/admin_review, readable by instructors only - firebase-rules-v5)
 var ROOT = 'traderoom/admin_review';
-var TESTS = ['LIVE_TESTS', 'LIVE_LADDER', 'LADDER_TWIN', 'BAOX', 'BAO_ALL', 'SR', 'PAPER', 'ZAP', 'CLAUDE', 'HOD_LADDER', 'BAO_PLAYGROUND'];   // + BAO PLAYGROUND tab / card (Max 12-10)   // ZAP + CLAUDE (Max 11-23), HOD LADDER (11-30)
+var TESTS = ['LIVE_TESTS', 'LIVE_LADDER', 'LADDER_TWIN', 'BAOX', 'BAO_ALL', 'SR', 'PAPER', 'ZAP', 'CLAUDE', 'HOD_LADDER', 'BAO_PLAYGROUND', 'MAX_A'];   // + MAX-A twin paper (Max 12-20)   // + BAO PLAYGROUND tab / card (Max 12-10)   // ZAP + CLAUDE (Max 11-23), HOD LADDER (11-30)
 var OFF_TESTS = {LIVE_LADDER: 1, LADDER_TWIN: 1, BAOX: 1, BAO_ALL: 1, ZAP: 1};   // killed tests (BAO_ALL 12-19, Max): no column / tab; history stays (button "All days (old rules too)" shows them)
 function liveTests() { return TESTS.filter(function (t) { return OLD_RULES || !OFF_TESTS[t]; }); }
 function isReal(t) { return t && (t.test === 'LIVE_LADDER' || t.test === 'LIVE_TESTS'); }   // real-money tests (Max 12-06)
-var TEST_NAME = {LIVE_TESTS: 'Live tests (real)', LIVE_LADDER: 'Live ladder (real)', LADDER_TWIN: 'Ladder twin', BAOX: 'BAOX', BAO_ALL: 'BAO_ALL', SR: 'S/R levels', PAPER: 'Paper trader', ZAP: 'A+ zone (ZAP)', CLAUDE: 'Claude (lower high)', HOD_LADDER: 'HOD ladder', BAO_PLAYGROUND: 'BAO playground'};
+var TEST_NAME = {LIVE_TESTS: 'Live tests (real)', LIVE_LADDER: 'Live ladder (real)', LADDER_TWIN: 'Ladder twin', BAOX: 'BAOX', BAO_ALL: 'BAO_ALL', SR: 'S/R levels', PAPER: 'Paper trader', ZAP: 'A+ zone (ZAP)', CLAUDE: 'Claude (lower high)', HOD_LADDER: 'HOD ladder', BAO_PLAYGROUND: 'BAO playground', MAX_A: 'MAX-A twin'};
 var ALL_DAYS = null, PM_ONLY = true;                       // hide trades entered at/after 09:30 (regular hours) - the tests trade premarket only
 // Max 11-13: every test runs new exits from RULES_FROM - stats start there; the old days stay (button "Old rules")
 var RULES_FROM = '2026-11-13', OLD_RULES = false;
@@ -1990,7 +1990,7 @@ var TV_SYM = null;
 // readable rule names (Max 10-30); the codes stay in the data
 // Max 12-06: FIRST_RED is shown as ZONE_RED (red candle, zone Z1+); the trades keep the rule id FIRST_RED (history, server code)
 function ruleShow(r) { return String(r || '').replace(/FIRST_RED$/, 'ZONE_RED').replace(/^HODL_TP1$/, 'ZONE_RED_HOD_1').replace(/^HODL_TP$/, 'ZONE_RED_HOD'); }   // Max 12-06: HODL_TP = ZONE_RED with HOD management (v7.97p)
-var RULE_NAME = {BAOPG_L: 'PLAYGROUND ladder (BAO only)', BAOPG_F: 'PLAYGROUND fade every push (BAO only)', BAOPG_X: 'PLAYGROUND scale-out (BAO only)', CLAUDE_LH: 'CLAUDE lower high (v1.1)', FIRST_RED: 'Zone red candle (Z1+)', BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOALL_LS: 'Ladder + 30% stop',
+var RULE_NAME = {MAX_A: 'MAX-A twin (top probe, VWAP / support exits)', BAOPG_L: 'PLAYGROUND ladder (BAO only)', BAOPG_F: 'PLAYGROUND fade every push (BAO only)', BAOPG_X: 'PLAYGROUND scale-out (BAO only)', CLAUDE_LH: 'CLAUDE lower high (v1.1)', FIRST_RED: 'Zone red candle (Z1+)', BAOALL_L: 'Ladder no stop', BAOALL_LM: 'Ladder + $ limit', BAOALL_LS: 'Ladder + 30% stop',
   BAOALL_C: 'Ladder + confirm', BAOALL_F: 'Fade every push', BAOALL_SP: 'Scale-in 3%', BAOALL_SD: 'Scale-in $ steps',
   BAOALL_B: 'Bot 5% 1000 sh', BAOALL_X: 'Scale-out 2/4/6%', BAOALL_R: '1-min reversal', BAOALL_M: 'Bot 500 + 2x100', BAOALL_MH: 'HOD stop $250', BAOALL_ZR: 'Zone risk $250', BAOALL_1: 'One shot', BAOALL_LF: 'One piece filtered', HODL_TP: 'ZONE_RED HOD ladder', HODL_TP1: 'ZONE_RED HOD no adds', HODL_3: 'HOD ladder 3 pcs', HODL_R2: 'HOD ladder from round 2', HODL_R2_RUN: 'HOD R2 + runner', HODL_TP_RUN: 'ZONE_RED HOD + runner', HODL_TP_Z2: 'ZONE_RED HOD, Z2 floor', HODL_R2_Z1: 'HOD ladder R2, Z1 floor', SPK_VSTAIR: 'SPIKE room +5%, stair to VWAP', BAOPG_RED_Z1_L: 'PLAYGROUND red candle, Z1 floor', BAOPG_RED_Z2_L: 'PLAYGROUND red candle, Z2 floor', HODL_R2_Z2: 'HOD ladder R2, Z2 floor', HODL_SA: 'HOD starter + add', HODLIVE: 'HOD LIVE (real)', ZONELIVE: 'ZONE LIVE (real)', SPK_ROOM5: 'SPIKE room +5% stop (= live)', SPK_ROOM2: 'SPIKE room +2% stop', SPK_NOROOM5: 'SPIKE no room rule +5% stop', BAOPG_BEST_L: 'BAO PG BEST (L 3x300, 30 min)', BAOPG_RED_L: 'PLAYGROUND ladder + red candle', PGLIVE: 'PG LIVE (real, 12-14 only)', SR_S5_08HZ: 'S/R stop 5% HOD Z1+', SR_CL2: 'CLAUDE v2: HOD retest + runner', SR_T1_08HZ: 'S/R stop 1% top HOD Z1+', SR_ZONE: 'S/R in zone, red candle 30/70', 'FAM:HOD': 'HOD_ALL (paper + live)', ZRLIVE: 'ZR LIVE (real)', LTWIN_BOTH: 'Twin BOT + HOD chain',
   SR_S5_08: 'S/R stop 5%', SR_R3_08: 'S/R room 3x', SR_S5_08H: 'S/R stop 5% HOD', SR_R3_08H: 'S/R room 3x HOD'};
@@ -1998,11 +1998,12 @@ function rn(r) { return RULE_NAME[r] || r || ''; }
 // Max 12-05 "organize the site by group or family": every rule belongs to one FAMILY; RUNNING = still trading on paper
 // (after the 12-03 / 12-04 kill lists). Update RUNNING when a rule is switched on / off.
 var FAMILIES = [['HOD', 'HOD ladder (new high of day)'], ['RED', 'Zone red (first red candle after the high, zone Z1+)'], ['BAO', 'BAO spike (BAO_ALL)'], ['PG', 'BAO PLAYGROUND (BAO only - no Max settings, no filters)'],
-  ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
+  ['MAXA', 'MAX-A twin (Max own A-profile shorts, paper)'], ['SR', 'S/R levels'], ['LIVE', 'Live (real money)'], ['BAOX', 'BAOX (killed 12-03)'], ['SPIKE', 'SPIKE / FLUSH (killed 12-03)'],
   ['TWIN', 'Ladder twin (all off from 12-08)'], ['OTHER', 'Other']];
 var DESC_OPEN = {};                       // Max 12-19: family descriptions folded (click the family row to open)
 var SHOW_FAM_ALL = false;                 // Max 12-19 "remove all rows (PAPER+LIVE) ... no make sense now to mix it"
-var RUNNING = {BAOPG_L: 1,   // 12-19: SR paper killed (LV_PAPER_SR=False); BAO_ALL (MH / C / ZR) + HODL_SA killed (Max), ZR LIVE off 12-17
+var RUNNING = {MAX_A: 1, BAOPG_L: 1,   // 12-21: MAX-A twin paper (Max 12-20 "yes. why not")
+    // 12-19: SR paper killed (LV_PAPER_SR=False); BAO_ALL (MH / C / ZR) + HODL_SA killed (Max), ZR LIVE off 12-17
   CLAUDE_LH: 1,   // 12-14: BAOPG_F + BAOPG_X killed (Max 12-13)   // 12-10: BAO PLAYGROUND + CLAUDE v1.1 (Max 12-09)
     // S/R: only SR_S5_08HZ from 12-08 (Max 03:18: S5_08 / R3_08 / S5_08H / R3_08H / T1_08HZ killed, SR_ZONE planned)
   HODL_R2: 1, HODL_R2_RUN: 1, HODL_TP_RUN: 1, HODL_TP_Z2: 1, HODL_R2_Z1: 1, HODL_R2_Z2: 1, SPK_VSTAIR: 1, BAOPG_RED_Z1_L: 1, BAOPG_RED_Z2_L: 1, FIRST_RED: 1, HODL_TP: 1, HODL_TP1: 1, HODL_3: 1, HODLIVE: 1, ZONELIVE: 1, SPK_ROOM5: 1, SPK_ROOM2: 1, SPK_NOROOM5: 1, BAOPG_BEST_L: 1, BAOPG_RED_L: 1, PGLIVE: 1};   // 12-18: BAO PG RED paper (Max 12-17)   // 12-14: 3 SPIKE paper tests + BAO PG BEST + PG LIVE (Max 12-12)   // ZR LIVE back ON 12-08 05:45 (Max, during the session)   // ZR LIVE OFF again 12-08 02:56 (Max, before the session)   // 12-08: ZONE LIVE (real, from 12-07) + 2 new S/R paper rules (Max 12-07 S/R stop study)   // ZR LIVE back ON 12-08 (Max 12-07: functionality test, 3 live tests)   // LTWIN_BOTH off from 12-08 (Max 12-07: same trade as ZONE_RED)   // HODL_3 revived on paper 12-07 (Max 12-06)   // HOD LIVE + ZR LIVE = real money (Max 12-06)   // HODL_TP + LTWIN_BOTH revived on paper 12-07 (Max 12-05)
@@ -2015,6 +2016,7 @@ function fam(r, test) {
   if (b === 'HODL_TP' || b === 'HODL_TP1' || b === 'HODL_TP_RUN') return 'RED';             // Max 12-06: ZONE_RED_HOD + no-adds twin sit in the Zone red group
   if (/^HODL_/.test(b) || /^SPK_/.test(b) || test === 'HOD_LADDER') return 'HOD';   // 12-14 SPIKE paper tests in the HOD group
   if (b === 'FIRST_RED' || b === 'RED_DAY' || /^ZAP_/.test(b) || b === 'CLAUDE_LH') return 'RED';
+  if (b === 'MAX_A' || test === 'MAX_A') return 'MAXA';   // Max 12-20 MAX-A twin
   if (/^BAOPG_/.test(b) || test === 'BAO_PLAYGROUND') return 'PG';   // Max 12-09 BAO PLAYGROUND
   if (/^BAOALL_/.test(b) || test === 'BAO_ALL') return 'BAO';
   if (/^SR_/.test(b) || test === 'SR' || b === 'LEVEL_ORDERS') return 'SR';
@@ -2145,6 +2147,7 @@ var RULE_MORE = {
 };
 // Max 11-24 "I expected a simple description": short plain words; the full detail (RULE_MORE) shows on mouse-over
 var RULE_INFO = {
+  MAX_A: 'RUNNING from 12-21 (paper, simulated fills): the MAX-A twin = Max\'s own A-profile short as a rule (max_a_bt v1.3 best on 575 stock-days: 74 trades, PF 4.95, both years PF 4+, worst -$113). Top probe 100 sh after a spike top (2 of: wick, volume dropping, into resistance), no short 5%+ over VWAP, 07:10-09:00. Adds +100 at +1 / +2 steps against only while VWAP is not rising under the price; with the trend +50% then +100 a step. ESL (half on the 1st pullback, rest on the next), $300 cap. Half at the spike-size target, the rest on the support retest, the 1st close back over VWAP or 2 green 2-min candles. All out 09:28. Live filters on.',
   SPK_ROOM5: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus) + room rule (VWAP 10% / 3 steps under the red close). Stop HOD +5%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. = HOD / ZONE LIVE. NEW 12-14 (paper).',
   SPK_ROOM2: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus) + room rule (VWAP 10% / 3 steps under the red close). Stop HOD +2%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. NEW 12-14 (paper).',
   SPK_NOROOM5: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus), NO room rule (only the red close above VWAP) - more trades. Stop HOD +5%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. NEW 12-14 (paper).',
@@ -2226,7 +2229,7 @@ var RULE_INFO = {
 };
 function ruleMore(r) { return RULE_MORE[r] || (r && RULE_MORE[r.replace(/^(NB_|SM_|S50_|PCT_|G2_)/, '')]) || ''; }
 // twins / side tests of a base rule: the prefix says how it differs (Max 11-05: no rule without a description)
-var RULE_TEST = {SPK_ROOM5: 'HOD_LADDER', SPK_ROOM2: 'HOD_LADDER', SPK_NOROOM5: 'HOD_LADDER', SPK_VSTAIR: 'HOD_LADDER', HODL_R2_RUN: 'HOD_LADDER', HODL_R2_Z1: 'HOD_LADDER', HODL_R2_Z2: 'HOD_LADDER', HODL_TP_Z2: 'HOD_LADDER', BAOPG_BEST_L: 'BAO_PLAYGROUND', BAOPG_RED_L: 'BAO_PLAYGROUND', BAOPG_RED_Z1_L: 'BAO_PLAYGROUND', BAOPG_RED_Z2_L: 'BAO_PLAYGROUND', PGLIVE: 'LIVE_TESTS'};   // the test of a rule with no trades yet (Max 12-13)
+var RULE_TEST = {MAX_A: 'MAX_A', SPK_ROOM5: 'HOD_LADDER', SPK_ROOM2: 'HOD_LADDER', SPK_NOROOM5: 'HOD_LADDER', SPK_VSTAIR: 'HOD_LADDER', HODL_R2_RUN: 'HOD_LADDER', HODL_R2_Z1: 'HOD_LADDER', HODL_R2_Z2: 'HOD_LADDER', HODL_TP_Z2: 'HOD_LADDER', BAOPG_BEST_L: 'BAO_PLAYGROUND', BAOPG_RED_L: 'BAO_PLAYGROUND', BAOPG_RED_Z1_L: 'BAO_PLAYGROUND', BAOPG_RED_Z2_L: 'BAO_PLAYGROUND', PGLIVE: 'LIVE_TESTS'};   // the test of a rule with no trades yet (Max 12-13)
 var RULE_PREFIX = {
   NB_: ['', ' - on a stock IB could not lend (simulated, needs a locate broker)'],
   SM_: ['', ' - small move test: the signal failed only the $1 / 25% move filter'],
@@ -2413,6 +2416,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
 }
 // Max 12-09 "WHAT IT DOES - make short desc": one short line on the Rules page; the full text stays on hover
 var RULE_SHORT = {   // Max 12-19 "too much words in WHAT IT DOES": one brief line, full text on hover
+  MAX_A: 'Max\'s A-profile top short; support / VWAP / 2-green exits.',
   SPK_ROOM5: 'Spike short at red close, VWAP room, stop HOD +5%.',
   SPK_ROOM2: 'Same spike short, tighter stop HOD +2%.',
   SPK_NOROOM5: 'Spike short, no VWAP room rule, stop HOD +5%.',
