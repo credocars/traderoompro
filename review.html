@@ -1005,7 +1005,7 @@ function loadDay(d, then) {
                                                                        function () { NOTES = {}; }).then(function () {
       return firebase.database().ref(ROOT + '/bao/' + d).get().then(function (bs) { BAO = bs.val() || {}; }, function () { BAO = {}; });
     }).then(function () {
-      return firebase.database().ref(ROOT + '/claude/' + d).get().then(function (cs) { CLAUDE = cs.val(); }, function () { CLAUDE = null; });
+      return firebase.database().ref(ROOT + '/claude/' + d).get().then(function (cs) { CLAUDE = cs.val(); CLAUDE_OPEN = false; }, function () { CLAUDE = null; });
     }).then(function () {
       buildCards(); buildClaude(); buildTestTabs(); buildRows(); buildRules();
       if (then) then();
@@ -1014,7 +1014,7 @@ function loadDay(d, then) {
 }
 
 // Claude's daily paper trading review (Max 11-11): admin_review/claude/<day> (claude_reviews.py), markdown -> html
-var CLAUDE = null, CLAUDE_OPEN = true;
+var CLAUDE = null, CLAUDE_OPEN = false;   // Max 12-21: always starts collapsed (click the title to open)
 function mdInline(t) {
   t = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
