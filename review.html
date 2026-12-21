@@ -248,7 +248,14 @@ body{display:flex;}
 .rv-side-item.active{background:rgba(34,197,94,.10);color:var(--green);}
 .rv-side-h{font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--t3);padding:12px 12px 4px;}.rv-side-h:first-child{padding-top:4px;}
 .rv-side-note{font-size:11px;color:var(--t3);padding:12px 12px 4px;line-height:1.5;border-top:1px solid var(--border);margin-top:8px;}
-@media (max-width:900px){.rv-side-h{display:none;}.rv-shell{grid-template-columns:1fr;}.rv-side{position:static;flex-direction:row;flex-wrap:wrap;}.rv-side-item{width:auto;}.rv-side-note{display:none;}}
+.rv-side-tog{display:flex;align-items:center;justify-content:flex-end;gap:6px;width:100%;font-family:inherit;font-size:11px;font-weight:700;padding:4px 8px;border:none;border-radius:8px;background:transparent;color:var(--t3);cursor:pointer;}
+.rv-side-tog:hover{color:var(--t1);background:rgba(255,255,255,.04);}
+.rv-shell.rv-mini{grid-template-columns:58px minmax(0,1fr);}
+.rv-mini .rv-side{padding:8px 6px;}
+.rv-mini .rv-side-h,.rv-mini .rv-side-note,.rv-mini .rv-side-item span,.rv-mini .rv-side-tog span{display:none;}
+.rv-mini .rv-side-item{justify-content:center;padding:10px 0;}
+.rv-mini .rv-side-tog{justify-content:center;}
+@media (max-width:900px){.rv-side-tog{display:none;}.rv-shell.rv-mini{grid-template-columns:1fr;}.rv-mini .rv-side-item span{display:inline;}.rv-side-h{display:none;}.rv-shell{grid-template-columns:1fr;}.rv-side{position:static;flex-direction:row;flex-wrap:wrap;}.rv-side-item{width:auto;}.rv-side-note{display:none;}}
 .st-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px;}
 @media (max-width:1100px){.st-cards{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .st-sub{font-size:12px;color:var(--t2);margin-top:6px;}
@@ -448,8 +455,9 @@ body{display:flex;}
       </div>
     </div>
 
-    <div class="rv-shell">
+    <div class="rv-shell" id="rvShell">
     <nav class="rv-side" id="mainTabs">
+      <button class="rv-side-tog" id="sideTog" onclick="toggleSide()" title="Hide / show the menu"><span>Hide menu</span><b id="sideTogIco">&laquo;</b></button>
       <div class="rv-side-h">Overview</div>
       <button class="rv-side-item" data-v="dash" onclick="showView('dash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Dashboard</span></button>
       <button class="rv-side-item" data-v="cal" onclick="showView('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
@@ -472,6 +480,19 @@ body{display:flex;}
       <button class="rv-side-item" data-v="baoc" onclick="showView('baoc')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M6 14l3-4 3 2 3-5 3 4"/></svg><span>BAO charts</span></button>
       <div class="rv-side-note">Tests = simulated fills. Live ladder = real money.</div>
     </nav>
+<script>
+function toggleSide(force) {
+  var sh = document.getElementById('rvShell'); if (!sh) return;
+  var mini = (typeof force === 'boolean') ? force : !sh.classList.contains('rv-mini');
+  sh.classList.toggle('rv-mini', mini);
+  var ico = document.getElementById('sideTogIco'); if (ico) ico.innerHTML = mini ? '&raquo;' : '&laquo;';
+  try { localStorage.setItem('rvSideMini', mini ? '1' : '0'); } catch (e) {}
+  document.querySelectorAll('#mainTabs .rv-side-item').forEach(function (b) {
+    var t = b.querySelector('span'); if (t && !b.getAttribute('data-tt')) { b.setAttribute('data-tt', '1'); if (!b.title) b.title = t.textContent; }
+  });
+}
+(function () { var m = false; try { m = localStorage.getItem('rvSideMini') === '1'; } catch (e) {} toggleSide(m); })();
+</script>
     <div class="rv-main">
 
     <div id="stFilterBar" style="display:none;">
