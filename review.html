@@ -3742,9 +3742,14 @@ function exitStats(list) {                  // what each exit made: one row per 
   return Object.keys(g).map(function (k) { var r = g[k]; r.pf = r.l ? r.w / r.l : (r.w ? Infinity : 0); return r; })
     .sort(function (a, b) { return b.net - a.net; });
 }
+var EXIT_OPEN = false;                        // Max 12-22: the Exits card starts collapsed
 function exitCard(box, list) {
   var rows = exitStats(list); if (!rows.length) return;
   var c = card(box, 'Exits — what each exit made (' + list.length + ' trades in this list' + (TL_REASON ? ', before the exit filter' : '') + ')');
+  var head = c.previousSibling;                // Max 12-22: always starts collapsed - click the title to open / close
+  head.style.cursor = 'pointer'; head.textContent += EXIT_OPEN ? '  ▾' : '  ▸';
+  c.style.display = EXIT_OPEN ? '' : 'none';
+  head.onclick = function () { EXIT_OPEN = !EXIT_OPEN; buildStats(); };
   c.appendChild(el('div', {cls: 'st-note', style: 'padding:0 16px 8px;'}, 'The exit that closed the trade (its last part). Filter a test / rule above to compare one strategy; click a row = only those trades below.'));
   var t = el('table', {cls: 'rv-table'}), hr = el('tr');
   ['Exit', 'Trades', 'Win %', 'Net', 'Avg / trade', 'PF', 'Best', 'Worst'].forEach(function (h, i) { hr.appendChild(el('th', i ? {cls: 'r'} : null, h)); });
