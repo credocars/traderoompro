@@ -3065,6 +3065,7 @@ function stButtons() {                     // Max 12-22: test / strategy buttons
   });
   var rs = {}; all.forEach(function (x) { if (ST.test === 'ALL' || x.test === ST.test) { var k = x.rule || '-', q = rs[k] = rs[k] || {n: 0, net: 0}; q.n++; q.net += x.net || 0; } });
   var keys = Object.keys(rs).sort(function (a, b) { return rs[b].n - rs[a].n; });
+  if (ST.rule !== 'ALL' && ST.rule.indexOf('FAM:') !== 0 && !rs[ST.rule]) ST.rule = 'ALL';   // not traded in this window
   if (keys.length > 1) {
     var r2 = el('div', {cls: 'rv-tabs', style: 'margin:6px 0 0;flex-wrap:wrap;'}); bar.appendChild(r2);
     [['ALL', 'All strategies']].concat(keys.map(function (k) { return [k, (RULE_NAME[k] ? k + ' · ' + RULE_NAME[k] : k) + ' (' + rs[k].n + ', ' + money(rs[k].net) + ')']; })).forEach(function (k) {
