@@ -2452,7 +2452,7 @@ function buildRulesPage() {               // Max 11-24 "what it does": every rul
       tr.appendChild(el('td', {style: o.run ? 'color:var(--green);font-weight:700;' : 'color:var(--t3);'}, st));
       if (!o.run) tr.style.opacity = '.55';
       if (o.list.length) tr.onclick = function () {      // Max 12-05: a rule click shows ALL its trades - other filters cleared
-        ST.ib = 'ALL'; ST.test = 'ALL'; ST.tag = ''; ST.sym = ''; ST.from = ''; ST.to = ''; TL_PAGE = 0; TL_REASON = '';
+        ST.ib = 'ALL'; ST.test = 'ALL'; ST.tag = ''; ST.sym = ''; ST.from = ''; ST.to = ''; ST.win = 'ALL'; TL_PAGE = 0; TL_REASON = '';   // a rule click = ALL its trades (not only 7D)
         ['stIb', 'stFrom', 'stTo', 'stSym'].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = id === 'stIb' ? 'ALL' : ''; });
         ST.rule = (o.top && RULES_SRC !== 'ALL' && FAM_SPLIT[o.fam]) ? o.rule + ':' + RULES_SRC : o.rule; showView('trades');   // Max 12-09: keep Real / Paper
       };
