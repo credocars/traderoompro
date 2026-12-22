@@ -246,6 +246,7 @@ body{display:flex;}
 @media (max-width:1000px){.ms-grid2,.ms-grid3{grid-template-columns:1fr;}.ms-kv{grid-template-columns:1fr;}}
 @media (max-width:700px){.ms-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}.ms-cal-wrap{grid-template-columns:1fr;}}
 .ms-exec td,.ms-exec th{padding:7px 12px;font-size:13px}.ms-stats td{padding:5px 8px;font-size:12.5px}.ms-stats td:nth-child(2){font-weight:700;white-space:nowrap}.ms-stats td:nth-child(3){font-size:11.5px}
+.ms-fold>summary{cursor:pointer;list-style:none}.ms-fold>summary::-webkit-details-marker{display:none}.ms-fold>summary h3{margin-bottom:0}.ms-fold[open]>summary h3{margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -1006,14 +1007,14 @@ function viewTrade(el, key) {
   h += '<div class="ms-card"><h3><span>Executions</span><span style="display:flex;gap:6px;">' +   // one full row like the Daily Review (Max 11-21)
     (prev ? '<button class="ms-btn" onclick="go(\'trade\',\'' + prev.k + '\')">‹ Prev</button>' : '') +
     (next ? '<button class="ms-btn" onclick="go(\'trade\',\'' + next.k + '\')">Next ›</button>' : '') + '</span></h3><div id="execs" class="ms-empty">loading…</div></div>';
-  h += '<div class="ms-card"><h3><span>Stock</span><small id="stockNote">' + esc(t.s) + ' on ' + t.d + '</small></h3><div class="rv-grid" id="stockGrid"></div></div>';
-  h += '<div class="ms-grid2"><div class="ms-card"><h3><span>Trade stats</span><small>from the executions and the 1-min bars</small></h3><div id="tstats" class="ms-empty">loading…</div></div>' +
-    '<div class="ms-card"><h3>Notes and tags</h3>' +
+  h += '<details class="ms-card ms-fold"><summary><h3><span>▸ Stock</span><small id="stockNote">' + esc(t.s) + ' on ' + t.d + '</small></h3></summary><div class="rv-grid" id="stockGrid"></div></details>';   // Max 12-22: collapsed
+  h += '<div class="ms-grid2" style="align-items:start"><details class="ms-card ms-fold"><summary><h3><span>▸ Trade stats</span><small>from the executions and the 1-min bars</small></h3></summary><div id="tstats" class="ms-empty">loading…</div></details>' +
+    '<details class="ms-card ms-fold"><summary><h3>▸ Notes and tags</h3></summary>' +
     '<div style="margin-bottom:8px;">' + (t.tg || []).map(chip).join('') + '</div>' +
     '<input class="ms-in" id="utags" style="width:100%;max-width:none;margin-bottom:8px;" placeholder="your tags, comma separated (A+, FOMO, chased …)" value="' + esc([].concat(UTAGS[t.k] || []).join(', ')) + '">' +
     '<textarea class="ms-note" id="tnote" placeholder="Your notes on this trade (only instructors see them)">' + esc(NOTES[t.k] || '') + '</textarea>' +
     '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="ms-btn" onclick="saveTrade(\'' + t.k + '\')">Save</button></div>' +
-    (t.tvn ? '<h3 style="margin-top:14px">Tradervue notes</h3><pre class="ms-pre">' + esc(t.tvn) + '</pre>' : '') + '</div></div>';
+    (t.tvn ? '<h3 style="margin-top:14px">Tradervue notes</h3><pre class="ms-pre">' + esc(t.tvn) + '</pre>' : '') + '</details></div>';
   el.innerHTML = h;
   toTop();
   if (t.src === 'TV') { document.getElementById('execs').innerHTML = '<div class="ms-empty">Tradervue history - no executions in the export.</div>'; }
