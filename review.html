@@ -279,7 +279,9 @@ body{display:flex;}
 /* reports by pattern / tag */
 .st-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px;}
 .st-filters label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;}
-.st-filters .rv-select{min-width:130px;color-scheme:dark;}
+.st-filters .rv-select{min-width:130px;color-scheme:dark;height:38px;box-sizing:border-box;padding:0 12px;font-size:14px;line-height:38px;margin:0;}
+.st-filters input.rv-select{-webkit-appearance:none;appearance:none;}   /* Max 12-22: every filter box the same height, one baseline */
+.st-filters > .rv-tab{height:38px;box-sizing:border-box;padding:0 16px;margin:0;}
 #stTag{max-width:230px;} #stTest,#stRule,#stIb{max-width:170px;}
 .st-summary{font-size:13px;color:var(--t2);margin:0 0 14px;}
 .st-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;}
@@ -518,7 +520,7 @@ toggleSide(false);
         <label>Symbol<input id="stSym" list="stSymList" class="rv-select" placeholder="All" autocomplete="off" style="width:110px;text-transform:uppercase;" onchange="stSet('sym', this.value.trim().toUpperCase())"><datalist id="stSymList"></datalist></label>
         <label>Rule<select id="stRule" class="rv-select" onchange="stSet('rule', this.value)"></select></label>
         <label>Tag / pattern<select id="stTag" class="rv-select" onchange="stSet('tag', this.value)"></select></label>
-        <label>IB shares<select id="stIb" class="rv-select" onchange="stSet('ib', this.value)">
+        <label style="display:none;">IB shares<select id="stIb" class="rv-select" onchange="stSet('ib', this.value)">
           <option value="ALL">All stocks</option><option value="yes">Shortable at IB</option><option value="no">Not shortable at IB</option></select></label>
         <label>From<input id="stFrom" type="date" class="rv-select" onchange="stSet('from', this.value)"></label>
         <label>To<input id="stTo" type="date" class="rv-select" onchange="stSet('to', this.value)"></label>
