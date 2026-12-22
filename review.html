@@ -3052,7 +3052,10 @@ function byDay(list) {
 }
 function stButtons() {                     // Max 12-22: test / strategy buttons like the Day review + 30 / 60 / 90 windows
   var bar = document.getElementById('stBtnBar'); if (!bar) return; bar.innerHTML = '';
-  var all = ALL_DAYS ? ALL_DAYS.trades.filter(keep) : [];
+  var all = ALL_DAYS ? ALL_DAYS.trades.filter(keep) : [], w = ST.win || 'ALL';   // Max 12-22: buttons list only what traded in the window
+  if (w[0] === 'D') { var dF = new Date(Date.now() - parseInt(w.slice(1), 10) * 864e5).toISOString().slice(0, 10); all = all.filter(function (x) { return (x._day || '') >= dF; }); }
+  if (w[0] === 'T') all = all.sort(function (a, b) { return (a._day + a.entry_time).localeCompare(b._day + b.entry_time); }).slice(-parseInt(w.slice(1), 10));
+  if (ST.test !== 'ALL' && !all.some(function (x) { return x.test === ST.test; })) ST.test = 'ALL';
   var r1 = el('div', {cls: 'rv-tabs', style: 'margin:8px 0 0;'}); bar.appendChild(r1);
   var tests = ['ALL'].concat(liveTests().filter(function (t) { return all.some(function (x) { return x.test === t; }); }));
   tests.forEach(function (t) {
