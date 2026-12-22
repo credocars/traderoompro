@@ -601,7 +601,7 @@ var BAR_G = '#4caf6e', BAR_R = '#d9534f';   // chart bars: muted green / red (Ma
 function svgChart(pts, o) {
   // pts: [{x: label, v: number, tip: html, click}]  o: {type: 'bar'|'line'|'area', h, fmt, color}
   // drawn at 640 wide and scaled evenly with the card (no stretching): wide cards = taller charts, round axis values
-  o = o || {}; var W = 640, H = Math.round((o.h || 200) * 1.35), pl = 72, pr = 10, pt = 10, pb = 26;
+  o = o || {}; var W = o.w || 640, H = Math.round((o.h || 200) * 1.35), pl = 72, pr = 10, pt = 10, pb = 26;
   if (!pts.length) return '<div class="ms-empty">No data</div>';
   var vs = pts.map(function (p) { return p.v; }), ext = o.refLine != null ? [0, o.refLine] : [0], mx = Math.max.apply(null, vs.concat(ext)), mn = Math.min.apply(null, vs.concat(ext));
   if (mx === mn) mx = mn + 1;
@@ -1400,7 +1400,7 @@ function viewDay(el, day) {
   el.innerHTML = '<div class="ms-empty">loading…</div>';
   loadTvj().then(function () {
     if (VIEW !== 'day') return;
-    el.innerHTML = nav + card('Running P&amp;L through the day', svgChart(pts, {type: 'line', h: 170})) + dayCard(d, true);
+    el.innerHTML = nav + card('Running P&amp;L through the day', svgChart(pts, {type: 'line', h: 150, w: 1500})) + dayCard(d, true);   // Max 12-22: a wide, flat chart (was 640 wide = huge on a wide screen)
   });
 }
 function saveDay(day) {
