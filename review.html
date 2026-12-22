@@ -479,6 +479,7 @@ body{display:flex;}
       <button class="rv-side-item" data-v="rules" onclick="showView('rules')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/><circle cx="18" cy="18" r="3"/></svg><span>Rules by family</span></button>
       <button class="rv-side-item" data-v="trades" onclick="showView('trades')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trades</span></button>
       <button class="rv-side-item" data-v="live" onclick="showView('live')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg><span>Live vs expected</span></button>
+      <button class="rv-side-item" data-v="patterns" onclick="showView('patterns')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="3" width="5" height="5"/><rect x="10" y="3" width="5" height="5"/><rect x="17" y="3" width="4" height="5"/><rect x="3" y="10" width="5" height="5"/><rect x="10" y="10" width="5" height="5"/><rect x="3" y="17" width="5" height="4"/></svg><span>Patterns</span></button>
       <button class="rv-side-item" data-v="cal" onclick="showView('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
       <button class="rv-side-item" data-v="stats" onclick="showView('stats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Reports</span></button>
       <div class="rv-side-h">Trades</div>
@@ -724,6 +725,7 @@ toggleSide(false);
       <div id="stOut"></div>
     </div>
 
+    <div id="viewPatterns" style="display:none;"><div id="ptOut"></div></div>
     <div id="viewLive" style="display:none;"><div class="st-note" style="margin:0 0 10px;">Real money only (DAS). Expected = the 12-22 estimates from the replays / backtests; status needs 10+ trades. PRIVATE - instructors only.</div><div id="lxOut"></div></div>
     <div id="viewRules" style="display:none;">
       <div class="rv-card">
@@ -945,8 +947,8 @@ function navRestore() {                      // browser Back / Forward or a save
 }
 window.addEventListener('popstate', function () { if (ALL_DAYS) navRestore(); });
 var CUR_VIEW = 'dash';
-var VIEW_ID = {dash: 'viewDash', cal: 'viewCal', stats: 'viewStats', trades: 'viewTrades', day: 'viewDay', totals: 'viewTotals', score: 'viewScore', stocks: 'viewStocks', best: 'viewBest', claude: 'viewClaude', baoc: 'viewBaoC', rules: 'viewRules', reports: 'viewReports', live: 'viewLive'};
-var VIEW_TITLE = {dash: 'Dashboard', cal: 'Calendar', stats: 'Reports', trades: 'Trades', day: 'Day review', totals: 'Running totals', score: 'Scorecard', stocks: 'Stocks', best: 'Best performers', claude: 'Claude reports', baoc: 'BAO charts', rules: 'Rules', reports: 'Text reports', live: 'Live vs expected'};
+var VIEW_ID = {dash: 'viewDash', cal: 'viewCal', stats: 'viewStats', trades: 'viewTrades', day: 'viewDay', totals: 'viewTotals', score: 'viewScore', stocks: 'viewStocks', best: 'viewBest', claude: 'viewClaude', baoc: 'viewBaoC', rules: 'viewRules', reports: 'viewReports', live: 'viewLive', patterns: 'viewPatterns'};
+var VIEW_TITLE = {dash: 'Dashboard', cal: 'Calendar', stats: 'Reports', trades: 'Trades', day: 'Day review', totals: 'Running totals', score: 'Scorecard', stocks: 'Stocks', best: 'Best performers', claude: 'Claude reports', baoc: 'BAO charts', rules: 'Rules', reports: 'Text reports', live: 'Live vs expected', patterns: 'Patterns (stock journal)'};
 function showView(v) {
   CUR_VIEW = v;
   Object.keys(VIEW_ID).forEach(function (x) { document.getElementById(VIEW_ID[x]).style.display = (x === v) ? 'block' : 'none'; });
@@ -962,6 +964,7 @@ function showView(v) {
   if (v === 'baoc') buildBC();
   if (v === 'rules') buildRulesPage();
   if (v === 'live') buildLive();
+  if (v === 'patterns') buildPatterns();
   navPush();
 }
 
@@ -3447,6 +3450,78 @@ function lxMae(box, all) {
   });
   var sc = el('div', {cls: 'rv-scroll'}); sc.appendChild(tbl); b.appendChild(sc);
   b.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, '"past its stop → ended" = trades that went deeper than the stop and what they finally made with no stop: positive = the stop would have cost money on them. Paper fills are simulated; MAE is computed from mae_pct x entry x shares.'));
+}
+// ===== Patterns (Max 12-22, stock journal journal.db -> admin_review/journal): heatmaps by float / gap / price / time =====
+var PT = {doc: null, real: 'all', strat: 'ALL', y: 'float'};
+var PT_DIMS = {
+  float: ['Float', 9, [1, 5, 10, 50], ['<1M', '1-5M', '5-10M', '10-50M', '50M+']],
+  gap: ['Gap % over prev close', 10, [20, 50, 100, 200], ['<20%', '20-50%', '50-100%', '100-200%', '200%+']],
+  price: ['Price', 11, [1, 2, 5, 10], ['<$1', '$1-2', '$2-5', '$5-10', '$10+']],
+  time: ['Entry time', 5, ['06:00', '07:00', '08:00', '09:00', '09:30'], ['04-06', '06-07', '07-08', '08-09', '09-09:30', 'after 09:30']],
+  mae: ['Worst open loss', 8, [100, 250, 480, 950], ['<$100', '$100-250', '$250-480', '$480-950', '$950+']]
+};
+function ptBand(v, edges, labels) { if (v === null || v === undefined || v === '') return '?'; for (var i = 0; i < edges.length; i++) if (v < edges[i]) return labels[i]; return labels[labels.length - 1]; }
+function buildPatterns() {
+  var box = document.getElementById('ptOut'); if (!box) return;
+  if (!PT.doc) { box.innerHTML = '<p class="st-note">loading…</p>';
+    firebase.database().ref(ROOT + '/journal').get().then(function (s) { PT.doc = s.val() || {trades: []}; buildPatterns(); }, function () { PT.doc = {trades: []}; buildPatterns(); }); return; }
+  box.innerHTML = ''; var D = PT.doc, T = (D.trades || []).map(function (r) { return r; });
+  if (!T.length) { box.appendChild(el('div', {cls: 'st-empty'}, 'No journal data yet - the server task StockJournal (11:30 ET) sends it.')); return; }
+  box.appendChild(el('div', {cls: 'st-note', style: 'margin-bottom:8px;'}, 'From the stock journal (journal.db), updated ' + (D.updated || '?') + ' ET, since ' + (D.since || '') + '. ' + T.length + ' closed rounds, paper + real. Small cells are hints only. PRIVATE.'));
+  var bar = el('div', {cls: 'st-bar'}); box.appendChild(bar);
+  seg(bar, [['all', 'Paper + real'], ['real', 'Real money'], ['paper', 'Paper']], PT.real, function (v) { PT.real = v; buildPatterns(); });
+  seg(bar, Object.keys(PT_DIMS).filter(function (k) { return k !== 'mae'; }).map(function (k) { return [k, 'by ' + PT_DIMS[k][0].toLowerCase()]; }).concat([['mae', 'by worst open loss']]), PT.y, function (v) { PT.y = v; buildPatterns(); });
+  var rows = T.filter(function (r) { return PT.real === 'all' || (PT.real === 'real') === !!r[3]; });
+  var strats = {}; rows.forEach(function (r) { var s = strats[r[2]] = strats[r[2]] || {n: 0, net: 0}; s.n++; s.net += r[4] || 0; });
+  var order = Object.keys(strats).filter(function (k) { return strats[k].n >= 3; }).sort(function (a, b) { return strats[b].n - strats[a].n; });
+  var dim = PT_DIMS[PT.y], labels = dim[3].concat(['?']);
+  var cell = {}; rows.forEach(function (r) { var v = r[dim[1]]; if (PT.y === 'mae' && v !== null && v !== undefined) v = Math.abs(v);
+    var b = PT.y === 'time' ? ptBand(r[5] || null, dim[2], dim[3]) : ptBand(v === null || v === undefined ? null : +v, dim[2], dim[3]);
+    var k = r[2] + '|' + b, c = cell[k] = cell[k] || {n: 0, net: 0, w: 0}; c.n++; c.net += r[4] || 0; if ((r[4] || 0) > 0) c.w++;
+    var t = cell['ALL|' + b] = cell['ALL|' + b] || {n: 0, net: 0, w: 0}; t.n++; t.net += r[4] || 0; if ((r[4] || 0) > 0) t.w++; });
+  var maxAbs = 1; Object.keys(cell).forEach(function (k) { if (k.indexOf('ALL|') !== 0) maxAbs = Math.max(maxAbs, Math.abs(cell[k].net)); });
+  // heatmap
+  var c1 = card(box, 'Net $ by strategy x ' + dim[0].toLowerCase() + ' (cell = net · trades · win %)');
+  var tbl = el('table', {cls: 'rv-table pt-heat'}), hr = el('tr'); hr.appendChild(el('th', null, 'Strategy'));
+  labels.forEach(function (l) { hr.appendChild(el('th', {cls: 'r'}, l)); }); hr.appendChild(el('th', {cls: 'r'}, 'Total'));
+  var th = el('thead'); th.appendChild(hr); tbl.appendChild(th); var tb = el('tbody'); tbl.appendChild(tb);
+  order.concat(['ALL']).forEach(function (s) {
+    var tr = el('tr'); tr.appendChild(el('td', {style: 'white-space:nowrap;font-weight:' + (s === 'ALL' ? 800 : 600) + ';'}, s === 'ALL' ? 'All shown' : s + (/LIVE$/.test(s) ? ' (REAL)' : '')));
+    var tot = {n: 0, net: 0};
+    labels.forEach(function (l) { var c = cell[s + '|' + l]; var td = el('td', {cls: 'r', style: 'min-width:86px;'});
+      if (c) { tot.n += c.n; tot.net += c.net;
+        var a = Math.min(1, Math.abs(c.net) / maxAbs) * (c.n < 3 ? 0.35 : 0.75);
+        td.style.background = c.net >= 0 ? 'rgba(34,197,94,' + a.toFixed(2) + ')' : 'rgba(239,68,68,' + a.toFixed(2) + ')';
+        td.appendChild(el('div', {style: 'font-weight:700;'}, money(c.net))); td.appendChild(el('div', {style: 'font-size:11px;color:var(--t2);'}, c.n + ' tr · ' + Math.round(c.w / c.n * 100) + '%'));
+        td.title = s + ' · ' + l + ': ' + c.n + ' trades, net ' + money(c.net) + (c.n < 3 ? ' (under 3 trades - hint only)' : '');
+      } else td.appendChild(el('span', {style: 'color:var(--t3);'}, '·'));
+      tr.appendChild(td); });
+    tr.appendChild(el('td', {cls: 'r ' + cls(tot.net), style: 'font-weight:700;'}, money(tot.net) + ' / ' + tot.n)); tb.appendChild(tr);
+  });
+  var sc = el('div', {cls: 'rv-scroll'}); sc.appendChild(tbl); c1.appendChild(sc);
+  c1.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, 'Green = made money, red = lost; pale = fewer than 3 trades. Strategies with fewer than 3 trades are left out of the rows (still in "All shown").'));
+  // bar chart of the ALL row
+  var g = grid2(box);
+  chart(card(g, 'All shown: net by ' + dim[0].toLowerCase()), labels, labels.map(function (l) { return (cell['ALL|' + l] || {}).net || 0; }), {hint: function (i) { return ((cell['ALL|' + labels[i]] || {}).n || 0) + ' trades'; }});
+  // skip reasons
+  var c3 = card(g, 'Why the strategies passed on stocks (skip / wait reasons, stock-days)');
+  var sk = (D.skips || []).filter(function (r) { return PT.strat === 'ALL' || r[0] === PT.strat; }).slice(0, 14), mx = Math.max.apply(null, sk.map(function (r) { return r[4]; }).concat([1]));
+  sk.forEach(function (r) { var ln = el('div', {style: 'display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12.5px;'});
+    ln.appendChild(el('span', {style: 'width:42%;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;', title: r[0] + ' ' + r[1] + ': ' + r[2]}, r[0] + ' · ' + r[2]));
+    var b = el('span', {style: 'flex:1;background:rgba(148,163,184,.12);border-radius:4px;height:12px;position:relative;'});
+    b.appendChild(el('span', {style: 'position:absolute;left:0;top:0;bottom:0;border-radius:4px;width:' + (r[4] / mx * 100).toFixed(0) + '%;background:' + (r[1] === 'skip' ? '#f59e0b' : '#60a5fa') + ';'})); ln.appendChild(b);
+    ln.appendChild(el('b', {style: 'width:34px;text-align:right;'}, r[4])); c3.appendChild(ln); });
+  c3.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, 'Orange = skipped (filter), blue = waited (entry chain not met). Numbers in the reasons are stripped (#).'));
+  // missed by the live tests
+  var c4 = card(box, 'Stocks HOD / ZONE LIVE looked at but did not trade (newest first)');
+  var mt = el('table', {cls: 'rv-table'}), mh = el('tr'); ['Date', 'Stock', 'Float', 'Gap %', 'High % (day)', 'Close %', 'Why not'].forEach(function (h) { mh.appendChild(el('th', null, h)); });
+  var mth = el('thead'); mth.appendChild(mh); mt.appendChild(mth); var mb = el('tbody'); mt.appendChild(mb);
+  (D.missed || []).slice(0, 60).forEach(function (r) { var tr = el('tr');
+    tr.appendChild(el('td', null, r[0])); var a = el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + r[1], target: '_blank'}, r[1]); var td = el('td'); td.appendChild(a); tr.appendChild(td);
+    tr.appendChild(el('td', {cls: 'r'}, r[3] != null ? (+r[3]).toFixed(1) + 'M' : '?')); tr.appendChild(el('td', {cls: 'r'}, r[4] != null ? Math.round(r[4]) + '%' : '?'));
+    tr.appendChild(el('td', {cls: 'r'}, r[5] != null ? Math.round(r[5]) + '%' : '?')); tr.appendChild(el('td', {cls: 'r'}, r[6] != null ? Math.round(r[6]) + '%' : '?'));
+    tr.appendChild(el('td', {style: 'font-size:12px;color:var(--t2);'}, r[2])); mb.appendChild(tr); });
+  var ms = el('div', {cls: 'rv-scroll', style: 'max-height:420px;overflow:auto;'}); ms.appendChild(mt); c4.appendChild(ms);
 }
 function stDrawdown(box, list, days, dk) {
   var cum = 0, peak = 0, dd = [], cums = [], maxDD = 0, maxAt = '', peakDay = dk[0] || '', longest = 0, startDD = null;
