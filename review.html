@@ -2945,7 +2945,7 @@ function ibState(x) {                     // could the short be taken at IB? yes
   if (x.test === 'PAPER') return 'yes';                             // paper tests need IB shares, else the trade is NB_<rule>
   return '?';
 }
-var ST = {ib: 'ALL', sub: 'overview', ov: 'recent', recent: 30, year: null, group: 'ALL', test: 'ALL', rule: 'ALL', tag: '', from: '', to: '', sym: ''};
+var ST = {ib: 'ALL', sub: 'overview', ov: 'recent', recent: 30, year: null, group: 'ALL', test: 'ALL', rule: 'ALL', tag: '', from: '', to: '', sym: '', win: 'D7'};   // Max 12-22: the window starts at 7 days
 var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function hmMin(hm) { hm = (hm || '').slice(0, 5); return hm.length === 5 ? +hm.slice(0, 2) * 60 + +hm.slice(3) : null; }
@@ -3135,7 +3135,7 @@ function stFilters() {                     // fill the filter dropdowns (keeps t
 }
 function stSet(k, v) { ST[k] = v; if (k === 'sym') TL_PAGE = 0; buildStats(); navPush(); }
 function stSub(v) { ST.sub = v; buildStats(); }
-function stClear() { ST.ib = 'ALL'; document.getElementById('stIb').value = 'ALL'; ST.test = 'ALL'; ST.rule = 'ALL'; ST.win = 'ALL'; ST.tag = ''; ST.sym = ''; TL_PAGE = 0; ST.from = ''; ST.to = ''; document.getElementById('stFrom').value = ''; document.getElementById('stTo').value = ''; buildStats(); navPush(); }
+function stClear() { ST.ib = 'ALL'; document.getElementById('stIb').value = 'ALL'; ST.test = 'ALL'; ST.rule = 'ALL'; ST.win = 'D7'; ST.tag = ''; ST.sym = ''; TL_PAGE = 0; ST.from = ''; ST.to = ''; document.getElementById('stFrom').value = ''; document.getElementById('stTo').value = ''; buildStats(); navPush(); }
 
 // --- small SVG charts (no library): bars (green / red) and a line --------------------------------------------
 function svgEl(tag, a) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
