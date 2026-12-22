@@ -3075,7 +3075,7 @@ function stButtons() {                     // Max 12-22: test / strategy buttons
   }
   var r3 = el('div', {cls: 'rv-tabs', style: 'margin:6px 0 0;align-items:center;'}); bar.appendChild(r3);
   r3.appendChild(el('span', {style: 'color:var(--t3);font-size:12px;font-weight:700;margin-right:4px;'}, 'WINDOW'));
-  [['ALL', 'All'], ['D30', '30D'], ['D60', '60D'], ['D90', '90D'], ['T30', 'Last 30 tr'], ['T60', 'Last 60 tr'], ['T90', 'Last 90 tr']].forEach(function (k) {
+  [['ALL', 'All'], ['D7', '7D'], ['D30', '30D'], ['D60', '60D'], ['D90', '90D'], ['T30', 'Last 30 tr'], ['T60', 'Last 60 tr'], ['T90', 'Last 90 tr']].forEach(function (k) {
     var b = el('button', {cls: 'rv-tab' + ((ST.win || 'ALL') === k[0] ? ' active' : '')}, k[1]);
     b.onclick = function () { ST.win = k[0]; TL_PAGE = 0; buildStats(); }; r3.appendChild(b);
   });
