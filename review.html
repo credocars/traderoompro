@@ -524,6 +524,7 @@ toggleSide(false);
         <label>To<input id="stTo" type="date" class="rv-select" onchange="stSet('to', this.value)"></label>
         <button class="rv-tab" onclick="stClear()">Clear</button>
       </div>
+      <div id="stBtnBar"></div>
       <div class="st-summary" id="stSummary"></div>
       <div class="st-ibsplit" id="stIbSplit" style="display:none;"></div>
     </div>
@@ -3037,14 +3038,43 @@ function yn(v, x) { if (!x.db || x.db.src !== 'db') return '?'; return v ? 'yes'
 function stTrades() {                      // every trade that passes the page filter + the report filters
   if (!ALL_DAYS) return [];
   var tg = ST.tag ? ST.tag.split('\u0001') : null, g = tg ? TAG_GROUPS.filter(function (q) { return q[0] === tg[0]; })[0] : null;
-  return ALL_DAYS.trades.filter(function (x) {
+  var w = ST.win || 'ALL', dFrom = w[0] === 'D' ? new Date(Date.now() - parseInt(w.slice(1), 10) * 864e5).toISOString().slice(0, 10) : '';
+  var out = ALL_DAYS.trades.filter(function (x) {
     return keep(x) && (ST.test === 'ALL' || x.test === ST.test) && ruleOk(x, ST.rule)
-      && (ST.ib === 'ALL' || ibState(x) === ST.ib) && (!ST.sym || x.symbol === ST.sym) && (!ST.from || x._day >= ST.from) && (!ST.to || x._day <= ST.to) && (!g || g[1](x) === tg[1]);
+      && (ST.ib === 'ALL' || ibState(x) === ST.ib) && (!ST.sym || x.symbol === ST.sym) && (!ST.from || x._day >= ST.from) && (!ST.to || x._day <= ST.to) && (!g || g[1](x) === tg[1])
+      && (!dFrom || (x._day || '') >= dFrom);
   }).sort(function (a, b) { return (a._day + a.entry_time).localeCompare(b._day + b.entry_time); });
+  return w[0] === 'T' ? out.slice(-parseInt(w.slice(1), 10)) : out;   // Max 12-22: 30 / 60 / 90 days or last 30 / 60 / 90 trades
 }
 function byDay(list) {
   var o = {}; list.forEach(function (x) { var d = (o[x._day] = o[x._day] || {n: 0, net: 0, w: 0}); d.n++; d.net += x.net || 0; if (x.net > 0) d.w++; });
   return o;
+}
+function stButtons() {                     // Max 12-22: test / strategy buttons like the Day review + 30 / 60 / 90 windows
+  var bar = document.getElementById('stBtnBar'); if (!bar) return; bar.innerHTML = '';
+  var all = ALL_DAYS ? ALL_DAYS.trades.filter(keep) : [];
+  var r1 = el('div', {cls: 'rv-tabs', style: 'margin:8px 0 0;'}); bar.appendChild(r1);
+  var tests = ['ALL'].concat(liveTests().filter(function (t) { return all.some(function (x) { return x.test === t; }); }));
+  tests.forEach(function (t) {
+    var n = all.filter(function (x) { return t === 'ALL' || x.test === t; }).length;
+    var b = el('button', {cls: 'rv-tab' + (ST.test === t ? ' active' : '')}, (t === 'ALL' ? 'All tests' : TEST_NAME[t] || t) + ' (' + n + ')');
+    b.onclick = function () { ST.test = t; ST.rule = 'ALL'; TL_PAGE = 0; buildStats(); }; r1.appendChild(b);
+  });
+  var rs = {}; all.forEach(function (x) { if (ST.test === 'ALL' || x.test === ST.test) { var k = x.rule || '-', q = rs[k] = rs[k] || {n: 0, net: 0}; q.n++; q.net += x.net || 0; } });
+  var keys = Object.keys(rs).sort(function (a, b) { return rs[b].n - rs[a].n; });
+  if (keys.length > 1) {
+    var r2 = el('div', {cls: 'rv-tabs', style: 'margin:6px 0 0;flex-wrap:wrap;'}); bar.appendChild(r2);
+    [['ALL', 'All strategies']].concat(keys.map(function (k) { return [k, (RULE_NAME[k] ? k + ' · ' + RULE_NAME[k] : k) + ' (' + rs[k].n + ', ' + money(rs[k].net) + ')']; })).forEach(function (k) {
+      var b = el('button', {cls: 'rv-tab' + (ST.rule === k[0] ? ' active' : ''), style: 'font-size:12px;', title: k[1]}, k[1].length > 48 ? k[1].slice(0, 46) + '…' : k[1]);
+      b.onclick = function () { ST.rule = ST.rule === k[0] ? 'ALL' : k[0]; TL_PAGE = 0; buildStats(); }; r2.appendChild(b);
+    });
+  }
+  var r3 = el('div', {cls: 'rv-tabs', style: 'margin:6px 0 0;align-items:center;'}); bar.appendChild(r3);
+  r3.appendChild(el('span', {style: 'color:var(--t3);font-size:12px;font-weight:700;margin-right:4px;'}, 'WINDOW'));
+  [['ALL', 'All'], ['D30', '30D'], ['D60', '60D'], ['D90', '90D'], ['T30', 'Last 30 tr'], ['T60', 'Last 60 tr'], ['T90', 'Last 90 tr']].forEach(function (k) {
+    var b = el('button', {cls: 'rv-tab' + ((ST.win || 'ALL') === k[0] ? ' active' : '')}, k[1]);
+    b.onclick = function () { ST.win = k[0]; TL_PAGE = 0; buildStats(); }; r3.appendChild(b);
+  });
 }
 function stFilters() {                     // fill the filter dropdowns (keeps the current choice)
   var all = ALL_DAYS ? ALL_DAYS.trades.filter(keep) : [];
@@ -3087,7 +3117,7 @@ function stFilters() {                     // fill the filter dropdowns (keeps t
 }
 function stSet(k, v) { ST[k] = v; if (k === 'sym') TL_PAGE = 0; buildStats(); navPush(); }
 function stSub(v) { ST.sub = v; buildStats(); }
-function stClear() { ST.ib = 'ALL'; document.getElementById('stIb').value = 'ALL'; ST.test = 'ALL'; ST.rule = 'ALL'; ST.tag = ''; ST.sym = ''; TL_PAGE = 0; ST.from = ''; ST.to = ''; document.getElementById('stFrom').value = ''; document.getElementById('stTo').value = ''; buildStats(); navPush(); }
+function stClear() { ST.ib = 'ALL'; document.getElementById('stIb').value = 'ALL'; ST.test = 'ALL'; ST.rule = 'ALL'; ST.win = 'ALL'; ST.tag = ''; ST.sym = ''; TL_PAGE = 0; ST.from = ''; ST.to = ''; document.getElementById('stFrom').value = ''; document.getElementById('stTo').value = ''; buildStats(); navPush(); }
 
 // --- small SVG charts (no library): bars (green / red) and a line --------------------------------------------
 function svgEl(tag, a) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
@@ -3142,7 +3172,7 @@ function buildStats() {
   var outs = {dash: 'dashOut', cal: 'calOut', stats: 'stOut', trades: 'tradesOut'};
   if (!ALL_DAYS || !outs[CUR_VIEW]) return;
   var box = document.getElementById(outs[CUR_VIEW]);
-  stFilters();
+  stFilters(); stButtons();
   Array.prototype.forEach.call(document.querySelectorAll('#stSubs .rv-tab'), function (b) { b.classList.toggle('active', b.dataset.v === ST.sub); });
   var list = stTrades(), s = ruleStats(list), days = byDay(list), dk = Object.keys(days).sort();
   document.getElementById('stSummary').textContent = list.length + ' trades · ' + dk.length + ' days · net ' + money(s.net) + ' · win ' + s.win + '% · PF ' + s.pf +
