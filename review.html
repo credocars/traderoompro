@@ -3057,21 +3057,28 @@ function stButtons() {                     // Max 12-22: test / strategy buttons
   if (w[0] === 'D') { var dF = new Date(Date.now() - parseInt(w.slice(1), 10) * 864e5).toISOString().slice(0, 10); all = all.filter(function (x) { return (x._day || '') >= dF; }); }
   if (w[0] === 'T') all = all.sort(function (a, b) { return (a._day + a.entry_time).localeCompare(b._day + b.entry_time); }).slice(-parseInt(w.slice(1), 10));
   if (ST.test !== 'ALL' && !all.some(function (x) { return x.test === ST.test; })) ST.test = 'ALL';
-  var r1 = el('div', {cls: 'rv-tabs', style: 'margin:8px 0 0;'}); bar.appendChild(r1);
+  var r1 = el('div', {style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin:8px 0 0;'}); bar.appendChild(r1);   // same grid as the strategies
   var tests = ['ALL'].concat(liveTests().filter(function (t) { return all.some(function (x) { return x.test === t; }); }));
   tests.forEach(function (t) {
-    var n = all.filter(function (x) { return t === 'ALL' || x.test === t; }).length;
-    var b = el('button', {cls: 'rv-tab' + (ST.test === t ? ' active' : '')}, (t === 'ALL' ? 'All tests' : TEST_NAME[t] || t) + ' (' + n + ')');
+    var tl = all.filter(function (x) { return t === 'ALL' || x.test === t; }), n = tl.length, tn = tl.reduce(function (a, x) { return a + (x.net || 0); }, 0);
+    var b = el('button', {cls: 'rv-tab' + (ST.test === t ? ' active' : ''), style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-width:0;padding:6px 10px;font-size:12.5px;font-weight:700;text-align:left;'});
+    b.appendChild(el('span', {style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;'}, t === 'ALL' ? 'All tests' : TEST_NAME[t] || t));
+    var st = el('span', {style: 'flex:none;font-size:11.5px;'}); st.appendChild(el('span', {style: 'color:var(--t3);'}, n + ' · ')); st.appendChild(el('span', {cls: cls(tn)}, money(tn))); b.appendChild(st);
     b.onclick = function () { ST.test = t; ST.rule = 'ALL'; TL_PAGE = 0; buildStats(); }; r1.appendChild(b);
   });
   var rs = {}; all.forEach(function (x) { if (ST.test === 'ALL' || x.test === ST.test) { var k = x.rule || '-', q = rs[k] = rs[k] || {n: 0, net: 0}; q.n++; q.net += x.net || 0; } });
   var keys = Object.keys(rs).sort(function (a, b) { return rs[b].n - rs[a].n; });
   if (ST.rule !== 'ALL' && ST.rule.indexOf('FAM:') !== 0 && !rs[ST.rule]) ST.rule = 'ALL';   // not traded in this window
-  if (keys.length > 1) {
-    var r2 = el('div', {cls: 'rv-tabs', style: 'margin:6px 0 0;flex-wrap:wrap;'}); bar.appendChild(r2);
-    [['ALL', 'All strategies']].concat(keys.map(function (k) { return [k, (RULE_NAME[k] ? k + ' · ' + RULE_NAME[k] : k) + ' (' + rs[k].n + ', ' + money(rs[k].net) + ')']; })).forEach(function (k) {
-      var b = el('button', {cls: 'rv-tab' + (ST.rule === k[0] ? ' active' : ''), style: 'font-size:12px;', title: k[1]}, k[1].length > 48 ? k[1].slice(0, 46) + '…' : k[1]);
-      b.onclick = function () { ST.rule = ST.rule === k[0] ? 'ALL' : k[0]; TL_PAGE = 0; buildStats(); }; r2.appendChild(b);
+  if (keys.length > 1) {                   // Max 12-22: one even grid - name left, trades + net right, full name on hover
+    var r2 = el('div', {style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin:8px 0 0;'}); bar.appendChild(r2);
+    [['ALL', 'All strategies', all.filter(function (x) { return ST.test === 'ALL' || x.test === ST.test; })]].concat(keys.map(function (k) { return [k, RULE_NAME[k] || k, null]; })).forEach(function (k) {
+      var on = ST.rule === k[0], q = k[0] === 'ALL' ? {n: k[2].length, net: k[2].reduce(function (a, x) { return a + (x.net || 0); }, 0)} : rs[k[0]];
+      var b = el('button', {cls: 'rv-tab' + (on ? ' active' : ''), title: (k[0] === 'ALL' ? '' : k[0] + ' · ') + k[1],
+        style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-width:0;padding:6px 10px;font-size:12.5px;text-align:left;'});
+      b.appendChild(el('span', {style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;'}, k[1]));
+      var st = el('span', {style: 'flex:none;font-size:11.5px;font-weight:700;'}); st.appendChild(el('span', {style: 'color:var(--t3);'}, q.n + ' · '));
+      st.appendChild(el('span', {cls: cls(q.net)}, money(q.net))); b.appendChild(st);
+      b.onclick = function () { ST.rule = ST.rule === k[0] || k[0] === 'ALL' ? 'ALL' : k[0]; TL_PAGE = 0; buildStats(); }; r2.appendChild(b);
     });
   }
   var nav = document.getElementById('mainTabs'), r3 = document.getElementById('navWin');   // Max 12-22: the window sits in the top bar, right of the icons
