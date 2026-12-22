@@ -938,7 +938,7 @@ function tradeTable(rows, mini) {
     return '<th class="' + (c[2] || (mini && c[0] !== 'q' && c[0] !== 'n' ? 'l' : '')) + '"' + (mini ? '' : ' onclick="tsort(\'' + c[0] + '\')"') + '>' + c[1] + (TSORT.k === c[0] && !mini ? (TSORT.d > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
   rows.forEach(function (t) {
     var note = NOTES[t.k] ? ' 📝' : '';
-    h += '<tr class="click" onclick="go(\'trade\',\'' + t.k + '\')"><td class="l">' + t.d + ' ' + (t.t || '') + '</td><td class="l"><b>' + esc(t.s) + '</b>' + note + '</td><td class="l">' + (t.sd === 'L' ? 'Long' : '<span style="color:#fca5a5">Short</span>') + '</td>';
+    h += '<tr class="click" onclick="go(\'trade\',\'' + t.k + '\')"><td class="l">' + t.d + ' ' + (t.t || '') + '</td><td class="l"><b>' + esc(t.s) + '</b>' + note + '</td><td class="l">' + (t.sd === 'M' ? '<span style="color:#fca5a5">Short</span> + Long' : t.sd === 'L' ? 'Long' : '<span style="color:#fca5a5">Short</span>') + (t.cnt > 1 ? ' <span class="mut">· ' + t.cnt + ' trades</span>' : '') + '</td>';
     if (mini) { h += '<td>' + Math.round(t.q).toLocaleString() + '</td><td>' + pn(t.n) + '</td></tr>'; return; }
     h += '<td>' + Math.round(t.q).toLocaleString() + '</td><td>' + px(t.e) + '</td><td>' + px(t.xp) + '</td><td>' + (t.on ? 'overnight' : mins(t.h)) + '</td><td>' + pn(t.g) + '</td><td>' + usd(t.c) + '</td><td><b>' + pn(t.n) + '</b></td><td class="l">' + t.tags.slice(0, 5).map(chip).join('') + (t.src === 'TV' ? '<span class="chip u">TV</span>' : '') + '</td></tr>';
   });
@@ -950,11 +950,35 @@ function sortedRows() {
   return ROWS.slice().sort(function (a, b) { var x = k === 'tags' ? a.tags.join(' ') : a[k], y = k === 'tags' ? b.tags.join(' ') : b[k];
     if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * d; });
 }
+// Max 12-23 "the same one ticker should include all side trades": the Trades list = one row per ticker-day (every
+// short AND long trade of the symbol that day); a click opens the ticker-day page
+function groupRows(rows) {
+  var m = {}, out = [];
+  rows.forEach(function (t) { var k = t.s + '|' + t.d; if (!m[k]) { m[k] = []; out.push(k); } m[k].push(t); });
+  return out.map(function (k) {
+    var g = m[k].slice().sort(function (a, b) { return a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0; }), f = g[0];
+    if (g.length === 1) return f;
+    var sq = g.reduce(function (a, x) { return a + (+x.q || 0); }, 0) || 1, sides = {}, tags = [];
+    g.forEach(function (x) { sides[x.sd === 'L' ? 'L' : 'S'] = 1; (x.tags || []).forEach(function (tg) { if (tags.indexOf(tg) < 0) tags.push(tg); }); });
+    var o = {k: f.k, d: f.d, t: f.t, dt: f.dt, s: f.s, src: f.src, cnt: g.length, keys: g.map(function (x) { return x.k; }),
+      sd: sides.L && sides.S ? 'M' : sides.L ? 'L' : 'S', q: Math.max.apply(null, g.map(function (x) { return +x.q || 0; })),
+      e: g.reduce(function (a, x) { return a + (+x.e || 0) * (+x.q || 0); }, 0) / sq, xp: g.reduce(function (a, x) { return a + (+x.xp || 0) * (+x.q || 0); }, 0) / sq,
+      h: g.reduce(function (a, x) { return a + (+x.h || 0); }, 0), on: g.some(function (x) { return x.on; }),
+      g: g.reduce(function (a, x) { return a + (+x.g || 0); }, 0), c: g.reduce(function (a, x) { return a + (+x.c || 0); }, 0),
+      n: g.reduce(function (a, x) { return a + (+x.n || 0); }, 0), tags: tags};
+    return o;
+  });
+}
+function sortedGroups() {
+  var k = TSORT.k, d = TSORT.d;
+  return groupRows(ROWS).sort(function (a, b) { var x = k === 'tags' ? a.tags.join(' ') : a[k], y = k === 'tags' ? b.tags.join(' ') : b[k];
+    if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * d; });
+}
 function viewTrades(el) {
-  var rows = sortedRows(), per = 100, pages = Math.max(1, Math.ceil(rows.length / per));
+  var rows = sortedGroups(), per = 100, pages = Math.max(1, Math.ceil(rows.length / per));
   TPAGE = Math.min(TPAGE, pages - 1);
   var s = stats(ROWS);
-  var h = '<div class="ms-card"><h3>Trades <small>' + rows.length.toLocaleString() + ' trades · net ' + usd(s.net, 0) + ' · ' + f2(s.wr, 0) + '% win · click a header to sort · click a trade for its chart, executions and notes</small></h3>' +
+  var h = '<div class="ms-card"><h3>Trades <small>' + rows.length.toLocaleString() + ' ticker-days (' + ROWS.length.toLocaleString() + ' trades) · net ' + usd(s.net, 0) + ' · ' + f2(s.wr, 0) + '% win · click a header to sort · click a trade for its chart, executions and notes</small></h3>' +
     tradeTable(rows.slice(TPAGE * per, TPAGE * per + per)) +
     '<div class="ms-pager"><button class="ms-btn" onclick="TPAGE=Math.max(0,TPAGE-1);render()">← Prev</button> page ' + (TPAGE + 1) + ' / ' + pages +
     ' <button class="ms-btn" onclick="TPAGE=Math.min(' + (pages - 1) + ',TPAGE+1);render()">Next →</button> <button class="ms-btn" onclick="exportCsv()">Export CSV</button></div></div>';
@@ -990,7 +1014,7 @@ function viewTrade(el, key) {
   if (!t) { el.innerHTML = '<div class="ms-empty">Trade not found</div>'; return; }
   // Max 12-23: a trade page shows the WHOLE ticker-day (every execution in this symbol that day); Prev / Next = the
   // previous / next ticker-day in the list (its first trade), not the next trade in the same stock
-  var list = sortedRows(), gk = function (x) { return x.s + '|' + x.d; }, groups = [], gseen = {};
+  var list = sortedGroups(), gk = function (x) { return x.s + '|' + x.d; }, groups = [], gseen = {};   // Prev / Next = the Trades list order
   list.forEach(function (x) { if (!gseen[gk(x)]) { gseen[gk(x)] = 1; groups.push(x); } });
   var gi = -1; groups.forEach(function (x, j) { if (gk(x) === gk(t)) gi = j; });
   var prev = gi > 0 ? groups[gi - 1] : null, next = gi >= 0 && gi < groups.length - 1 ? groups[gi + 1] : null;
