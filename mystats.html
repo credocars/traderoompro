@@ -1002,6 +1002,16 @@ function viewTrade(el, key) {
     (next ? '<button class="ms-btn" onclick="go(\'trade\',\'' + next.k + '\')">Next ›</button>' : '');
   // Max 12-22: the same nav sits in the chart card's title bar (right) and under the chart (right), styled as buttons
   var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div></div>';   // Max 12-22: the nav buttons live in the chart card (top + bottom) only
+  if (sibs.length > 1) {   // Max 12-23: the whole ticker-day on top - totals + every trade (click = that trade's tiles / stats)
+    var ds = sibs.slice().sort(function (a, b) { return String(a.t || '') < String(b.t || '') ? -1 : 1; });
+    var dn = ds.reduce(function (a, x) { return a + (+x.n || 0); }, 0), dg = ds.reduce(function (a, x) { return a + (+x.g || 0); }, 0),
+        dc = ds.reduce(function (a, x) { return a + (+x.c || 0); }, 0), dw = ds.filter(function (x) { return +x.n > 0; }).length,
+        dq = ds.reduce(function (a, x) { return a + (+x.q || 0); }, 0);
+    h += '<div class="ms-card"><h3><span>' + esc(t.s) + ' · all ' + ds.length + ' trades that day</span><small>net <b class="' + (dn >= 0 ? 'pos' : 'neg') + '">' + usd(dn) + '</b> · gross ' + usd(dg) + ' · fees ' + usd(dc) + ' · win ' + dw + ' of ' + ds.length + ' · ' + Math.round(dq).toLocaleString() + ' sh</small></h3>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + ds.map(function (x) {
+        return '<button class="ms-btn"' + (x.k === t.k ? ' style="border-color:var(--green);color:var(--green)"' : '') + ' onclick="go(\'trade\',\'' + x.k + '\')">' +
+          esc(x.t || '') + ' · ' + Math.round(+x.q || 0) + ' sh · <span class="' + (+x.n >= 0 ? 'pos' : 'neg') + '">' + usd(+x.n || 0) + '</span></button>'; }).join('') + '</div></div>';
+  }
   h += '<div class="ms-tiles">' + tile('Net P&amp;L', pn(t.n), 'gross ' + usd(t.g) + ' · fees ' + usd(t.c)) + tile('Shares (max)', Math.round(t.q).toLocaleString(), (t.ne || '?') + ' entries · ' + (t.nx || '?') + ' exits') +
     tile('Entry → exit', px(t.e) + ' → ' + px(t.xp), t.mv != null ? (t.mv > 0 ? '+' : '') + f2(t.mv) + '% captured' : '') + tile('Hold', t.on ? 'overnight' : mins(t.h), 'closed ' + (t.x || '—')) +
     '<div class="ms-tile" id="tBest"><div class="l">Best / worst open P&amp;L</div><div class="v">…</div><div class="s">from the 1-min bars</div></div>' +
