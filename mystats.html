@@ -1002,8 +1002,8 @@ function viewTrade(el, key) {
     [1, 2, 5, 15].map(function (m) { return '<button data-tf="' + m + '"' + (m === TF ? ' class="active"' : '') + '>' + m + ' min</button>'; }).join('') +
     '</span></span><small id="chartNote">loading…</small></h3><div id="tchart" class="ms-tchart ms-big"></div></div></div>' +
     '<div class="ms-card"><div class="ms-in1180"><h3><span>' + esc(t.s) + ' · daily</span><small id="dchartNote">loading…</small></h3><div id="dchart" class="ms-tchart ms-mid"></div></div></div>';
-  h += '<div class="ms-grid2"><div class="ms-card"><div class="ms-in575"><h3><span>Trade running P&amp;L</span><small>before costs, minute closes</small></h3><div id="pchart" class="ms-pchart"></div></div></div>' +
-    '<div class="ms-card"><div class="ms-in575"><h3><span>Day running P&amp;L</span><small id="dpNote">all your trades that day</small></h3><div id="dpchart" class="ms-pchart"></div></div></div></div>';
+  h += '<div class="ms-grid2" style="align-items:start"><details class="ms-card ms-fold"><summary><h3><span>▸ Trade running P&amp;L</span><small>before costs, minute closes</small></h3></summary><div class="ms-in575"><div id="pchart" class="ms-pchart"></div></div></details>' +
+    '<details class="ms-card ms-fold"><summary><h3><span>▸ Day running P&amp;L</span><small id="dpNote">all your trades that day</small></h3></summary><div class="ms-in575"><div id="dpchart" class="ms-pchart"></div></div></details></div>';   // Max 12-22: collapsed
   h += '<div class="ms-card"><h3><span>Executions</span><span style="display:flex;gap:6px;">' +   // one full row like the Daily Review (Max 11-21)
     (prev ? '<button class="ms-btn" onclick="go(\'trade\',\'' + prev.k + '\')">‹ Prev</button>' : '') +
     (next ? '<button class="ms-btn" onclick="go(\'trade\',\'' + next.k + '\')">Next ›</button>' : '') + '</span></h3><div id="execs" class="ms-empty">loading…</div></div>';
