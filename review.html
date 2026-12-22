@@ -955,6 +955,7 @@ function showView(v) {
   Object.keys(VIEW_ID).forEach(function (x) { document.getElementById(VIEW_ID[x]).style.display = (x === v) ? 'block' : 'none'; });
   Array.prototype.forEach.call(document.querySelectorAll('#mainTabs .rv-side-item'), function (b) { b.classList.toggle('active', b.dataset.v === v); });
   document.getElementById('stFilterBar').style.display = ['dash', 'cal', 'stats', 'trades'].indexOf(v) >= 0 ? 'block' : 'none';
+  var nw = document.getElementById('navWin'); if (nw) nw.style.display = ['dash', 'cal', 'stats', 'trades'].indexOf(v) >= 0 ? 'flex' : 'none';
   document.getElementById('daySel').style.display = v === 'day' ? '' : 'none';
   document.getElementById('viewTitle').textContent = VIEW_TITLE[v];
   if (['dash', 'cal', 'stats', 'trades'].indexOf(v) >= 0) buildStats();
@@ -3073,15 +3074,16 @@ function stButtons() {                     // Max 12-22: test / strategy buttons
       b.onclick = function () { ST.rule = ST.rule === k[0] ? 'ALL' : k[0]; TL_PAGE = 0; buildStats(); }; r2.appendChild(b);
     });
   }
-  var r3 = el('div', {cls: 'rv-tabs', style: 'margin:8px 0 2px;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--border);'});
-  bar.insertBefore(r3, bar.firstChild);                     // Max 12-22: the window on top, days and trade counts apart
+  var nav = document.getElementById('mainTabs'), r3 = document.getElementById('navWin');   // Max 12-22: the window sits in the top bar, right of the icons
+  if (!r3) { r3 = el('span', {id: 'navWin', style: 'display:flex;align-items:center;gap:4px;margin-left:10px;padding-left:12px;border-left:1px solid var(--border);'}); nav.appendChild(r3); }
+  r3.innerHTML = ''; r3.style.display = 'flex';
   var grp = function (title, items) {
-    r3.appendChild(el('span', {style: 'color:var(--t3);font-size:12px;font-weight:700;margin:0 4px 0 ' + (r3.children.length ? '14px' : '0') + ';'}, title));
-    items.forEach(function (k) { var b = el('button', {cls: 'rv-tab' + ((ST.win || 'ALL') === k[0] ? ' active' : '')}, k[1]);
+    r3.appendChild(el('span', {style: 'color:var(--t3);font-size:11px;font-weight:700;margin:0 2px 0 ' + (r3.children.length ? '10px' : '0') + ';'}, title));
+    items.forEach(function (k) { var b = el('button', {cls: 'rv-tab' + ((ST.win || 'ALL') === k[0] ? ' active' : ''), style: 'padding:5px 10px;font-size:12.5px;'}, k[1]);
       b.onclick = function () { ST.win = k[0]; TL_PAGE = 0; buildStats(); }; r3.appendChild(b); });
   };
   grp('DAYS', [['ALL', 'All'], ['D7', '7D'], ['D30', '30D'], ['D60', '60D'], ['D90', '90D']]);
-  grp('LAST TRADES', [['T30', '30'], ['T60', '60'], ['T90', '90']]);
+  grp('LAST', [['T30', '30 tr'], ['T60', '60 tr'], ['T90', '90 tr']]);
 }
 function stFilters() {                     // fill the filter dropdowns (keeps the current choice)
   var all = ALL_DAYS ? ALL_DAYS.trades.filter(keep) : [];
