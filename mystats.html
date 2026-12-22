@@ -988,19 +988,21 @@ function viewTrade(el, key) {
   var t = BYKEY[key];
   if (!t) { el.innerHTML = '<div class="ms-empty">Trade not found</div>'; return; }
   var list = sortedRows(), i = list.indexOf(t), prev = i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
-  var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div><div style="display:flex;gap:8px;align-items:center;">' +
-    '<a href="' + TV + encodeURIComponent(t.s) + '" target="_blank" rel="noopener">Open in my TradingView ↗</a>' +
+  var navBtns = '<a href="' + TV + encodeURIComponent(t.s) + '" target="_blank" rel="noopener">Open in my TradingView ↗</a>' +
     '<button class="ms-btn" onclick="history.back()">← Back</button>' +
     (prev ? '<button class="ms-btn" onclick="go(\'trade\',\'' + prev.k + '\')">‹ Prev</button>' : '') +
-    (next ? '<button class="ms-btn" onclick="go(\'trade\',\'' + next.k + '\')">Next ›</button>' : '') + '</div></div>';
+    (next ? '<button class="ms-btn" onclick="go(\'trade\',\'' + next.k + '\')">Next ›</button>' : '');
+  var navRow = function (top) { return '<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:' + (top ? '0 0 10px' : '10px 0 0') + ';">' + navBtns + '</div>'; };   // Max 12-22: also at the top + bottom of the chart
+  var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div><div style="display:flex;gap:8px;align-items:center;">' +
+    navBtns + '</div></div>';
   h += '<div class="ms-tiles">' + tile('Net P&amp;L', pn(t.n), 'gross ' + usd(t.g) + ' · fees ' + usd(t.c)) + tile('Shares (max)', Math.round(t.q).toLocaleString(), (t.ne || '?') + ' entries · ' + (t.nx || '?') + ' exits') +
     tile('Entry → exit', px(t.e) + ' → ' + px(t.xp), t.mv != null ? (t.mv > 0 ? '+' : '') + f2(t.mv) + '% captured' : '') + tile('Hold', t.on ? 'overnight' : mins(t.h), 'closed ' + (t.x || '—')) +
     '<div class="ms-tile" id="tBest"><div class="l">Best / worst open P&amp;L</div><div class="v">…</div><div class="s">from the 1-min bars</div></div>' +
     '<div class="ms-tile" id="tKept"><div class="l">Kept of the best</div><div class="v">…</div><div class="s">low / high while in</div></div>' + '</div>';
   // big 1-min chart on its own row like Tradervue (Max 11-21), the daily chart under it
-  h += '<div class="ms-card"><div class="ms-in1180"><h3><span style="display:flex;align-items:center;gap:10px;">' + esc(t.s) + '<span class="ms-rng" id="tfBtns">' +   // 1 / 2 / 5 / 15 min (Max 11-21)
+  h += '<div class="ms-card"><div class="ms-in1180">' + navRow(true) + '<h3><span style="display:flex;align-items:center;gap:10px;">' + esc(t.s) + '<span class="ms-rng" id="tfBtns">' +   // 1 / 2 / 5 / 15 min (Max 11-21)
     [1, 2, 5, 15].map(function (m) { return '<button data-tf="' + m + '"' + (m === TF ? ' class="active"' : '') + '>' + m + ' min</button>'; }).join('') +
-    '</span></span><small id="chartNote">loading…</small></h3><div id="tchart" class="ms-tchart ms-big"></div></div></div>' +
+    '</span></span><small id="chartNote">loading…</small></h3><div id="tchart" class="ms-tchart ms-big"></div>' + navRow(false) + '</div></div>' +
     '<details class="ms-card ms-fold" ontoggle="if (this.open && window.DFIT) setTimeout(DFIT, 60)"><summary><h3><span>▸ ' + esc(t.s) + ' · daily</span><small id="dchartNote">loading…</small></h3></summary><div class="ms-in1180"><div id="dchart" class="ms-tchart ms-mid"></div></div></details>';   // Max 12-22: collapsed
   h += '<div class="ms-grid2" style="align-items:start"><details class="ms-card ms-fold"><summary><h3><span>▸ Trade running P&amp;L</span><small>before costs, minute closes</small></h3></summary><div class="ms-in575"><div id="pchart" class="ms-pchart"></div></div></details>' +
     '<details class="ms-card ms-fold"><summary><h3><span>▸ Day running P&amp;L</span><small id="dpNote">all your trades that day</small></h3></summary><div class="ms-in575"><div id="dpchart" class="ms-pchart"></div></div></details></div>';   // Max 12-22: collapsed
