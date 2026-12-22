@@ -1400,7 +1400,7 @@ function viewDay(el, day) {
   el.innerHTML = '<div class="ms-empty">loading…</div>';
   loadTvj().then(function () {
     if (VIEW !== 'day') return;
-    el.innerHTML = nav + dayCard(d, true) + card('Running P&amp;L through the day', svgChart(pts, {type: 'line', h: 150, w: 1500}));   // Max 12-22: chart under the trades   // Max 12-22: a wide, flat chart (was 640 wide = huge on a wide screen)
+    el.innerHTML = nav + dayCard(d, true) + '<details class="ms-card"><summary style="cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#cbd5e1">Running P&amp;L through the day</summary><div class="ms-chart" style="margin-top:10px">' + svgChart(pts, {type: 'line', h: 150, w: 1500}) + '</div></details>';   // Max 12-22: collapsed by default   // Max 12-22: chart under the trades   // Max 12-22: a wide, flat chart (was 640 wide = huge on a wide screen)
   });
 }
 function saveDay(day) {
