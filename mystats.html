@@ -994,8 +994,7 @@ function viewTrade(el, key) {
     (prev ? '<button class="ms-btn" onclick="go(\'trade\',\'' + prev.k + '\')">‹ Prev</button>' : '') +
     (next ? '<button class="ms-btn" onclick="go(\'trade\',\'' + next.k + '\')">Next ›</button>' : '');
   // Max 12-22: the same nav sits in the chart card's title bar (right) and under the chart (right), styled as buttons
-  var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div><div style="display:flex;gap:8px;align-items:center;">' +
-    navBtns + '</div></div>';
+  var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div></div>';   // Max 12-22: the nav buttons live in the chart card (top + bottom) only
   h += '<div class="ms-tiles">' + tile('Net P&amp;L', pn(t.n), 'gross ' + usd(t.g) + ' · fees ' + usd(t.c)) + tile('Shares (max)', Math.round(t.q).toLocaleString(), (t.ne || '?') + ' entries · ' + (t.nx || '?') + ' exits') +
     tile('Entry → exit', px(t.e) + ' → ' + px(t.xp), t.mv != null ? (t.mv > 0 ? '+' : '') + f2(t.mv) + '% captured' : '') + tile('Hold', t.on ? 'overnight' : mins(t.h), 'closed ' + (t.x || '—')) +
     '<div class="ms-tile" id="tBest"><div class="l">Best / worst open P&amp;L</div><div class="v">…</div><div class="s">from the 1-min bars</div></div>' +
