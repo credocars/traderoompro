@@ -1012,8 +1012,23 @@ function viewTrade(el, key) {
         return '<button class="ms-btn"' + (x.k === t.k ? ' style="border-color:var(--green);color:var(--green)"' : '') + ' onclick="go(\'trade\',\'' + x.k + '\')">' +
           esc(x.t || '') + ' · ' + Math.round(+x.q || 0) + ' sh · <span class="' + (+x.n >= 0 ? 'pos' : 'neg') + '">' + usd(+x.n || 0) + '</span></button>'; }).join('') + '</div></div>';
   }
-  h += '<div class="ms-tiles">' + tile('Net P&amp;L', pn(t.n), 'gross ' + usd(t.g) + ' · fees ' + usd(t.c)) + tile('Shares (max)', Math.round(t.q).toLocaleString(), (t.ne || '?') + ' entries · ' + (t.nx || '?') + ' exits') +
-    tile('Entry → exit', px(t.e) + ' → ' + px(t.xp), t.mv != null ? (t.mv > 0 ? '+' : '') + f2(t.mv) + '% captured' : '') + tile('Hold', t.on ? 'overnight' : mins(t.h), 'closed ' + (t.x || '—')) +
+  // Max 12-23 "need full PNL stats for ticker": with 2+ trades the tiles are the WHOLE ticker-day (T), the Trade stats card stays per trade
+  var T = t, nT = sibs.length;
+  if (nT > 1) {
+    var sq = sibs.reduce(function (a, x) { return a + (+x.q || 0); }, 0) || 1, srt = sibs.slice().sort(function (a, b) { return String(a.t || '') < String(b.t || '') ? -1 : 1; });
+    T = {k: t.k, s: t.s, d: t.d, sd: t.sd, src: t.src,
+         n: sibs.reduce(function (a, x) { return a + (+x.n || 0); }, 0), g: sibs.reduce(function (a, x) { return a + (+x.g || 0); }, 0),
+         c: sibs.reduce(function (a, x) { return a + (+x.c || 0); }, 0), q: Math.max.apply(null, sibs.map(function (x) { return +x.q || 0; })),
+         ne: sibs.reduce(function (a, x) { return a + (+x.ne || 0); }, 0), nx: sibs.reduce(function (a, x) { return a + (+x.nx || 0); }, 0),
+         e: sibs.reduce(function (a, x) { return a + (+x.e || 0) * (+x.q || 0); }, 0) / sq, xp: sibs.reduce(function (a, x) { return a + (+x.xp || 0) * (+x.q || 0); }, 0) / sq,
+         h: sibs.reduce(function (a, x) { return a + (+x.h || 0); }, 0), on: sibs.some(function (x) { return x.on; }),
+         t0: srt[0].t, x: srt[srt.length - 1].x};
+    T.mv = T.e ? (t.sd === 'L' ? (T.xp / T.e - 1) : (1 - T.xp / T.e)) * 100 : null;
+  }
+  var tl = function (l) { return nT > 1 ? l + ' · ' + nT + ' trades' : l; };
+  h += '<div class="ms-tiles">' + tile(tl('Net P&amp;L'), pn(T.n), 'gross ' + usd(T.g) + ' · fees ' + usd(T.c)) + tile('Shares (max)', Math.round(T.q).toLocaleString(), (T.ne || '?') + ' entries · ' + (T.nx || '?') + ' exits') +
+    tile(nT > 1 ? 'Avg entry → avg exit' : 'Entry → exit', px(T.e) + ' → ' + px(T.xp), T.mv != null ? (T.mv > 0 ? '+' : '') + f2(T.mv) + '% captured' : '') +
+    tile(nT > 1 ? 'Time in trades' : 'Hold', T.on ? 'overnight' : mins(T.h), nT > 1 ? 'first ' + (T.t0 || '—') + ' · last closed ' + String(T.x || '—').slice(-5) : 'closed ' + (T.x || '—')) +
     '<div class="ms-tile" id="tBest"><div class="l">Best / worst open P&amp;L</div><div class="v">…</div><div class="s">from the 1-min bars</div></div>' +
     '<div class="ms-tile" id="tKept"><div class="l">Kept of the best</div><div class="v">…</div><div class="s">low / high while in</div></div>' + '</div>';
   // big 1-min chart on its own row like Tradervue (Max 11-21), the daily chart under it
@@ -1021,7 +1036,7 @@ function viewTrade(el, key) {
     [1, 2, 5, 15].map(function (m) { return '<button data-tf="' + m + '"' + (m === TF ? ' class="active"' : '') + '>' + m + ' min</button>'; }).join('') +
     '</span></span><span class="ms-nav">' + navBtns + '</span></h3><div class="ms-chart-note"><small id="chartNote">loading…</small></div><div id="tchart" class="ms-tchart ms-big"></div><div class="ms-nav ms-nav-b">' + navBtns + '</div></div></div>' +
     '<details class="ms-card ms-fold" ontoggle="if (this.open && window.DFIT) setTimeout(DFIT, 60)"><summary><h3><span>▸ ' + esc(t.s) + ' · daily</span><small id="dchartNote">loading…</small></h3></summary><div class="ms-in1180"><div id="dchart" class="ms-tchart ms-mid"></div></div></details>';   // Max 12-22: collapsed
-  h += '<div class="ms-grid2" style="align-items:start"><details class="ms-card ms-fold"><summary><h3><span>▸ Trade running P&amp;L</span><small>before costs, minute closes</small></h3></summary><div class="ms-in575"><div id="pchart" class="ms-pchart"></div></div></details>' +
+  h += '<div class="ms-grid2" style="align-items:start"><details class="ms-card ms-fold"><summary><h3><span>▸ ' + (nT > 1 ? esc(t.s) + ' running P&amp;L (all trades)' : 'Trade running P&amp;L') + '</span><small>before costs, minute closes</small></h3></summary><div class="ms-in575"><div id="pchart" class="ms-pchart"></div></div></details>' +
     '<details class="ms-card ms-fold"><summary><h3><span>▸ Day running P&amp;L</span><small id="dpNote">all your trades that day</small></h3></summary><div class="ms-in575"><div id="dpchart" class="ms-pchart"></div></div></details></div>';   // Max 12-22: collapsed
   h += '<div class="ms-card"><h3><span>Executions' + (sibs.length > 1 ? ' <small style="text-transform:none;letter-spacing:0">all ' + sibs.length + ' trades in ' + esc(t.s) + ' that day</small>' : '') + '</span><span style="display:flex;gap:6px;">' +   // one full row like the Daily Review (Max 11-21)
     (prev ? '<button class="ms-btn" onclick="go(\'trade\',\'' + prev.k + '\')">‹ Prev</button>' : '') +
@@ -1051,7 +1066,7 @@ function viewTrade(el, key) {
     Array.prototype.forEach.call(document.querySelectorAll('#tfBtns button'), function (bt) {
       bt.onclick = function () { setTF(+bt.getAttribute('data-tf')); redrawChart(t, r[1], all); }; });
     drawDaily(t, r[2]);
-    tradePnl(t, r[1], fl);
+    tradePnl(T, r[1], nT > 1 ? all : fl);   // Max 12-23: best / worst / kept + the running P&L of the whole ticker-day
     tradeStats(t, r[1], fl);
     dayPnl(t);
   });
