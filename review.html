@@ -478,6 +478,7 @@ body{display:flex;}
       <button class="rv-side-item" data-v="day" onclick="NAV = null; closeChart(); showView('day')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span>Day review</span></button>
       <button class="rv-side-item" data-v="rules" onclick="showView('rules')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/><circle cx="18" cy="18" r="3"/></svg><span>Rules by family</span></button>
       <button class="rv-side-item" data-v="trades" onclick="showView('trades')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trades</span></button>
+      <button class="rv-side-item" data-v="live" onclick="showView('live')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg><span>Live vs expected</span></button>
       <button class="rv-side-item" data-v="cal" onclick="showView('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
       <button class="rv-side-item" data-v="stats" onclick="showView('stats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Reports</span></button>
       <div class="rv-side-h">Trades</div>
@@ -723,6 +724,7 @@ toggleSide(false);
       <div id="stOut"></div>
     </div>
 
+    <div id="viewLive" style="display:none;"><div class="st-note" style="margin:0 0 10px;">Real money only (DAS). Expected = the 12-22 estimates from the replays / backtests; status needs 10+ trades. PRIVATE - instructors only.</div><div id="lxOut"></div></div>
     <div id="viewRules" style="display:none;">
       <div class="rv-card">
         <div class="rv-card-title" id="rulesLabel">Rules by family</div>
@@ -943,8 +945,8 @@ function navRestore() {                      // browser Back / Forward or a save
 }
 window.addEventListener('popstate', function () { if (ALL_DAYS) navRestore(); });
 var CUR_VIEW = 'dash';
-var VIEW_ID = {dash: 'viewDash', cal: 'viewCal', stats: 'viewStats', trades: 'viewTrades', day: 'viewDay', totals: 'viewTotals', score: 'viewScore', stocks: 'viewStocks', best: 'viewBest', claude: 'viewClaude', baoc: 'viewBaoC', rules: 'viewRules', reports: 'viewReports'};
-var VIEW_TITLE = {dash: 'Dashboard', cal: 'Calendar', stats: 'Reports', trades: 'Trades', day: 'Day review', totals: 'Running totals', score: 'Scorecard', stocks: 'Stocks', best: 'Best performers', claude: 'Claude reports', baoc: 'BAO charts', rules: 'Rules', reports: 'Text reports'};
+var VIEW_ID = {dash: 'viewDash', cal: 'viewCal', stats: 'viewStats', trades: 'viewTrades', day: 'viewDay', totals: 'viewTotals', score: 'viewScore', stocks: 'viewStocks', best: 'viewBest', claude: 'viewClaude', baoc: 'viewBaoC', rules: 'viewRules', reports: 'viewReports', live: 'viewLive'};
+var VIEW_TITLE = {dash: 'Dashboard', cal: 'Calendar', stats: 'Reports', trades: 'Trades', day: 'Day review', totals: 'Running totals', score: 'Scorecard', stocks: 'Stocks', best: 'Best performers', claude: 'Claude reports', baoc: 'BAO charts', rules: 'Rules', reports: 'Text reports', live: 'Live vs expected'};
 function showView(v) {
   CUR_VIEW = v;
   Object.keys(VIEW_ID).forEach(function (x) { document.getElementById(VIEW_ID[x]).style.display = (x === v) ? 'block' : 'none'; });
@@ -959,6 +961,7 @@ function showView(v) {
   if (v === 'claude') buildCR();
   if (v === 'baoc') buildBC();
   if (v === 'rules') buildRulesPage();
+  if (v === 'live') buildLive();
   navPush();
 }
 
@@ -2072,7 +2075,7 @@ var FAM_ALL_INFO = {HOD: 'All running HOD rules together (paper + live). The sam
 // Max 12-09 "HOD ladder - real trades and paper separately": REAL = the live tests' real-money trades (HOD LIVE / ZONE LIVE),
 // PAPER = the simulated paper rules only - extra choices next to 'FAM:HOD' / 'FAM:RED' (value 'FAM:HOD:REAL' / 'FAM:HOD:PAPER')
 var FAM_SPLIT = {HOD: ['HOD LIVE', 'HOD paper rules'], RED: ['ZONE LIVE', 'Red candle paper rules']};
-function isRealTrade(x) { return isReal(x) || /^(HODLIVE|ZONELIVE|ZRLIVE)$/.test(base(x.rule)); }
+function isRealTrade(x) { return isReal(x) || /^(HODLIVE|ZONELIVE|ZRLIVE|PGLIVE)$/.test(base(x.rule)); }
 Object.keys(FAM_SPLIT).forEach(function (f) {
   RULE_NAME['FAM:' + f + ':REAL'] = (f === 'HOD' ? 'HOD' : 'Red candle') + ' REAL trades only (' + FAM_SPLIT[f][0] + ')';
   RULE_NAME['FAM:' + f + ':PAPER'] = (f === 'HOD' ? 'HOD' : 'Red candle') + ' PAPER only (' + FAM_SPLIT[f][1] + ')';
@@ -2189,7 +2192,7 @@ var RULE_INFO = {
   SPK_NOROOM5: 'Entry at the red 1-min close (first 30 s): HOD on the red or the candle before, red closes 5%+ under the HOD, spike score 3+ (candle / volume jump, accelerating, 30%+ over VWAP, 40%+ rise, wicked greens, second top, real red; tiny red / staircase minus), NO room rule (only the red close above VWAP) - more trades. Stop HOD +5%. Size $480 / stop (100-900 sh), no adds. OUT: everything at VWAP, or the stop, or 09:30. NEW 12-14 (paper).',
   BAOPG_BEST_L: 'BAO ladder L, 5 x 200 (3 x 300 until 12-18), out after 30 min, no stop. Paper from 12-12.',
   BAOPG_RED_L: 'Playground ladder L + red-candle entry and adds, no stop. Paper from 12-18.',
-  PGLIVE: 'REAL, 12-14 only: BAO PG BEST at 1/3 size on DAS, day stop -$200.',
+  PGLIVE: 'REAL on DAS: BAO PG BEST + 100% filter, 5 x 200 sh, stop $950, day stop -$950 (from 12-22).',
   BAOPG_L: 'BAO only: ladder into the spike, out at VWAP / midpoint / 10 min, no stop.',
   BAOPG_F: 'KILLED 12-13. BAO only: short every push, cover each dip, no P&L stop.',
   BAOPG_X: 'KILLED 12-13. BAO only: ladder, cover in 3 parts at -2/-4/-6%, stop +10%.',
@@ -2459,7 +2462,7 @@ var RULE_SHORT = {   // Max 12-19 "too much words in WHAT IT DOES": one brief li
   SPK_NOROOM5: 'Spike short, no VWAP room rule, stop HOD +5%.',
   BAOPG_BEST_L: 'BAO ladder 5 x 200, out after 30 min.',
   BAOPG_RED_L: 'BAO ladder, entries only on red candles.',
-  PGLIVE: 'REAL: copies the PG RED ladder at half size.',
+  PGLIVE: 'REAL: copies the PG BEST ladder (+100% filter) at 5 x 200 sh, stop $950.',
   BAOPG_L: 'BAO ladder 5 x 200, out at VWAP, no stop.',
   BAOPG_F: 'Fade every push. Killed 12-13.',
   BAOPG_X: 'Ladder + scale-out. Killed 12-13.',
@@ -3236,7 +3239,7 @@ function detail(list, days) {             // Tradervue "Detailed" numbers for a 
   var hold = function (a) { var v = a.map(function (x) { var p = hmMin(x.entry_time), q = hmMin(x.exit_time); return p === null || q === null ? null : q - p; }).filter(function (v) { return v !== null; }); return v.length ? (v.reduce(function (p, q) { return p + q; }, 0) / v.length).toFixed(1) + ' min' : '—'; };
   var streak = function (sign) { var best = 0, cur = 0; list.forEach(function (x) { if (sign * (x.net || 0) > 0) { cur++; best = Math.max(best, cur); } else cur = 0; }); return best; };
   var avg = function (a, f) { var v = a.map(f).filter(function (z) { return z !== null && z !== undefined && !isNaN(z); }); return v.length ? v.reduce(function (p, q) { return p + +q; }, 0) / v.length : null; };
-  var costs = list.reduce(function (a, x) { return a + (x.costs || 0); }, 0), sh = list.reduce(function (a, x) { return a + (x.shares || 0); }, 0);
+  var costs = list.reduce(function (a, x) { return a + (+x.costs || 0); }, 0), sh = list.reduce(function (a, x) { return a + (+x.shares || 0); }, 0);   // Max 12-22: shares can be text (live rows) - was string-joined
   var mae = avg(list, function (x) { return x.mae_pct; });
   return [
     ['Total net P&L', money(s.net), cls(s.net)], ['Average daily P&L', money(dvals.length ? s.net / dvals.length : 0), cls(s.net)],
@@ -3281,6 +3284,169 @@ function stWinLoss(box, list, days) {
   kvTable(b, A.map(function (r, i) { return {0: r[0], vals: [[r[1], r[2]], [B[i][1], B[i][2]]]}; }), ['', 'Winning days', 'Losing days']);
   var g = grid2(box);
   tagCard(g, 'Rule', wl, 'Rules on winning days'); tagCard(g, 'Rule', ll, 'Rules on losing days');
+}
+// ===== Live vs expected + MAE (Max 12-22: "Live vs expected" + "how deep trades go" with graphics) =====
+var LX = {since: '2026-12-22'};
+var LX_EXP = [   // estimates 12-22 (pg_live_replay_2026-12-21 + income_roadmap_2026-12-11); $ a trading day
+  {rule: 'HODLIVE', name: 'HOD LIVE', color: '#60a5fa', lo: 21, hi: 31, tpd: 1.0, avg: 34, stop: 480, twin: 'HODL_R2',
+   note: '300-sh pieces, max 900 sh, $480 cap. Backtest +$34 a round.'},
+  {rule: 'ZONELIVE', name: 'ZONE LIVE', color: '#f59e0b', lo: 21, hi: 29, tpd: 1.0, avg: 18, stop: 480, twin: 'HODL_TP',
+   note: '300-sh pieces, max 900 sh, $480 cap. Backtest +$18 a round.'},
+  {rule: 'PGLIVE', name: 'PG LIVE', color: '#a78bfa', lo: 0, hi: 20, tpd: 1.7, avg: 5, stop: 950, twin: 'BAOPG_BEST_L',
+   note: 'BEST + 100% filter, 5 x 200, $950 stop. Replay: ~+$200 a month (wide: -$1,000..+$2,800).'}
+];
+function lxWeekdays(a, b) { var n = 0, d = new Date(a + 'T12:00:00'), e = new Date(b + 'T12:00:00'); while (d <= e) { var w = d.getDay(); if (w && w < 6) n++; d.setDate(d.getDate() + 1); } return n; }
+function lxToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function buildLive() {
+  var box = document.getElementById('lxOut'); if (!box) return;
+  box.innerHTML = '<p class="st-note">loading…</p>';
+  loadAllDays().then(function (A) { lxRender(box, A.trades); });
+}
+function lxRender(box, all) {
+  box.innerHTML = '';
+  var bar = el('div', {cls: 'st-bar'}); box.appendChild(bar);
+  seg(bar, [['2026-12-22', 'Since 12-22 (all on DAS)'], ['all', 'All live history']], LX.since, function (v) { LX.since = v; buildLive(); });
+  var today = lxToday(), real = all.filter(function (t) { return t.test === 'LIVE_TESTS' || isRealTrade(t); });
+  var rows = LX_EXP.map(function (s) {
+    var tr = real.filter(function (t) { return base(t.rule) === s.rule && (LX.since === 'all' || (t._day || '') >= LX.since); })
+                 .sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); });
+    var start = LX.since === 'all' ? (tr.length ? tr[0]._day : today) : LX.since;
+    var days = Math.max(1, lxWeekdays(start, today)), net = 0, wins = 0, worst = 0, byDay = {};
+    tr.forEach(function (t) { var v = (t.net_loc != null ? t.net_loc : t.net) || 0; net += v; if (v > 0) wins++; worst = Math.min(worst, v); byDay[t._day] = (byDay[t._day] || 0) + v; });
+    var perDay = net / days, st;
+    if (tr.length < 10) st = ['too early', 'n ' + tr.length + ' of 10', '#94a3b8'];
+    else if (perDay < s.lo) st = ['below', '', '#ef4444']; else if (perDay > s.hi) st = ['above', '', '#22c55e']; else st = ['on track', '', '#22c55e'];
+    return {s: s, tr: tr, days: days, net: net, perDay: perDay, tpd: tr.length / days, avg: tr.length ? net / tr.length : 0,
+            win: tr.length ? Math.round(wins / tr.length * 100) : 0, worst: worst, byDay: byDay, start: start, st: st};
+  });
+  // 1) strategy cards
+  var cards = el('div', {cls: 'stats-row', style: 'grid-template-columns:repeat(3,minmax(0,1fr));'}); box.appendChild(cards);
+  rows.forEach(function (r) {
+    var c = el('div', {cls: 'stat-card', style: 'border-top:3px solid ' + r.s.color + ';'});
+    var h = el('div', {style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;'});
+    h.appendChild(el('b', {style: 'font-size:15px;color:' + r.s.color + ';'}, r.s.name));
+    h.appendChild(el('span', {style: 'font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:9px;border:1px solid ' + r.st[2] + ';color:' + r.st[2] + ';'}, r.st[0] + (r.st[1] ? ' · ' + r.st[1] : '')));
+    c.appendChild(h);
+    c.appendChild(el('div', {cls: 'stat-value ' + cls(r.net), style: 'font-size:22px;'}, money(r.net)));
+    c.appendChild(el('div', {cls: 'st-note', style: 'margin:2px 0 10px;'}, r.tr.length + ' trades · ' + r.days + ' trading days · win ' + r.win + '% · worst ' + money(r.worst)));
+    [['$ a day', money(r.perDay), money(r.s.lo) + '…' + money(r.s.hi)], ['Trades a day', r.tpd.toFixed(1), '~' + r.s.tpd.toFixed(1)], ['$ a trade', money(r.avg), '~' + money(r.s.avg)]].forEach(function (k) {
+      var ln = el('div', {style: 'display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-top:1px solid var(--border);'});
+      ln.appendChild(el('span', {style: 'color:var(--t2);'}, k[0])); var v = el('span'); v.appendChild(el('b', null, k[1])); v.appendChild(el('span', {style: 'color:var(--t3);'}, '  exp ' + k[2])); ln.appendChild(v); c.appendChild(ln);
+    });
+    c.appendChild(lxGauge(r)); c.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, r.s.note));
+    cards.appendChild(c);
+  });
+  // 2) cumulative actual vs the expected band
+  var g = grid2(box);
+  lxCum(card(g, 'Cumulative net, real money vs the expected range (all three)'), rows, today);
+  lxDaily(card(g, 'Net per day by strategy'), rows);
+  // 3) MAE
+  lxMae(box, all);
+}
+function lxGauge(r) {   // $ a day: the expected band + the actual marker
+  var W = 300, H = 34, lo = Math.min(-60, r.perDay, r.s.lo) , hi = Math.max(80, r.perDay, r.s.hi);
+  var x = function (v) { return 8 + (v - lo) / (hi - lo) * (W - 16); };
+  var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, width: '100%', style: 'display:block;margin-top:10px;'});
+  svg.appendChild(svgEl('rect', {x: 8, y: 13, width: W - 16, height: 6, rx: 3, fill: 'rgba(148,163,184,.18)'}));
+  svg.appendChild(svgEl('rect', {x: x(r.s.lo), y: 11, width: Math.max(2, x(r.s.hi) - x(r.s.lo)), height: 10, rx: 3, fill: r.s.color, opacity: .35}));
+  svg.appendChild(svgEl('line', {x1: x(0), x2: x(0), y1: 7, y2: 25, stroke: '#64748b', 'stroke-width': 1}));
+  var m = svgEl('circle', {cx: x(r.perDay), cy: 16, r: 6, fill: r.perDay < r.s.lo ? '#ef4444' : '#22c55e', stroke: '#0f1117', 'stroke-width': 2});
+  var tt = svgEl('title', {}); tt.textContent = 'actual ' + money(r.perDay) + ' a day, expected ' + money(r.s.lo) + '…' + money(r.s.hi); m.appendChild(tt); svg.appendChild(m);
+  [[lo, 'start'], [0, 'middle'], [hi, 'end']].forEach(function (k) { var t = svgEl('text', {x: x(k[0]), y: 33, 'text-anchor': k[1], 'class': 'st-ax'}); t.textContent = axisMoney(k[0]); svg.appendChild(t); });
+  return svg;
+}
+function lxCum(boxc, rows, today) {
+  var start = rows.reduce(function (m, r) { return r.start < m ? r.start : m; }, today), dates = [], d = new Date(start + 'T12:00:00'), e = new Date(today + 'T12:00:00');
+  while (d <= e) { var w = d.getDay(); if (w && w < 6) dates.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 1); }
+  if (!dates.length) { boxc.appendChild(el('div', {cls: 'st-empty'}, 'No trading days yet.')); return; }
+  var series = rows.map(function (r) { var c = 0; return dates.map(function (dd) { c += r.byDay[dd] || 0; return c; }); });
+  var tot = dates.map(function (_, i) { return series.reduce(function (s, a) { return s + a[i]; }, 0); });
+  var loD = rows.reduce(function (s, r) { return s + r.s.lo; }, 0), hiD = rows.reduce(function (s, r) { return s + r.s.hi; }, 0);
+  var bandLo = dates.map(function (_, i) { return loD * (i + 1); }), bandHi = dates.map(function (_, i) { return hiD * (i + 1); });
+  var all = [].concat(tot, bandLo, bandHi, [].concat.apply([], series), [0]);
+  var W = 640, H = 240, L = 58, R = 12, T = 12, B = 30, lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+  var ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  var y = function (v) { return T + (hi - v) / (hi - lo || 1) * (H - T - B); }, n = dates.length, x = function (i) { return L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)); };
+  var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, width: '100%', preserveAspectRatio: 'none', 'class': 'st-svg'});
+  ticks.forEach(function (tv) { svg.appendChild(svgEl('line', {x1: L, x2: W - R, y1: y(tv), y2: y(tv), 'class': tv === 0 ? 'st-zero' : 'st-grid'}));
+    var tx = svgEl('text', {x: L - 6, y: y(tv) + 4, 'text-anchor': 'end', 'class': 'st-ax'}); tx.textContent = axisMoney(tv); svg.appendChild(tx); });
+  var poly = bandHi.map(function (v, i) { return x(i) + ',' + y(v); }).concat(bandLo.slice().reverse().map(function (v, i) { return x(n - 1 - i) + ',' + y(v); }));
+  var band = svgEl('polygon', {points: poly.join(' '), fill: 'rgba(34,197,94,.12)', stroke: 'rgba(34,197,94,.35)', 'stroke-dasharray': '4 3'});
+  var bt = svgEl('title', {}); bt.textContent = 'expected ' + money(loD) + '…' + money(hiD) + ' a trading day'; band.appendChild(bt); svg.appendChild(band);
+  rows.forEach(function (r, k) { svg.appendChild(svgEl('polyline', {points: series[k].map(function (v, i) { return x(i) + ',' + y(v); }).join(' '), fill: 'none', stroke: r.s.color, 'stroke-width': 1.6, opacity: .85})); });
+  svg.appendChild(svgEl('polyline', {points: tot.map(function (v, i) { return x(i) + ',' + y(v); }).join(' '), fill: 'none', stroke: '#f1f5f9', 'stroke-width': 2.6}));
+  var every = Math.max(1, Math.ceil(n / 8));
+  dates.forEach(function (dd, i) { if (i % every === 0 || i === n - 1) { var t = svgEl('text', {x: x(i), y: H - 10, 'text-anchor': 'middle', 'class': 'st-ax'}); t.textContent = dd.slice(5); svg.appendChild(t); } });
+  boxc.appendChild(svg);
+  var lg = el('div', {cls: 'st-note', style: 'display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;'});
+  [['#f1f5f9', 'Total ' + money(tot[n - 1])]].concat(rows.map(function (r, k) { return [r.s.color, r.s.name + ' ' + money(series[k][n - 1])]; }))
+    .concat([['rgba(34,197,94,.5)', 'expected range']]).forEach(function (k) { var s = el('span'); s.appendChild(el('i', {style: 'display:inline-block;width:14px;height:3px;background:' + k[0] + ';vertical-align:middle;margin-right:5px;'})); s.appendChild(document.createTextNode(k[1])); lg.appendChild(s); });
+  boxc.appendChild(lg);
+}
+function lxDaily(boxc, rows) {   // stacked bars per day
+  var days = {}; rows.forEach(function (r) { Object.keys(r.byDay).forEach(function (d) { days[d] = 1; }); });
+  var dk = Object.keys(days).sort();
+  if (!dk.length) { boxc.appendChild(el('div', {cls: 'st-empty'}, 'No real trades in this period yet.')); return; }
+  var tot = dk.map(function (d) { return rows.reduce(function (s, r) { return s + (r.byDay[d] || 0); }, 0); });
+  var W = 640, H = 240, L = 58, R = 10, T = 12, B = 30;
+  var pos = dk.map(function (d) { return rows.reduce(function (s, r) { return s + Math.max(0, r.byDay[d] || 0); }, 0); }), neg = dk.map(function (d) { return rows.reduce(function (s, r) { return s + Math.min(0, r.byDay[d] || 0); }, 0); });
+  var lo = Math.min(0, Math.min.apply(null, neg)), hi = Math.max(0, Math.max.apply(null, pos)), ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  var y = function (v) { return T + (hi - v) / (hi - lo || 1) * (H - T - B); }, cw = (W - L - R) / dk.length;
+  var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, width: '100%', preserveAspectRatio: 'none', 'class': 'st-svg'});
+  ticks.forEach(function (tv) { svg.appendChild(svgEl('line', {x1: L, x2: W - R, y1: y(tv), y2: y(tv), 'class': tv === 0 ? 'st-zero' : 'st-grid'}));
+    var tx = svgEl('text', {x: L - 6, y: y(tv) + 4, 'text-anchor': 'end', 'class': 'st-ax'}); tx.textContent = axisMoney(tv); svg.appendChild(tx); });
+  dk.forEach(function (d, i) {
+    var up = 0, dn = 0;
+    rows.forEach(function (r) { var v = r.byDay[d] || 0; if (!v) return;
+      var a = v > 0 ? up : dn, b = a + v; if (v > 0) up = b; else dn = b;
+      var rc = svgEl('rect', {x: L + cw * i + cw * 0.18, width: Math.max(1, cw * 0.64), y: y(Math.max(a, b)), height: Math.max(1, Math.abs(y(a) - y(b))), fill: r.s.color});
+      var tt = svgEl('title', {}); tt.textContent = d + ' ' + r.s.name + ': ' + money(v); rc.appendChild(tt); svg.appendChild(rc); });
+    svg.appendChild(svgEl('line', {x1: L + cw * i + cw * 0.1, x2: L + cw * i + cw * 0.9, y1: y(tot[i]), y2: y(tot[i]), stroke: '#f1f5f9', 'stroke-width': 2}));
+    if (i % Math.max(1, Math.ceil(dk.length / 8)) === 0) { var t = svgEl('text', {x: L + cw * (i + 0.5), y: H - 10, 'text-anchor': 'middle', 'class': 'st-ax'}); t.textContent = d.slice(5); svg.appendChild(t); }
+  });
+  boxc.appendChild(svg);
+  boxc.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, 'Coloured blocks = each strategy, white tick = the day\'s total. Red days: ' + tot.filter(function (v) { return v < 0; }).length + ' of ' + dk.length + '.'));
+}
+function lxMae(box, all) {
+  var wrap = el('div', {cls: 'rv-card', style: 'margin-top:16px;'}); box.appendChild(wrap);
+  wrap.appendChild(el('div', {cls: 'rv-card-title'}, 'How deep trades go before they close (open loss, MAE) vs the stop line'));
+  var b = el('div', {cls: 'st-body'}); wrap.appendChild(b);
+  var src = LX_EXP.map(function (s) { return {s: s, tr: all.filter(function (t) { var r = base(t.rule); return (r === s.rule || r === s.twin) && t.mae_pct != null && t.entry && t.shares; })}; });
+  var pts = [];
+  src.forEach(function (x) { x.tr.forEach(function (t) { var mae = Math.abs(+t.mae_pct) / 100 * (+t.entry) * (+t.shares), v = (t.net_loc != null ? t.net_loc : t.net) || 0;
+    pts.push({s: x.s, mae: mae, net: v, t: t, real: base(t.rule) === x.s.rule}); }); });
+  b.appendChild(el('div', {cls: 'st-note', style: 'margin-bottom:8px;'}, 'Each dot = one trade (real money = filled, its paper twin = ring). Right = it went deeper against the short before closing; up = what it made in the end. Dashed lines = the stops: $480 HOD / ZONE, $950 PG. Dots right of a line would have been stopped out.'));
+  if (!pts.length) { b.appendChild(el('div', {cls: 'st-empty'}, 'No trades with a recorded worst move yet (mae_pct). It fills in as the paper twins / live rounds log it.')); return; }
+  var W = 640, H = 300, L = 58, R = 14, T = 12, B = 34;
+  var mx = Math.max(1000, Math.max.apply(null, pts.map(function (p) { return p.mae; })) * 1.05);
+  var ys = pts.map(function (p) { return p.net; }), lo = Math.min(0, Math.min.apply(null, ys)), hi = Math.max(0, Math.max.apply(null, ys)), ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  var X = function (v) { return L + v / mx * (W - L - R); }, Y = function (v) { return T + (hi - v) / (hi - lo || 1) * (H - T - B); };
+  var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, width: '100%', preserveAspectRatio: 'none', 'class': 'st-svg', style: 'height:300px;'});
+  ticks.forEach(function (tv) { svg.appendChild(svgEl('line', {x1: L, x2: W - R, y1: Y(tv), y2: Y(tv), 'class': tv === 0 ? 'st-zero' : 'st-grid'}));
+    var tx = svgEl('text', {x: L - 6, y: Y(tv) + 4, 'text-anchor': 'end', 'class': 'st-ax'}); tx.textContent = axisMoney(tv); svg.appendChild(tx); });
+  niceTicks(0, mx).filter(function (v) { return v >= 0 && v <= mx; }).forEach(function (v) { var t = svgEl('text', {x: X(v), y: H - 12, 'text-anchor': 'middle', 'class': 'st-ax'}); t.textContent = axisMoney(-v); svg.appendChild(t); });
+  [[480, '#60a5fa', '$480 HOD / ZONE stop'], [950, '#a78bfa', '$950 PG stop']].forEach(function (k) {
+    svg.appendChild(svgEl('line', {x1: X(k[0]), x2: X(k[0]), y1: T, y2: H - B, stroke: k[1], 'stroke-dasharray': '5 4', 'stroke-width': 1.4}));
+    var t = svgEl('text', {x: X(k[0]) + 4, y: T + 10, 'class': 'st-ax', fill: k[1]}); t.textContent = k[2]; svg.appendChild(t); });
+  pts.forEach(function (p) { var c = svgEl('circle', {cx: X(p.mae), cy: Y(p.net), r: p.real ? 5 : 3.6, fill: p.real ? p.s.color : 'none', stroke: p.s.color, 'stroke-width': p.real ? 1 : 1.4, opacity: .9});
+    var tt = svgEl('title', {}); tt.textContent = (p.t._day || '') + ' ' + p.t.symbol + ' ' + base(p.t.rule) + (p.real ? ' (REAL)' : ' (paper twin)') + ': worst open −$' + Math.round(p.mae) + ', ended ' + money(p.net); c.appendChild(tt); svg.appendChild(c); });
+  var t2 = svgEl('text', {x: (L + W - R) / 2, y: H - 1, 'text-anchor': 'middle', 'class': 'st-ax'}); t2.textContent = 'worst open loss during the trade →'; svg.appendChild(t2);
+  b.appendChild(svg);
+  // buckets per strategy
+  var bk = [[0, 100], [100, 250], [250, 480], [480, 950], [950, 1e9]], tbl = el('table', {cls: 'rv-table', style: 'margin-top:10px;'});
+  var hr = el('tr'); ['Strategy (live + paper twin)', 'trades', '<$100', '$100-250', '$250-480', '$480-950', '$950+', 'deepest', 'past its stop → ended'].forEach(function (h) { hr.appendChild(el('th', null, h)); });
+  var th = el('thead'); th.appendChild(hr); tbl.appendChild(th); var tb = el('tbody'); tbl.appendChild(tb);
+  LX_EXP.forEach(function (s) {
+    var p = pts.filter(function (q) { return q.s === s; }); if (!p.length) return;
+    var tr = el('tr'); tr.appendChild(el('td', {style: 'color:' + s.color + ';font-weight:700;'}, s.name + ' / ' + s.twin)); tr.appendChild(el('td', {cls: 'r'}, p.length));
+    bk.forEach(function (k) { var n = p.filter(function (q) { return q.mae >= k[0] && q.mae < k[1]; }).length; tr.appendChild(el('td', {cls: 'r', style: n && k[0] >= s.stop ? 'color:#ef4444;font-weight:700;' : ''}, n || '·')); });
+    var deep = p.reduce(function (m, q) { return q.mae > m.mae ? q : m; }, p[0]); tr.appendChild(el('td', {cls: 'r'}, '−$' + Math.round(deep.mae) + ' ' + deep.t.symbol));
+    var past = p.filter(function (q) { return q.mae >= s.stop; }), pn = past.reduce(function (a, q) { return a + q.net; }, 0);
+    tr.appendChild(el('td', {cls: 'r ' + cls(pn)}, past.length ? past.length + ' → ' + money(pn) : '—'));
+    tb.appendChild(tr);
+  });
+  var sc = el('div', {cls: 'rv-scroll'}); sc.appendChild(tbl); b.appendChild(sc);
+  b.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, '"past its stop → ended" = trades that went deeper than the stop and what they finally made with no stop: positive = the stop would have cost money on them. Paper fills are simulated; MAE is computed from mae_pct x entry x shares.'));
 }
 function stDrawdown(box, list, days, dk) {
   var cum = 0, peak = 0, dd = [], cums = [], maxDD = 0, maxAt = '', peakDay = dk[0] || '', longest = 0, startDD = null;
