@@ -3053,12 +3053,17 @@ function byDay(list) {
   var o = {}; list.forEach(function (x) { var d = (o[x._day] = o[x._day] || {n: 0, net: 0, w: 0}); d.n++; d.net += x.net || 0; if (x.net > 0) d.w++; });
   return o;
 }
+var BTN_OPEN = false;
 function stButtons() {                     // Max 12-22: test / strategy buttons like the Day review + 30 / 60 / 90 windows
   var bar = document.getElementById('stBtnBar'); if (!bar) return; bar.innerHTML = '';
   var all = ALL_DAYS ? ALL_DAYS.trades.filter(keep) : [], w = ST.win || 'ALL';   // Max 12-22: buttons list only what traded in the window
   if (w[0] === 'D') { var dF = new Date(Date.now() - parseInt(w.slice(1), 10) * 864e5).toISOString().slice(0, 10); all = all.filter(function (x) { return (x._day || '') >= dF; }); }
   if (w[0] === 'T') all = all.sort(function (a, b) { return (a._day + a.entry_time).localeCompare(b._day + b.entry_time); }).slice(-parseInt(w.slice(1), 10));
   if (ST.test !== 'ALL' && !all.some(function (x) { return x.test === ST.test; })) ST.test = 'ALL';
+  var tog = el('button', {cls: 'rv-tab', style: 'margin:8px 0 0;font-size:12.5px;'});   // Max 12-22: tests + strategies collapsed by default
+  tog.textContent = (BTN_OPEN ? '▾ ' : '▸ ') + 'Tests & strategies: ' + (ST.test === 'ALL' ? 'All tests' : TEST_NAME[ST.test] || ST.test) + ' · ' + (ST.rule === 'ALL' ? 'All strategies' : RULE_NAME[ST.rule] || ST.rule);
+  tog.onclick = function () { BTN_OPEN = !BTN_OPEN; buildStats(); }; bar.appendChild(tog);
+  var box = el('div', {style: BTN_OPEN ? '' : 'display:none;'}); bar.appendChild(box); bar = box;
   var r1 = el('div', {style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin:8px 0 0;'}); bar.appendChild(r1);   // same grid as the strategies
   var tests = ['ALL'].concat(liveTests().filter(function (t) { return all.some(function (x) { return x.test === t; }); }));
   tests.forEach(function (t) {
