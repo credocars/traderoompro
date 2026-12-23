@@ -593,6 +593,10 @@ toggleSide(false);
           <div class="rv-clabel" style="border-top:1px solid var(--border);">Last days</div>
           <div class="rv-days" id="sofarDays"></div>
         </div>
+        <div class="rv-block" id="lvpBlock">
+          <div class="rv-card-title">Live 200 vs paper <small style="font-weight:400;color:var(--t2);text-transform:none;">from 12-24 · same entries · stopped = stop / cap exits · per 100 sh = average P&amp;L per 100 shares</small></div>
+          <div class="rv-scroll"><table class="rv-table ms-plain"><thead><tr><th>Line</th><th class="r">Trades</th><th class="r">Stopped</th><th class="r">Win</th><th class="r">Net</th><th class="r">Per 100 sh</th><th class="r">Z1 and below</th><th class="r">Z2 and up</th></tr></thead><tbody id="lvpRows"><tr><td colspan="8">loading…</td></tr></tbody></table></div>
+        </div>
         <div class="rv-block" id="chartsBar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;flex-wrap:wrap;">
           <div class="rv-card-title" style="padding:0;border:none;" id="rvChartSym">Charts</div>
           <span class="rv-tf" id="rvTf"><button data-tf="1">1 min</button><button data-tf="2">2 min</button><button data-tf="5">5 min</button><button data-tf="15">15 min</button><button data-tf="D">D</button></span>
@@ -2539,7 +2543,43 @@ function ruleInfo(r) {
   return '';
 }
 var BOT_LIMIT = -250;                     // your bot's BASE_PER_TRADE_LOSS_LIMIT since 11-05 (was -300)
+var LVP_FROM = '2026-12-24';   // Max 12-23: live HOD / ZONE at 200 sh vs the paper lines on the same entries
+var LVP_LINES = [['HODLIVE', 'HOD LIVE (real, 200)'], ['HODL_R2', 'HODL_R2 (paper, full size)'], ['ZONELIVE', 'ZONE LIVE (real, 200)'],
+                 ['HODL_TP', 'HODL_TP (paper, full size)'], ['SPK_ROOM5', 'SPK_ROOM5 (paper, full size)'], ['SPK_LAD5', 'SPK_LAD5 (paper, 5 x 200 ladder)']];
+function lvpZone(x) {
+  var z = ZIDX && ZIDX[(x._day || DAY) + '|' + x.symbol]; if (!z) return null;
+  var p = +x.entry || 0; if (!p) return null;
+  return p < z.pm[0] ? 0 : p < z.pm[1] ? 1 : p < z.pm[2] ? 2 : p < z.pm[3] ? 3 : 4;
+}
+function lvpStats(a) {
+  var n = a.length, sh = function (x) { return parseFloat(x.shares) || 0; };
+  var stop = a.filter(function (x) { return /stop|cap/i.test(x.reason || ''); }).length;
+  var win = a.filter(function (x) { return (x.net || 0) > 0; }).length, net = a.reduce(function (q, x) { return q + (x.net || 0); }, 0);
+  var p100 = a.filter(function (x) { return sh(x) > 0; }).map(function (x) { return (x.net || 0) / sh(x) * 100; });
+  return {n: n, stop: n ? Math.round(stop / n * 100) : 0, win: n ? Math.round(win / n * 100) : 0, net: net,
+          p100: p100.length ? p100.reduce(function (q, v) { return q + v; }, 0) / p100.length : null};
+}
+function livePaperCard() {
+  Promise.all([loadAllDays(), loadZidx()]).then(function (r) {
+    var all = r[0].trades.filter(function (x) { return (x._day || '') >= LVP_FROM; }), b = document.getElementById('lvpRows'); if (!b) return;
+    b.innerHTML = '';
+    LVP_LINES.forEach(function (ln) {
+      var a = all.filter(function (x) { return x.rule === ln[0]; }), s = lvpStats(a), tr = el('tr');
+      var lo = lvpStats(a.filter(function (x) { var z = lvpZone(x); return z !== null && z <= 1; })), hi = lvpStats(a.filter(function (x) { var z = lvpZone(x); return z !== null && z >= 2; }));
+      var zc = function (q) { return q.n ? q.n + ' · ' + (q.p100 === null ? '—' : money(q.p100)) + ' · ' + q.stop + '% stop' : '—'; };
+      tr.appendChild(el('td', {style: /LIVE/.test(ln[0]) ? 'font-weight:700;' : ''}, ln[1]));
+      tr.appendChild(el('td', {cls: 'r'}, s.n)); tr.appendChild(el('td', {cls: 'r'}, s.n ? s.stop + '%' : '—'));
+      tr.appendChild(el('td', {cls: 'r'}, s.n ? s.win + '%' : '—'));
+      tr.appendChild(el('td', {cls: 'r ' + cls(s.net)}, s.n ? money(s.net) : '—'));
+      tr.appendChild(el('td', {cls: 'r ' + cls(s.p100 || 0)}, s.p100 === null ? '—' : money(s.p100)));
+      tr.appendChild(el('td', {cls: 'r'}, zc(lo))); tr.appendChild(el('td', {cls: 'r'}, zc(hi)));
+      b.appendChild(tr);
+    });
+  });
+}
+
 function soFar(t) {                       // every day sent so far for this trade's test (loaded once per page)
+  livePaperCard();
   loadAllDays().then(function (all) {
     if (CUR_T !== t) return;
     var mine = all.trades.filter(function (x) { return x.test === t.test && keep(x); });
