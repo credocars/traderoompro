@@ -757,6 +757,7 @@ function monthPts(days, k) {
   var m = {}; days.forEach(function (d) { var x = d.d.slice(0, 7); m[x] = (m[x] || 0) + d[k]; });
   return Object.keys(m).sort().map(function (x) { return {x: x, lx: x.slice(2), v: m[x], tip: '<b>' + x + '</b><br>' + (k === 'vol' ? Math.round(m[x]).toLocaleString() + ' shares' : usd(m[x], 0))}; });
 }
+function foldCard(title, body) { return '<details class="ms-card ms-fold"><summary><h3><span>▸ ' + title + '</span></h3></summary><div class="ms-chart">' + body + '</div></details>'; }   // collapsed card (Max 12-23)
 function card(title, body) { return '<div class="ms-card"><h3>' + title + '</h3><div class="ms-chart">' + body + '</div></div>'; }
 
 // ═══ GROUP TABLES (reports) ═══
@@ -827,7 +828,7 @@ function viewRep(el) {
     h += card('Hold time', groupChart(g) + groupTable(g, 'Hold')); }
   else if (SUB === 'symbol') { g = groupBy(R, function (t) { return t.s; }).sort(function (a, b) { return b.s.net - a.s.net; });
     h += '<div class="ms-grid2">' + card('Top 20 symbols', groupTable(g.slice(0, 20), 'Symbol', true)) + card('Bottom 20 symbols', groupTable(g.slice(-20).reverse(), 'Symbol', true)) + '</div>' +
-      card('Most traded', groupTable(g.slice().sort(function (a, b) { return b.s.n - a.s.n; }).slice(0, 25), 'Symbol', true)); }
+      foldCard('Most traded', groupTable(g.slice().sort(function (a, b) { return b.s.n - a.s.n; }).slice(0, 25), 'Symbol', true)); }   // Max 12-23: collapsed
   else if (SUB === 'side') { g = groupBy(R, function (t) { return t.sd === 'L' ? 'Long' : 'Short'; }); h += '<div class="ms-grid2">' + g.map(function (x) { return card(x.k + ' (' + x.s.n + ')', kv(x.s)); }).join('') + '</div>'; }
   else h += overview(R);
   el.innerHTML = h;
