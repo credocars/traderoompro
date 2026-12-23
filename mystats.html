@@ -896,7 +896,7 @@ function overview(R) {
   var dt = '<div class="ms-scroll"><table class="ms-tbl"><thead><tr><th class="l">Day</th><th>Trades</th><th>Net</th><th>Win %</th><th>Shares</th></tr></thead><tbody>' +
     days.map(function (d) { return '<tr class="click" onclick="go(\'day\',\'' + d.d + '\')"><td class="l">' + d.d + '</td><td>' + d.n + '</td><td>' + pn(d.net, 0) + '</td><td>' + f2(d.w / d.n * 100, 0) + '%</td><td>' + d.vol.toLocaleString() + '</td></tr>'; }).join('') + '</tbody></table></div>';
   return '<div class="ms-grid2">' + card('By year', groupChart(gy) + groupTable(gy, 'Year')) + card('By month', groupChart(gm.slice(-24)) + groupTable(gm.slice(-12).reverse(), 'Month')) + '</div>' +   // Max 12-23: a table under the chart like By year (last 12 months)
-    '<div class="ms-grid2" style="align-items:start">' + foldCard('All months', groupTable(gm.slice().reverse(), 'Month')) + card('Last 30 trading days', dt) + '</div>';
+    '<div class="ms-grid2" style="align-items:start">' + foldCard('All months', groupTable(gm.slice().reverse(), 'Month')) + foldCard('Last 30 trading days', dt) + '</div>';
 }
 function kv(s) {
   var L = [['Total net P&L', pn(s.net)], ['Total gross P&L', pn(s.gross)], ['Commissions / fees', usd(s.comm)], ['Trades', s.n],
