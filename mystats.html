@@ -255,6 +255,7 @@ body{display:flex;}
 .ms-rng-top{gap:6px;align-items:center}.ms-rng-top button{padding:8px 14px;border-radius:8px;font-size:13px}
 .ms-tagset{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.ms-tagset-l{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--t3);width:70px}.ms-tagp{background:transparent;border:1px solid var(--border);color:var(--t2);border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}.ms-tagp:hover{border-color:#64748b}.ms-tagp.on{background:#374151;border-color:#64748b;color:#e5e7eb}
 .ms-side{display:inline-block;border-radius:5px;padding:2px 8px;font-weight:700;font-size:12px}.ms-side.s{background:rgba(239,68,68,.16);color:#fca5a5}.ms-side.l{background:rgba(34,197,94,.14);color:#86efac}
+.ms-hb{display:flex;flex-direction:column;gap:3px}.ms-hb-r{display:grid;grid-template-columns:170px 1fr 90px 50px;gap:10px;align-items:center;font-size:12px;padding:2px 0}.ms-hb-r:hover{background:rgba(255,255,255,.03)}.ms-hb-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t2)}.ms-hb-t{position:relative;height:12px}.ms-hb-z{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--border)}.ms-hb-b{position:absolute;top:0;bottom:0;border-radius:2px}.ms-hb-b.p{background:#5fae6e}.ms-hb-b.n{background:#d0584f}.ms-hb-v{text-align:right;font-weight:700}.ms-hb-n{text-align:right}
 </style>
 </head>
 <body>
@@ -783,6 +784,13 @@ function sortTbl(th) {   // sort a plain table by the clicked column (numbers / 
     if (typeof x !== typeof y) return typeof x === 'number' ? -1 : 1; return (x < y ? -1 : x > y ? 1 : 0) * dir; })
     .forEach(function (r) { tb.appendChild(r); });
 }
+function hBars(groups) {   // Max 12-23: horizontal bars for names (tags) - readable labels, compact height
+  var gs = groups.slice().sort(function (a, b) { return b.s.net - a.s.net; }), mx = Math.max.apply(null, gs.map(function (x) { return Math.abs(x.s.net); }).concat([1]));
+  return '<div class="ms-hb">' + gs.map(function (x) { var w = Math.abs(x.s.net) / mx * 50, pos = x.s.net >= 0;
+    return '<div class="ms-hb-r" title="' + esc(x.k) + ': ' + usd(x.s.net, 0) + ' · ' + x.s.n + ' trades"' + (x.k !== '(no tag)' ? ' style="cursor:pointer" onclick="F.tag=\'' + esc(x.k) + '\';document.getElementById(\'fTag\').value=F.tag;applyFilters()"' : '') + '><span class="ms-hb-l">' + esc(String(x.k).replace(/_/g, ' ')) + '</span>' +
+      '<span class="ms-hb-t"><span class="ms-hb-z"></span><span class="ms-hb-b ' + (pos ? 'p' : 'n') + '" style="' + (pos ? 'left:50%' : 'right:50%') + ';width:' + w.toFixed(1) + '%"></span></span>' +
+      '<span class="ms-hb-v ' + (pos ? 'pos' : 'neg') + '">' + usd(x.s.net, 0) + '</span><span class="ms-hb-n mut">' + x.s.n + '</span></div>'; }).join('') + '</div>';
+}
 function foldCard(title, body) { return '<details class="ms-card ms-fold"><summary><h3><span>▸ ' + title + '</span></h3></summary><div class="ms-chart">' + body + '</div></details>'; }   // collapsed card (Max 12-23)
 function card(title, body) { return '<div class="ms-card"><h3>' + title + '</h3><div class="ms-chart">' + body + '</div></div>'; }
 
@@ -826,7 +834,7 @@ function viewRep(el) {
     h += '<div class="ms-grid2">' + card('Winning days (' + days.filter(function (d) { return d.net >= 0; }).length + ')', kv(stats(wd))) +
       card('Losing days (' + days.filter(function (d) { return d.net < 0; }).length + ')', kv(stats(ld))) + '</div>';
   } else if (SUB === 'drawdown') h += drawdownRep(R);
-  else if (SUB === 'tags') { g = groupBy(R, function (t) { return t.tags.length ? t.tags : '(no tag)'; }).sort(function (a, b) { return b.s.n - a.s.n; }); h += card('Net by tag', groupChart(g.slice(0, 30))) + card('Tags <small>a trade with 2 tags counts in both</small>', groupTable(g, 'Tag')); }
+  else if (SUB === 'tags') { g = groupBy(R, function (t) { return t.tags.length ? t.tags : '(no tag)'; }).sort(function (a, b) { return b.s.n - a.s.n; }); h += card('Net by tag <small>sorted by net · click a tag to filter</small>', hBars(g.slice(0, 30))) + card('Tags <small>a trade with 2 tags counts in both</small>', groupTable(g, 'Tag')); }
   else if (SUB === 'setup') {
     g = groupBy(R, function (t) { var p = t.tags.filter(function (x) { return /^(GAP_UP|SPIKE|PM_SPIKE|FRD|DAY2)$/.test(x); }); return p.length ? p : 'NONE / unknown'; });
     var gc = groupBy(R, function (t) { return t.cat || null; }).sort(function (a, b) { return b.s.n - a.s.n; });
