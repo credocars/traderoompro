@@ -254,6 +254,7 @@ body{display:flex;}
 .ms-notecell{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t2,#cbd5e1);font-size:12.5px}
 .ms-rng-top{gap:6px;align-items:center}.ms-rng-top button{padding:8px 14px;border-radius:8px;font-size:13px}
 .ms-tagset{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.ms-tagset-l{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--t3);width:70px}.ms-tagp{background:transparent;border:1px solid var(--border);color:var(--t2);border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}.ms-tagp:hover{border-color:#64748b}.ms-tagp.on{background:#374151;border-color:#64748b;color:#e5e7eb}
+.ms-side{display:inline-block;border-radius:5px;padding:2px 8px;font-weight:700;font-size:12px}.ms-side.s{background:rgba(239,68,68,.16);color:#fca5a5}.ms-side.l{background:rgba(34,197,94,.14);color:#86efac}
 </style>
 </head>
 <body>
@@ -990,7 +991,15 @@ function viewCal(el) {             // whole years - the date range is ignored he
 }
 
 // ═══ TRADES ═══
-var TCOLS = [['dt', 'Date / time', 'l'], ['s', 'Symbol', 'l'], ['sd', 'Side', 'l'], ['q', 'Shares'], ['e', 'Entry'], ['xp', 'Exit'], ['h', 'Hold'], ['g', 'Gross'], ['c', 'Fees'], ['n', 'Net'], ['note', 'Notes', 'l'], ['tags', 'Tags', 'l']];   // Max 12-23: notes column before the tags
+var TCOLS = [['dt', 'Date', 'l'], ['tm', 'Time', 'l'], ['s', 'Symbol', 'l'], ['sd', 'Side', 'l'], ['q', 'Shares'], ['n', 'P&amp;L'], ['strat', 'Strategy', 'l'], ['exitr', 'Exit rule', 'l'],
+  ['e', 'Avg entry'], ['xp', 'Exit'], ['h', 'Hold'], ['c', 'Fees'], ['note', 'Notes', 'l'], ['tags', 'Tags', 'l']];   // Max 12-23: laid out like the Daily Review trades (strategy / exit rule columns)
+var STRAT_AUTO = ['GAP_UP', 'RTH_SPIKE', 'SPIKE', 'PM_SPIKE', 'FIRST_RED_DAY', 'DAY2'];
+function stratTags(t) { var L = TAG_SETS[0][1].concat(STRAT_AUTO); return (t.tags || []).filter(function (x) { return L.indexOf(x) >= 0; }); }
+function exitTags(t) { return (t.tags || []).filter(function (x) { return /^EXIT_/.test(x); }); }
+function otherTags(t) { var a = stratTags(t), b = exitTags(t); return (t.tags || []).filter(function (x) { return a.indexOf(x) < 0 && b.indexOf(x) < 0; }); }
+function nice(x) { return String(x).replace(/^EXIT_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }); }
+function sval(x, k) { return k === 'tags' ? x.tags.join(' ') : k === 'note' ? (noteOf(x) || null) : k === 'strat' ? (stratTags(x).join(' ') || null) :
+  k === 'exitr' ? (exitTags(x).join(' ') || null) : k === 'tm' ? (x.t || null) : x[k]; }
 function tradeTable(rows, mini) {
   if (!rows.length) return '<div class="ms-empty">No trades</div>';
   var cols = mini ? [['dt', 'Date'], ['s', 'Symbol'], ['sd', 'Side'], ['q', 'Shares'], ['n', 'Net']] : TCOLS;
@@ -998,6 +1007,13 @@ function tradeTable(rows, mini) {
     return '<th class="' + (c[2] || (mini && c[0] !== 'q' && c[0] !== 'n' ? 'l' : '')) + '"' + (mini ? '' : ' onclick="tsort(\'' + c[0] + '\')"') + '>' + c[1] + (TSORT.k === c[0] && !mini ? (TSORT.d > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
   rows.forEach(function (t) {
     var note = NOTES[t.k] ? ' 📝' : '';
+    var sideB = (t.sd === 'L' || t.sd === 'M' ? '' : '<span class="ms-side s">Short</span>') + (t.sd === 'M' ? '<span class="ms-side s">Short</span> <span class="ms-side l">Long</span>' : t.sd === 'L' ? '<span class="ms-side l">Long</span>' : '') + (t.cnt > 1 ? ' <span class="mut">×' + t.cnt + '</span>' : '');
+    if (!mini) {   // Max 12-23: Daily Review layout
+      h += '<tr class="click" onclick="go(\'trade\',\'' + t.k + '\')"><td class="l">' + t.d + '</td><td class="l mut">' + (t.t || '') + '</td><td class="l"><b>' + esc(t.s) + '</b>' + note + '</td><td class="l">' + sideB + '</td>' +
+        '<td>' + Math.round(t.q).toLocaleString() + '</td><td><b>' + pn(t.n) + '</b></td><td class="l">' + (stratTags(t).map(nice).join(' · ') || '<span class="mut">—</span>') + '</td><td class="l">' + (exitTags(t).map(nice).join(' · ') || '<span class="mut">—</span>') + '</td>' +
+        '<td>' + px(t.e) + '</td><td>' + px(t.xp) + '</td><td>' + (t.on ? 'overnight' : mins(t.h)) + '</td><td class="mut">' + usd(t.c) + '</td><td class="l ms-notecell" title="' + esc(noteOf(t)) + '">' + esc(noteOf(t)) + '</td><td class="l">' + otherTags(t).slice(0, 4).map(chip).join('') + (t.src === 'TV' ? '<span class="chip u">TV</span>' : '') + '</td></tr>';
+      return;
+    }
     h += '<tr class="click" onclick="go(\'trade\',\'' + t.k + '\')"><td class="l">' + t.d + ' ' + (t.t || '') + '</td><td class="l"><b>' + esc(t.s) + '</b>' + note + '</td><td class="l">' + (t.sd === 'M' ? '<span style="color:#fca5a5">Short</span> + Long' : t.sd === 'L' ? 'Long' : '<span style="color:#fca5a5">Short</span>') + (t.cnt > 1 ? ' <span class="mut">· ' + t.cnt + ' trades</span>' : '') + '</td>';
     if (mini) { h += '<td>' + Math.round(t.q).toLocaleString() + '</td><td>' + pn(t.n) + '</td></tr>'; return; }
     h += '<td>' + Math.round(t.q).toLocaleString() + '</td><td>' + px(t.e) + '</td><td>' + px(t.xp) + '</td><td>' + (t.on ? 'overnight' : mins(t.h)) + '</td><td>' + pn(t.g) + '</td><td>' + usd(t.c) + '</td><td><b>' + pn(t.n) + '</b></td><td class="l ms-notecell" title="' + esc(noteOf(t)) + '">' + esc(noteOf(t)) + '</td><td class="l">' + t.tags.slice(0, 5).map(chip).join('') + (t.src === 'TV' ? '<span class="chip u">TV</span>' : '') + '</td></tr>';
@@ -1034,7 +1050,7 @@ function groupRows(rows) {
 }
 function sortedGroups(rows) {   // Max 12-23: the same TSORT order in Trades, the Journal and the day page
   var k = TSORT.k, d = TSORT.d;
-  return groupRows(rows || ROWS).sort(function (a, b) { var x = k === 'tags' ? a.tags.join(' ') : k === 'note' ? (noteOf(a) || null) : a[k], y = k === 'tags' ? b.tags.join(' ') : k === 'note' ? (noteOf(b) || null) : b[k];
+  return groupRows(rows || ROWS).sort(function (a, b) { var x = sval(a, k), y = sval(b, k);
     if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * d; });
 }
 function viewTrades(el) {
