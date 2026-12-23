@@ -451,7 +451,9 @@ function saveTags(k, u, hd) {
   return Promise.all([db(ROOT + '/notes/_mytags/' + k).set(u.length ? u : null), db(ROOT + '/notes/_myhide/' + k).set(hd.length ? hd : null)]).then(function () {
     if (u.length) UTAGS[k] = u; else delete UTAGS[k];
     if (hd.length) HIDE[k] = hd; else delete HIDE[k];
+    var tn = document.getElementById('tnote'), draft = tn ? tn.value : null;   // keep a note you are typing
     BYKEY[k].tags = allTags(BYKEY[k]); render();
+    var tn2 = document.getElementById('tnote'); if (tn2 && draft != null) tn2.value = draft;
   }).catch(function (e) { toast('✗ ' + (e.message || e)); });
 }
 function addTags(k, txt) {
@@ -1065,10 +1067,8 @@ function viewTrade(el, key) {
     (next ? '<button class="ms-btn" onclick="go(\'trade\',\'' + next.k + '\')">Next ›</button>' : '');
   // Max 12-22: the same nav sits in the chart card's title bar (right) and under the chart (right), styled as buttons
   var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div></div>';
-  h += tagBar(t);
-  h += '<details class="ms-card ms-fold"><summary><h3>▸ Notes and tags</h3></summary>' +
-    '<div style="margin-bottom:8px;">' + (t.tg || []).map(chip).join('') + '</div>' +
-    '<input class="ms-in" id="utags" style="width:100%;max-width:none;margin-bottom:8px;" placeholder="your tags, comma separated (A+, FOMO, chased …)" value="' + esc([].concat(UTAGS[t.k] || []).join(', ')) + '">' +
+  h += '<details class="ms-card ms-fold" id="notesFold"' + (window.NOTES_OPEN ? ' open' : '') + ' ontoggle="window.NOTES_OPEN = this.open"><summary><h3>▸ Notes and tags</h3></summary>' +
+    '<div style="margin-top:12px">' + tagBar(t) + '</div>' +   // Max 12-23: the tag chips (x / Add tags +) inside Notes and tags
     '<textarea class="ms-note" id="tnote" placeholder="Your notes on this trade (only instructors see them)">' + esc(NOTES[t.k] || '') + '</textarea>' +
     '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="ms-btn" onclick="saveTrade(\'' + t.k + '\')">Save</button></div>' +
     (t.tvn ? '<h3 style="margin-top:14px">Tradervue notes</h3><pre class="ms-pre">' + esc(t.tvn) + '</pre>' : '') + '</details>';   // Max 12-23: notes + tags at the top
@@ -1465,7 +1465,7 @@ function stockTiles(t) {
   });
 }
 function saveTrade(k) {
-  var n = document.getElementById('tnote').value, tg = document.getElementById('utags').value.split(',').map(function (x) { return x.trim().replace(/\s+/g, '_'); }).filter(Boolean);
+  var n = document.getElementById('tnote').value, ui = document.getElementById('utags'), tg = ui ? ui.value.split(',').map(function (x) { return x.trim().replace(/\s+/g, '_'); }).filter(Boolean) : utagList(k);   // v12-23: tags come from the chips
   Promise.all([db(ROOT + '/notes/_my/' + k).set(n || null), db(ROOT + '/notes/_mytags/' + k).set(tg.length ? tg : null)]).then(function () {
     NOTES[k] = n || undefined; if (!n) delete NOTES[k]; UTAGS[k] = tg.length ? tg : undefined; if (!tg.length) delete UTAGS[k];
     BYKEY[k].tags = allTags(BYKEY[k]); toast('✓ Saved'); render();
