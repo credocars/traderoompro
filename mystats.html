@@ -969,9 +969,9 @@ function groupRows(rows) {
     return o;
   });
 }
-function sortedGroups() {
+function sortedGroups(rows) {   // Max 12-23: the same TSORT order in Trades, the Journal and the day page
   var k = TSORT.k, d = TSORT.d;
-  return groupRows(ROWS).sort(function (a, b) { var x = k === 'tags' ? a.tags.join(' ') : a[k], y = k === 'tags' ? b.tags.join(' ') : b[k];
+  return groupRows(rows || ROWS).sort(function (a, b) { var x = k === 'tags' ? a.tags.join(' ') : a[k], y = k === 'tags' ? b.tags.join(' ') : b[k];
     if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * d; });
 }
 function viewTrades(el) {
@@ -1440,7 +1440,7 @@ function dayCard(d, full) {
   var s = stats(d.rows), note = DAYN[d.d] || '', tv = TVJ && TVJ[d.d];
   return '<div class="ms-card ms-day ' + (d.net >= 0 ? 'g' : 'r') + '"><h3><span style="color:var(--t1);font-size:15px;text-transform:none;letter-spacing:0;cursor:pointer" onclick="go(\'day\',\'' + d.d + '\')">' + d.d + ' · ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d.d + 'T12:00:00').getDay()] + '</span>' +
     '<small>' + pn(d.net, 0) + ' · ' + d.n + ' trades · ' + f2(s.wr, 0) + '% win · ' + d.vol.toLocaleString() + ' shares · PF ' + f2(s.pf) + '</small></h3>' +
-    tradeTable(groupRows(d.rows).sort(function (a, b) { return a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0; }), false) +   // Max 12-23: one row per ticker (all its trades)
+    tradeTable(sortedGroups(d.rows), false) +   // Max 12-23: one row per ticker (all its trades)
     (full ? '<textarea class="ms-note" id="dnote" style="margin-top:10px" placeholder="Day notes: market, mood, what worked, what to fix…">' + esc(note) + '</textarea><div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="ms-btn" onclick="saveDay(\'' + d.d + '\')">Save day note</button></div>'
       : (note ? '<pre class="ms-pre" style="margin-top:10px">' + esc(note) + '</pre>' : '')) +
     (tv ? '<h3 style="margin-top:12px">Tradervue journal</h3><pre class="ms-pre">' + esc(tv) + '</pre>' : '') + '</div>';
