@@ -148,7 +148,7 @@ body{display:flex;}
 .ms-tbl th{background:var(--card2);padding:8px 10px;text-align:right;font-size:10.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;}
 .ms-tbl th:first-child,.ms-tbl td:first-child{text-align:left;}
 .ms-tbl th.l,.ms-tbl td.l{text-align:left;}
-.ms-plain td,.ms-plain td *{color:#94a3b8 !important;font-size:13px !important;font-weight:400 !important;}   /* Max 12-23: one gray, one size */
+.ms-plain td{color:#94a3b8 !important;font-size:13px !important;font-weight:400 !important;}.ms-plain td *{font-size:13px !important;font-weight:400 !important;}   /* Max 12-23: one gray, one size; P&L keeps its red / green */
 .ms-tbl td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;color:var(--t1);}
 .ms-tbl tr.click{cursor:pointer;}
 .ms-tbl tr.click:hover td{background:rgba(255,255,255,.03);}
@@ -804,7 +804,7 @@ function groupBy(rows, f) {
 function groupTable(groups, label, click, compact) {   // compact (Max 12-23 Tags two columns): Tag / Trades / Net / Win % / Avg / PF
   if (!groups.length) return '<div class="ms-empty">No trades</div>';
   var mx = Math.max.apply(null, groups.map(function (g) { return Math.abs(g.s.net); })) || 1;
-  if (compact) return '<div class="ms-scroll"><table class="ms-tbl ms-plain"><thead><tr><th class="l">' + label + '</th><th>Trades</th><th>Net</th><th>Win %</th><th>Avg</th><th>PF</th></tr></thead><tbody>' + groups.map(function (g) { var s = g.s; return '<tr><td class="l">' + esc(g.k) + '</td><td>' + s.n + '</td><td>' + usd(s.net, 0) + '</td><td>' + f2(s.wr, 0) + '%</td><td>' + usd(s.avg) + '</td><td>' + f2(s.pf) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  if (compact) return '<div class="ms-scroll"><table class="ms-tbl ms-plain"><thead><tr><th class="l">' + label + '</th><th>Trades</th><th>Net</th><th>Win %</th><th>Avg</th><th>PF</th></tr></thead><tbody>' + groups.map(function (g) { var s = g.s; return '<tr><td class="l">' + esc(g.k) + '</td><td>' + s.n + '</td><td>' + pn(s.net, 0) + '</td><td>' + f2(s.wr, 0) + '%</td><td>' + pn(s.avg) + '</td><td>' + f2(s.pf) + '</td></tr>'; }).join('') + '</tbody></table></div>';
   var h = '<div class="ms-scroll"><table class="ms-tbl"><thead><tr><th class="l">' + label + '</th><th>Trades</th><th>Net</th><th></th><th>Win %</th><th>Avg</th><th>Avg win</th><th>Avg loss</th><th>PF</th><th>Shares</th></tr></thead><tbody>';
   groups.forEach(function (g) {
     var s = g.s, w = Math.round(Math.abs(s.net) / mx * 90);
