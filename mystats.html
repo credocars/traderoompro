@@ -817,7 +817,8 @@ function bucketGroups(rows, f, edges, fmt) {
   var m = {}; rows.forEach(function (t) { var v = f(t); if (v == null || isNaN(v)) return; var i = 0; while (i < edges.length && v >= edges[i]) i++; (m[keys[i]] = m[keys[i]] || []).push(t); });
   return keys.filter(function (k) { return m[k]; }).map(function (k) { return {k: k, rows: m[k], s: stats(m[k])}; });
 }
-function groupChart(groups) { TIPS = TIPS || []; return svgChart(groups.map(function (g) { return {x: g.k, v: g.s.net, tip: '<b>' + esc(g.k) + '</b><br>' + usd(g.s.net, 0) + ' · ' + g.s.n + ' trades · ' + f2(g.s.wr, 0) + '% win'}; }), {h: 180}); }
+function groupChart(groups, wide) { TIPS = TIPS || [];   // Max 12-23 'make better': wide (full-width card) = 1500 x flat, half cards 900 wide
+  return svgChart(groups.map(function (g) { return {x: g.k, v: g.s.net, tip: '<b>' + esc(g.k) + '</b><br>' + usd(g.s.net, 0) + ' · ' + g.s.n + ' trades · ' + f2(g.s.wr, 0) + '% win'}; }), wide ? {h: 140, w: 1500} : {h: 170, w: 900}); }
 
 var REP = [['ymd', 'Year / Month / Day'], ['overview', 'Overview'], ['detailed', 'Detailed'], ['winloss', 'Win vs loss days'], ['drawdown', 'Drawdown'], ['tags', 'Tags'],
   ['setup', 'Setup / cap / float'], ['price', 'Price'], ['volume', 'Size'], ['time', 'Time of day'], ['weekday', 'Day / month'], ['hold', 'Hold time'],
@@ -844,14 +845,14 @@ function viewRep(el) {
     h += '<div class="ms-grid2">' + card('Setup of the day', groupChart(g) + groupTable(g, 'Setup')) + card('Float', groupChart(gf) + groupTable(gf, 'Float')) + '</div>' +
       '<div class="ms-grid2">' + card('Market cap', groupChart(gm) + groupTable(gm, 'Cap')) + card('Gap % (prev. close)', groupChart(gg) + groupTable(gg, 'Gap')) + '</div>' +
       card('Category (pattern | cap | float | move)', groupTable(gc.slice(0, 40), 'Category'));
-  } else if (SUB === 'price') { g = bucketGroups(R, function (t) { return t.e; }, [1, 2, 3, 5, 7, 10, 20], function (v) { return '$' + v; }); h += card('Entry price', groupChart(g) + groupTable(g, 'Price')); }
+  } else if (SUB === 'price') { g = bucketGroups(R, function (t) { return t.e; }, [1, 2, 3, 5, 7, 10, 20], function (v) { return '$' + v; }); h += card('Entry price', groupChart(g, true) + groupTable(g, 'Price')); }
   else if (SUB === 'volume') {
     g = bucketGroups(R, function (t) { return t.q; }, [100, 250, 500, 1000, 2000, 5000, 10000], function (v) { return v.toLocaleString(); });
     var gu = bucketGroups(R, function (t) { return t.q * (t.e || 0); }, [1000, 2500, 5000, 10000, 25000, 50000], function (v) { return '$' + (v / 1000) + 'K'; });
     h += '<div class="ms-grid2">' + card('Max position (shares)', groupChart(g) + groupTable(g, 'Shares')) + card('Max position ($)', groupChart(gu) + groupTable(gu, 'Size $')) + '</div>';
   } else if (SUB === 'time') {
     g = groupBy(R.slice().sort(function (a, b) { return a.mins - b.mins; }), function (t) { var m = Math.floor(t.mins / 30) * 30; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); });
-    h += card('Entry time (30 min)', groupChart(g) + groupTable(g, 'Entry'));
+    h += card('Entry time (30 min)', groupChart(g, true) + groupTable(g, 'Entry'));
   } else if (SUB === 'weekday') {
     var DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     g = groupBy(R.slice().sort(function (a, b) { return a.dow - b.dow; }), function (t) { return DN[t.dow]; });
@@ -859,7 +860,7 @@ function viewRep(el) {
     h += '<div class="ms-grid2">' + card('Day of week', groupChart(g) + groupTable(g, 'Day')) + card('Month of year', groupChart(gmo) + groupTable(gmo, 'Month')) + '</div>';
   } else if (SUB === 'hold') { g = bucketGroups(R.filter(function (t) { return !t.on; }), function (t) { return t.h; }, [1, 5, 15, 30, 60, 120, 240], function (v) { return v < 60 ? v + 'm' : (v / 60) + 'h'; });
     var on = R.filter(function (t) { return t.on; }); if (on.length) g.push({k: 'overnight', rows: on, s: stats(on)});
-    h += card('Hold time', groupChart(g) + groupTable(g, 'Hold')); }
+    h += card('Hold time', groupChart(g, true) + groupTable(g, 'Hold')); }
   else if (SUB === 'symbol') { g = groupBy(R, function (t) { return t.s; }).sort(function (a, b) { return b.s.net - a.s.net; });
     h += '<div class="ms-grid2">' + card('Top 20 symbols', groupTable(g.slice(0, 20), 'Symbol', true)) + card('Bottom 20 symbols', groupTable(g.slice(-20).reverse(), 'Symbol', true)) + '</div>' +
       foldCard('Most traded', groupTable(g.slice().sort(function (a, b) { return b.s.n - a.s.n; }).slice(0, 25), 'Symbol', true)); }   // Max 12-23: collapsed
