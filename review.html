@@ -1832,6 +1832,21 @@ function baoExecutions(t) {               // BAO's fills read from his chart, 10
   });
   document.getElementById('baoExecTitle').textContent = 'BAO executions — read from his chart (±1-2¢), ' + nS + ' shorts × 100 sh: ' + money(real) + ' · ours ' + money(t.net);
 }
+function stopFor(t, candles) {
+  // Max 12-23: the stop of the trade, drawn on the 1-min chart. HOD ladder spike rounds (from 12-14): the high of the day
+  // up to the entry x 1.05 (SPK_ROOM2: x 1.02); a stop price in the exit reason wins; PG LIVE: avg + $950 / shares.
+  var m = /stop\s+(\d+\.\d+)/i.exec(t.reason || '');
+  if (m) return {price: +m[1], why: 'from the exit'};
+  var r = String(t.rule || ''), d = String(t.date || DAY);
+  if (/^(HODL|SPK_|HODLIVE|ZONELIVE)/.test(r) && d >= '2026-12-14' && t.entry_time && candles.length) {
+    var te = etSec(DAY, t.entry_time.slice(0, 5)), hod = 0;
+    candles.forEach(function (c) { if (c.time <= te && c.high > hod) hod = c.high; });
+    if (hod > 0) { var k = /ROOM2/.test(r) ? 1.02 : 1.05; return {price: +(hod * k).toFixed(4), why: 'HOD ' + (+hod.toFixed(4)) + ' +' + Math.round((k - 1) * 100) + '%'}; }
+  }
+  if (/^PGLIVE/.test(r) && t.entry && t.shares) return {price: +(+t.entry + 950 / +t.shares).toFixed(4), why: 'avg + $950'};
+  return null;
+}
+
 function runningPnl(t, candles) {
   // P&L of the short after each minute: realized + (avg - close) x open shares; fills applied in their minute
   var fs = fillsSorted(t); if (!fs.length) return [];
@@ -2814,6 +2829,8 @@ function showChart(t, scroll) {
     });
     fm.sort(function (a, b) { return a.time - b.time; });
     LightweightCharts.createSeriesMarkers(cs, fm);
+    var stp = stopFor(t, candles);                          // Max 12-23: the trade's stop on the chart
+    if (stp) cs.createPriceLine({price: stp.price, color: '#ef4444', lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: 'STOP'});
     baoExecChart(t, candles, vol, vwap, pf);
     baoOptimize(t, candles, vwap);
     // legend: SYM · 1  O H L C change, Volume, VWAP - follows the crosshair
@@ -2846,6 +2863,7 @@ function showChart(t, scroll) {
     var worst = pnl.length ? Math.min.apply(null, pnl.map(function (x) { return x.value; })) : null;
     var best = pnl.length ? Math.max.apply(null, pnl.map(function (x) { return x.value; })) : null;
     document.getElementById('chartNote').textContent = 'Red arrows = shorts / adds, green = covers, at their price. ' + 'Gold = VWAP from 04:00, dark blue = EMA 9. Shaded = premarket. ' +
+      (stp ? 'Red dashed = STOP ' + stp.price.toFixed(pf.precision) + ' (' + stp.why + '). ' : '') +
       (pnl.length ? 'Running P&L: best ' + money(best) + ', worst ' + money(worst) + ' (before costs). ' : '') +
       (t.tags && t.tags.room ? 'Room ' + t.tags.room + '. ' : '') + (t.tags && t.tags.risk ? 'Runner risk ' + t.tags.risk + '. ' : '') +
       (t.mae_pct ? 'Worst move against: +' + t.mae_pct + '%.' : '');
