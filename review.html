@@ -343,7 +343,7 @@ body{display:flex;}
 .rv-chart{height:440px;position:relative;}
 .rv-tfbar{display:flex;align-items:center;gap:10px;}   /* Max 12-23: one chart with 1 min / D, like My Stats */
 .rv-tf{display:inline-flex;gap:4px;}
-.rv-tf button{background:#1e2433;border:1px solid var(--border);color:var(--t2);font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px;cursor:pointer;text-transform:none;letter-spacing:0;}
+.rv-tf button{background:#1e2433;border:1px solid var(--border);color:var(--t2);font-size:13px;font-weight:600;padding:6px 12px;border-radius:6px;cursor:pointer;text-transform:none;letter-spacing:0;}
 .rv-tf button.active{background:rgba(34,197,94,.15);border-color:#22c55e;color:#22c55e;}
 .rv-legend{position:absolute;left:10px;top:6px;z-index:5;pointer-events:none;font-size:12px;line-height:1.55;color:#d1d4dc;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #131722;}
 .rv-legend .sym{font-weight:700;font-size:14px;color:#fff;margin-right:8px;}
@@ -594,7 +594,8 @@ toggleSide(false);
           <div class="rv-days" id="sofarDays"></div>
         </div>
         <div class="rv-block" id="chartsBar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;flex-wrap:wrap;">
-          <div class="rv-card-title" style="padding:0;border:none;">Charts</div>
+          <div class="rv-card-title" style="padding:0;border:none;" id="rvChartSym">Charts</div>
+          <span class="rv-tf" id="rvTf"><button data-tf="1">1 min</button><button data-tf="2">2 min</button><button data-tf="5">5 min</button><button data-tf="15">15 min</button><button data-tf="D">D</button></span>
           <a class="rv-tab active" id="tvLayout" style="text-decoration:none;" target="_blank" rel="noopener" title="Your own TradingView layout with this symbol, new tab">Open in my TradingView ↗</a>
           <div class="rv-nav" style="margin-left:auto;">
             <button class="rv-tab" id="btnBack3" onclick="goBack()" title="Back to the list (Esc)">‹ Back</button>
@@ -604,8 +605,7 @@ toggleSide(false);
           </div>
         </div>
         <div class="rv-row" style="grid-template-columns:1fr;">
-          <div class="rv-cbox"><div class="rv-clabel rv-tfbar">Chart <span class="rv-tf" id="rvTf"><button data-tf="1">1 min</button><button data-tf="D">D</button></span></div>
-            <div id="chartBox" class="rv-chart"></div>
+          <div class="rv-cbox"><div id="chartBox" class="rv-chart"></div>
             <div id="dailyCell"><div id="dailyBox" class="rv-chart" style="display:none;"></div></div></div>
         </div>
         <div class="rv-row" id="baoRow" style="display:none;">
@@ -2778,6 +2778,7 @@ function baoPanel(t) {                     // BAO's chart only, right next to ou
 
 function showChart(t, scroll) {
   CUR_T = t;
+  var symEl = document.getElementById('rvChartSym'); if (symEl) symEl.textContent = String(t.symbol || 'Charts').toUpperCase();
   showTv(String(t.symbol || '').toUpperCase().replace(/[^A-Z0-9.]/g, ''));
   var card = document.getElementById('chartCard'); card.style.display = 'block';
   document.getElementById('chartTitle').textContent = DAY + '  ' + t.symbol + '  [' + ({yes: 'IB shortable', no: 'NOT shortable at IB'}[ibState(t)] || 'IB ?') + ']  ' + rn(t.rule) + (t.tags && t.tags.round > 1 ? ' round ' + t.tags.round : '') +
@@ -2797,6 +2798,7 @@ function showChart(t, scroll) {
   // 1-minute chart + volume
   loadBars(t.symbol).then(function (bb) {
     if (CUR_T !== t) return;
+    var tfm = RV_TF === 'D' ? 1 : +RV_TF; RV_MIN_DRAWN = tfm; bb = rvAgg(bb, tfm);   // Max 12-23: 2 / 5 / 15 min
     var candles = bb.candles, vol = bb.vol, vwap = bb.vwap;
     if (!candles.length) { document.getElementById('chartNote').textContent = 'No 1-min bars for this stock-day yet.'; showStats(t, [], []); dayRunningPnl(t); return; }
     var o = chartOpts(440); o.timeScale = {timeVisible: true, secondsVisible: false, borderColor: '#2a2e39'};
@@ -2829,7 +2831,8 @@ function showChart(t, scroll) {
     // executions at their price: red = short / add, green = cover (no text, like Tradervue)
     var fm = fillsSorted(t).map(function (f) {
       var sell = f[1] === 'SELL', tm = f[0].split(':');
-      return {time: etSec(DAY, tm[0] + ':' + tm[1]), position: 'atPriceMiddle', price: +f[3], color: sell ? '#ff3b5c' : '#c6ff00',
+      var ts = etSec(DAY, tm[0] + ':' + tm[1]), S = (RV_MIN_DRAWN || 1) * 60;
+      return {time: Math.floor(ts / S) * S, position: 'atPriceMiddle', price: +f[3], color: sell ? '#ff3b5c' : '#c6ff00',
               shape: sell ? 'arrowDown' : 'arrowUp', size: 1.4};
     });
     fm.sort(function (a, b) { return a.time - b.time; });
@@ -2845,7 +2848,7 @@ function showChart(t, scroll) {
     var byT = {}, vByT = {}, wByT = {}; candles.forEach(function (c, k) { byT[c.time] = k; }); vol.forEach(function (v) { vByT[v.time] = v.value; }); vwap.forEach(function (w) { wByT[w.time] = w.value; });
     var draw1 = legend(box1, function (lg, k) {
       var c = candles[k], prev = k > 0 ? candles[k - 1].close : null;
-      legendLine(lg, ohlcParts(t.symbol, '1', c, prev, pf.precision));
+      legendLine(lg, ohlcParts(t.symbol, String(RV_MIN_DRAWN || 1), c, prev, pf.precision));
       legendLine(lg, [['Volume', 'k'], [volTxt(vByT[c.time] || 0), c.close >= c.open ? 'up' : 'dn']]);
       legendLine(lg, [['VWAP', 'k'], [(wByT[c.time] || 0).toFixed(pf.precision), 'vw'], ['EMA 9', 'k'], [(eByT[c.time] || 0).toFixed(pf.precision), 'em']]);
     });
@@ -2921,14 +2924,29 @@ function saveNote() {
     var keep = CUR; buildRows(); if (keep >= 0) { CUR = keep; Array.prototype.forEach.call(document.getElementById('tradeRows').children, function (r, k) { r.classList.toggle('sel', k === keep); }); }
   }).catch(function (e) { showToast('✗ Note not saved: ' + e.message + ' (publish firebase-rules-v6)'); });
 }
-var RV_TF = (function () { try { return localStorage.getItem('rv_tf') === 'D' ? 'D' : '1'; } catch (e) { return '1'; } })();
-function rvSetTf(v) {   // Max 12-23: one chart box - 1 min or D (daily), the choice remembered
+var RV_TF = (function () { try { var v = localStorage.getItem('rv_tf'); return ['1', '2', '5', '15', 'D'].indexOf(v) >= 0 ? v : '1'; } catch (e) { return '1'; } })();
+function rvSetTf(v) {   // Max 12-23: one chart box - 1 / 2 / 5 / 15 min or D (daily), the choice remembered
   RV_TF = v; try { localStorage.setItem('rv_tf', v); } catch (e) {}
   var a = document.getElementById('chartBox'), b = document.getElementById('dailyBox');
   a.style.display = v === 'D' ? 'none' : ''; b.style.display = v === 'D' ? '' : 'none';
+  if (v !== 'D' && CUR_T && RV_MIN_DRAWN !== +v) { showChart(CUR_T, false); }
   [['chartBox', CHART], ['dailyBox', DCHART]].forEach(function (x) { var el = document.getElementById(x[0]); if (x[1] && el.clientWidth) x[1].applyOptions({width: el.clientWidth}); });
   if (v === 'D' && DCHART) { try { var n = DCHART.timeScale().getVisibleLogicalRange(); if (!n || n.to - n.from < 5) DCHART.timeScale().fitContent(); } catch (e) {} }
   Array.prototype.forEach.call(document.querySelectorAll('#rvTf button'), function (bt) { bt.classList.toggle('active', bt.getAttribute('data-tf') === v); });
+}
+var RV_MIN_DRAWN = 1;
+function rvAgg(bb, m) {   // Max 12-23: 1-min bars -> m-min bars (candles / volume / VWAP = the bucket's last)
+  if (!m || m <= 1) return bb;
+  var S = m * 60, c = [], v = [], w = [], ci = {}, vi = {}, wi = {};
+  bb.candles.forEach(function (x) { var t = Math.floor(x.time / S) * S, k = ci[t];
+    if (k === undefined) { ci[t] = c.length; c.push({time: t, open: x.open, high: x.high, low: x.low, close: x.close}); }
+    else { var y = c[k]; y.high = Math.max(y.high, x.high); y.low = Math.min(y.low, x.low); y.close = x.close; } });
+  bb.vol.forEach(function (x) { var t = Math.floor(x.time / S) * S, k = vi[t];
+    if (k === undefined) { vi[t] = v.length; v.push({time: t, value: x.value, color: x.color}); } else { v[k].value += x.value; } });
+  bb.vwap.forEach(function (x) { var t = Math.floor(x.time / S) * S, k = wi[t];
+    if (k === undefined) { wi[t] = w.length; w.push({time: t, value: x.value}); } else { w[k].value = x.value; } });
+  v.forEach(function (x) { var k = ci[x.time]; if (k !== undefined) x.color = c[k].close >= c[k].open ? 'rgba(38,166,154,0.5)' : 'rgba(239,83,80,0.5)'; });
+  var o = {}; for (var key in bb) o[key] = bb[key]; o.candles = c; o.vol = v; o.vwap = w; return o;
 }
 function rvTfInit() {
   Array.prototype.forEach.call(document.querySelectorAll('#rvTf button'), function (bt) { bt.onclick = function () { rvSetTf(bt.getAttribute('data-tf')); }; });
