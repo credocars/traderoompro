@@ -818,7 +818,7 @@ function bucketGroups(rows, f, edges, fmt) {
   return keys.filter(function (k) { return m[k]; }).map(function (k) { return {k: k, rows: m[k], s: stats(m[k])}; });
 }
 function groupChart(groups, wide) { TIPS = TIPS || [];   // Max 12-23 'make better': wide (full-width card) = 1500 x flat, half cards 900 wide
-  return svgChart(groups.map(function (g) { return {x: g.k, v: g.s.net, tip: '<b>' + esc(g.k) + '</b><br>' + usd(g.s.net, 0) + ' · ' + g.s.n + ' trades · ' + f2(g.s.wr, 0) + '% win'}; }), wide ? {h: 210, w: 1500} : {h: 190, w: 900}); }
+  return svgChart(groups.map(function (g) { return {x: g.k, v: g.s.net, tip: '<b>' + esc(g.k) + '</b><br>' + usd(g.s.net, 0) + ' · ' + g.s.n + ' trades · ' + f2(g.s.wr, 0) + '% win'}; }), wide ? {h: 262, w: 1300} : {h: 262}); }
 
 var REP = [['ymd', 'Year / Month / Day'], ['overview', 'Overview'], ['detailed', 'Detailed'], ['winloss', 'Win vs loss days'], ['drawdown', 'Drawdown'], ['tags', 'Tags'],
   ['setup', 'Setup / cap / float'], ['price', 'Price'], ['volume', 'Size'], ['time', 'Time of day'], ['weekday', 'Day / month'], ['hold', 'Hold time'],
