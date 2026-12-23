@@ -949,7 +949,7 @@ function drawdownRep(R) {
     dds.slice(0, 12).map(function (x) { var dd = Math.round((new Date(x.lowD) - new Date(x.from || x.lowD)) / 864e5);
       return '<tr><td class="l">' + (x.from || '—') + '</td><td class="l">' + x.lowD + '</td><td class="l">' + (x.rec || '<span class="neg">not yet</span>') + '</td><td>' + pn(x.low, 0) + '</td><td>' + dd + '</td></tr>'; }).join('') + '</tbody></table>';
   if (pts.length && (new Date(pts[pts.length - 1].x) - new Date(pts[0].x)) > 300 * 864e5) pts.forEach(function (p) { p.lx = p.x.slice(0, 7); });   // over ~a year: YYYY-MM labels
-  return card('Drawdown from the running peak (by day)', svgChart(pts, {type: 'area', h: 150, w: 1500, color: '#ef4444', maxLab: 10})) + foldCard('Largest drawdowns <small>click a header to sort</small>', t);   // Max 12-23: wide + flat like the P&L chart
+  return card('Drawdown from the running peak (by day)', svgChart(pts, {type: 'area', h: 262, w: 1300, color: '#ef4444', maxLab: 10})) + foldCard('Largest drawdowns <small>click a header to sort</small>', t);   // Max 12-23 'fix chart size': the same size as the other full-width charts (h 262, w 1300)
 }
 
 // ═══ CALENDAR ═══ (like Tradervue reports/overview?subrep=cal: the open month big with week totals, the 12 months small)
