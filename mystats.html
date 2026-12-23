@@ -747,7 +747,7 @@ function viewDash(el) {
   h += recentBlock();
   h += '<div class="ms-grid2">' + card('Drawdown (' + rangeName() + ')', svgChart(ddPts, {type: 'area', h: 262, color: '#ef4444'})) +
     card((sh ? 'Net P&amp;L by month' : 'Average trade by day') + ' (' + rangeName() + ')', svgChart(sh ? monthPts(days, 'net') : avgPts, {h: 262})) + '</div>';
-  var recent = ROWS.slice(-12).reverse();
+  var recent = groupRows(ROWS).sort(function (a, b) { return a.dt < b.dt ? 1 : a.dt > b.dt ? -1 : 0; }).slice(0, 12);   // Max 12-23: one row per ticker-day
   var sy = groupBy(ROWS, function (t) { return t.s; }).sort(function (a, b) { return b.s.net - a.s.net; });
   h += '<div class="ms-grid2">' + card('Latest trades', tradeTable(recent, true)) +
     card('Best and worst symbols', groupTable(sy.slice(0, 6).concat(sy.length > 12 ? sy.slice(-6) : sy.slice(6)), 'Symbol', true)) + '</div>';
