@@ -604,9 +604,9 @@ toggleSide(false);
             <button class="rv-tab" id="btnNext3" onclick="stepAt(1, 'chartsBar')" title="Next trade (→ key)">Next ▶</button>
           </div>
         </div>
-        <div class="rv-row" style="grid-template-columns:1fr;">
-          <div class="rv-cbox"><div id="chartBox" class="rv-chart"></div>
-            <div id="dailyCell"><div id="dailyBox" class="rv-chart" style="display:none;"></div></div></div>
+        <div class="rv-row" style="grid-template-columns:1fr;background:var(--card);">
+          <div class="rv-cbox" style="width:100%;max-width:1180px;margin:0 auto;padding:12px 0;"><div id="chartBox" class="rv-chart" style="border-radius:8px;overflow:hidden;"></div>
+            <div id="dailyCell"><div id="dailyBox" class="rv-chart" style="display:none;border-radius:8px;overflow:hidden;"></div></div></div>
         </div>
         <div class="rv-row" id="baoRow" style="display:none;">
           <div class="rv-cbox"><div class="rv-clabel rv-bao-head"><span id="baoExecLabel">BAO executions</span></div><div id="baoExecBox" class="rv-chart"></div></div>
