@@ -997,6 +997,11 @@ var STRAT_AUTO = ['GAP_UP', 'RTH_SPIKE', 'SPIKE', 'PM_SPIKE', 'FIRST_RED_DAY', '
 function stratTags(t) { var L = TAG_SETS[0][1].concat(STRAT_AUTO); return (t.tags || []).filter(function (x) { return L.indexOf(x) >= 0; }); }
 function exitTags(t) { return (t.tags || []).filter(function (x) { return /^EXIT_/.test(x); }); }
 function otherTags(t) { var a = stratTags(t), b = exitTags(t); return (t.tags || []).filter(function (x) { return a.indexOf(x) < 0 && b.indexOf(x) < 0; }); }
+function shortList(a) {   // Max 12-23 "avoid long desc": the first one + "…", all of them on hover
+  if (!a.length) return '<td class="l"><span class="mut">—</span></td>';
+  var all = a.map(nice).join(' · ');
+  return '<td class="l" title="' + esc(all) + '" style="white-space:nowrap">' + esc(nice(a[0])) + (a.length > 1 ? ' <span class="mut">…</span>' : '') + '</td>';
+}
 function nice(x) { return String(x).replace(/^EXIT_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }); }
 function sval(x, k) { return k === 'tags' ? x.tags.join(' ') : k === 'note' ? (noteOf(x) || null) : k === 'strat' ? (stratTags(x).join(' ') || null) :
   k === 'exitr' ? (exitTags(x).join(' ') || null) : k === 'tm' ? (x.t || null) : x[k]; }
@@ -1010,7 +1015,7 @@ function tradeTable(rows, mini) {
     var sideB = (t.sd === 'L' || t.sd === 'M' ? '' : '<span class="ms-side s">Short</span>') + (t.sd === 'M' ? '<span class="ms-side s">Short</span> <span class="ms-side l">Long</span>' : t.sd === 'L' ? '<span class="ms-side l">Long</span>' : '') + (t.cnt > 1 ? ' <span class="mut">×' + t.cnt + '</span>' : '');
     if (!mini) {   // Max 12-23: Daily Review layout
       h += '<tr class="click" onclick="go(\'trade\',\'' + t.k + '\')"><td class="l">' + t.d + '</td><td class="l mut">' + (t.t || '') + '</td><td class="l"><b>' + esc(t.s) + '</b>' + note + '</td><td class="l">' + sideB + '</td>' +
-        '<td>' + Math.round(t.q).toLocaleString() + '</td><td><b>' + pn(t.n) + '</b></td><td class="l">' + (stratTags(t).map(nice).join(' · ') || '<span class="mut">—</span>') + '</td><td class="l">' + (exitTags(t).map(nice).join(' · ') || '<span class="mut">—</span>') + '</td>' +
+        '<td>' + Math.round(t.q).toLocaleString() + '</td><td><b>' + pn(t.n) + '</b></td>' + shortList(stratTags(t)) + shortList(exitTags(t)) +
         '<td>' + px(t.e) + '</td><td>' + px(t.xp) + '</td><td>' + (t.on ? 'overnight' : mins(t.h)) + '</td><td class="mut">' + usd(t.c) + '</td><td class="l ms-notecell" title="' + esc(noteOf(t)) + '">' + esc(noteOf(t)) + '</td><td class="l">' + otherTags(t).slice(0, 4).map(chip).join('') + (t.src === 'TV' ? '<span class="chip u">TV</span>' : '') + '</td></tr>';
       return;
     }
