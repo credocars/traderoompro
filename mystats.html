@@ -854,7 +854,7 @@ function viewRep(el) {
     h += '<div class="ms-grid2">' + card('Max position (shares)', groupChart(g) + groupTable(g, 'Shares')) + card('Max position ($)', groupChart(gu) + groupTable(gu, 'Size $')) + '</div>';
   } else if (SUB === 'time') {
     g = groupBy(R.slice().sort(function (a, b) { return a.mins - b.mins; }), function (t) { var m = Math.floor(t.mins / 30) * 30; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); });
-    h += card('Entry time (30 min)', groupChart(g, true)) + foldCard('Entry time · table', groupTable(g, 'Entry'));   // Max 12-23: table collapsed
+    h += '<div class="ms-grid2">' + card('Entry time (30 min)', groupChart(g)) + card('Entry time <small>click a header to sort</small>', '<div style="max-height:330px;overflow:auto">' + groupTable(g, 'Entry', false, true) + '</div>') + '</div>';   // Max 12-23: two columns like Tags
   } else if (SUB === 'weekday') {
     var DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     g = groupBy(R.slice().sort(function (a, b) { return a.dow - b.dow; }), function (t) { return DN[t.dow]; });
