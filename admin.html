@@ -12,7 +12,7 @@ firebase.initializeApp({apiKey:"AIzaSyC4hdBaS1sHam9OPSlv8yswbcwYAiBZyH4",authDom
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
+:root{--tbl-h:#94a3b8;--tbl-d:#cbd5e1;
   --bg:#0f1117;
   --panel:#161b27;
   --card:#1e2535;
@@ -108,8 +108,8 @@ body{display:flex;}
 .roster-search::placeholder{color:var(--t3);}
 
 .roster-table{width:100%;border-collapse:collapse;}
-.roster-table thead th{background:var(--card2);padding:11px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);white-space:nowrap;}
-.roster-table tbody td{padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--t1);vertical-align:middle;}
+.roster-table thead th{background:var(--card2);padding:11px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--tbl-h);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);white-space:nowrap;}
+.roster-table tbody td{padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--tbl-d);vertical-align:middle;}
 .roster-table tbody tr:last-child td{border-bottom:none;}
 .roster-table tbody tr:hover{background:rgba(255,255,255,.02);}
 

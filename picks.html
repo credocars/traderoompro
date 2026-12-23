@@ -12,7 +12,7 @@ firebase.initializeApp({apiKey:"AIzaSyC4hdBaS1sHam9OPSlv8yswbcwYAiBZyH4",authDom
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0f1117;--panel:#16203A;--card:#1e2535;--card2:#1a2030;--border:#243044;--border-hi:#2d3d57;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--t1:#f1f5f9;--t2:#94a3b8;--t3:#475569;--fg:#CBD5E1;--mute:#7C8AA5}
+:root{--tbl-h:#94a3b8;--tbl-d:#cbd5e1;--bg:#0f1117;--panel:#16203A;--card:#1e2535;--card2:#1a2030;--border:#243044;--border-hi:#2d3d57;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--t1:#f1f5f9;--t2:#94a3b8;--t3:#475569;--fg:#CBD5E1;--mute:#7C8AA5}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.45 Inter,system-ui,sans-serif}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 24px 6px}
 .title{font-size:24px;font-weight:800;letter-spacing:-.3px}.sub{color:var(--t2);font-size:13px;margin-top:2px;max-width:900px}
@@ -51,12 +51,14 @@ canvas{width:100%;height:300px;display:block}
 #imgView{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;align-items:center;justify-content:center;cursor:zoom-out}#imgView img{max-width:96vw;max-height:94vh;border-radius:8px}
 .saved{font-size:12px;color:var(--mute)}
 .res{margin-top:8px;font-size:13px;padding:6px 10px;border-radius:8px;background:var(--card2)}
-table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--card2);padding:9px 12px;text-align:left;font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--card2);padding:9px 12px;text-align:left;font-size:11px;color:var(--tbl-h);text-transform:uppercase;letter-spacing:.5px}
 td{padding:8px 12px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;vertical-align:top}.r{text-align:right}
 .box{background:var(--card);border:1px solid var(--border);border-radius:10px;margin:12px 24px;overflow:auto}
 .note{padding:10px 24px 24px;color:var(--mute);font-size:12.5px;max-width:1100px}
 #denied{display:none;padding:60px;text-align:center;color:var(--t2)}
 .box a,.cols a{color:#FDE68A;text-decoration:none;font-weight:600}
+
+td{color:var(--tbl-d);}   /* Max 12-23 site table rule */
 </style>
 </head>
 <body>

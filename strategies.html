@@ -13,7 +13,7 @@ firebase.initializeApp({apiKey:"AIzaSyC4hdBaS1sHam9OPSlv8yswbcwYAiBZyH4",authDom
 <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
+:root{--tbl-h:#94a3b8;--tbl-d:#cbd5e1;
   --bg:#0f1117;
   --panel:#161b27;
   --card:#1e2535;
@@ -109,8 +109,8 @@ body{display:flex;}
 .roster-search::placeholder{color:var(--t3);}
 
 .roster-table{width:100%;border-collapse:collapse;}
-.roster-table thead th{background:var(--card2);padding:11px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);white-space:nowrap;}
-.roster-table tbody td{padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--t1);vertical-align:middle;}
+.roster-table thead th{background:var(--card2);padding:11px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--tbl-h);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);white-space:nowrap;}
+.roster-table tbody td{padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--tbl-d);vertical-align:middle;}
 .roster-table tbody tr:last-child td{border-bottom:none;}
 .roster-table tbody tr:hover{background:rgba(255,255,255,.02);}
 
@@ -207,7 +207,7 @@ body{display:flex;}
 .rv-card-title{padding:14px 18px;border-bottom:1px solid var(--border);font-size:14px;font-weight:700;}
 .rv-scroll{overflow-x:auto;}
 .rv-table{width:100%;border-collapse:collapse;font-size:13px;}
-.rv-table th{background:var(--card2);padding:9px 12px;text-align:left;font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;border-bottom:1px solid var(--border);}
+.rv-table th{background:var(--card2);padding:9px 12px;text-align:left;font-size:11px;font-weight:700;color:var(--tbl-h);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;border-bottom:1px solid var(--border);}
 .rv-table td{padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap;font-variant-numeric:tabular-nums;}
 .rv-table tbody tr{cursor:default;}
 .rv-table tbody tr.click{cursor:pointer;}
@@ -329,8 +329,8 @@ body{display:flex;}
 .sl-more:hover{border-color:var(--cyan);}
 .sl-tbl-wrap{max-height:320px;overflow:auto;margin-top:8px;border:1px solid var(--border);border-radius:9px;}
 .sl-tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;}
-.sl-tbl th{position:sticky;top:0;background:var(--card2);color:var(--t3);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;text-align:left;padding:6px 8px;}
-.sl-tbl td{padding:6px 8px;border-top:1px solid var(--border);color:var(--t1);white-space:nowrap;}
+.sl-tbl th{position:sticky;top:0;background:var(--card2);color:var(--tbl-h);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;text-align:left;padding:6px 8px;}
+.sl-tbl td{padding:6px 8px;border-top:1px solid var(--border);color:var(--tbl-d);white-space:nowrap;}
 .sl-tbl .r{text-align:right;} .sl-tbl tr.click{cursor:pointer;} .sl-tbl tr.click:hover td{background:var(--card2);}
 .sl-foot{font-size:12px;color:var(--t3);margin:22px 0 40px;line-height:1.5;}
 @media (max-width:1100px){.sl-row{grid-template-columns:1fr;}.sl-chart{border-right:none;border-bottom:1px solid var(--border);}}
