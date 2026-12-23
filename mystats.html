@@ -250,6 +250,7 @@ body{display:flex;}
 .ms-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;text-transform:none;letter-spacing:0}.ms-nav a{padding:6px 12px;border-radius:7px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.08);color:var(--green);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}.ms-nav a:hover{background:rgba(34,197,94,.16)}.ms-nav-b{justify-content:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}.ms-chart-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ms-chart-note{text-align:right;margin:-2px 0 8px;font-size:11.5px;opacity:.85}
 .ms-quiet .ms-tile:not(:nth-child(1)):not(:nth-child(5)) .v,.ms-quiet .ms-tile:not(:nth-child(1)):not(:nth-child(5)) .v *{color:#cbd5e1!important;font-weight:700}   /* Max 12-23: P&L tiles keep their green / red */
 .ms-quiet .v .pos,.ms-quiet .v.pos{color:#8fd3a8!important}.ms-quiet .v .neg,.ms-quiet .v.neg{color:#e8a3a3!important}
+.ms-tagbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-6px 0 14px}.ms-tagx{display:inline-flex;align-items:center;gap:8px;background:#374151;color:#e5e7eb;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:600}.ms-tagx b{cursor:pointer;color:#cbd5e1;font-weight:700}.ms-tagx b:hover{color:#fca5a5}.ms-tagadd{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);color:var(--green);border-radius:6px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -399,7 +400,7 @@ firebase.auth().onAuthStateChanged(function(u) {
 
 // ═══ DATA ═══ traderoom/admin_review/my (my_stats_sync.py on the server) - instructors only (firebase-rules-v6)
 var ROOT = 'traderoom/admin_review', MY = ROOT + '/my';
-var ALL = [], BYKEY = {}, META = {}, NOTES = {}, UTAGS = {}, DAYN = {}, TVJ = null, FILLS = {}, BARS = {};
+var ALL = [], BYKEY = {}, META = {}, NOTES = {}, UTAGS = {}, HIDE = {}, DAYN = {}, TVJ = null, FILLS = {}, BARS = {};
 var F = {r: '90', from: '', to: '', sym: '', side: '', tag: '', time: '', hold: '', px: '', src: '', test: ''};
 var ROWS = [], VIEW = 'dash', SUB = 'ymd', TSORT = {k: 'dt', d: -1}, TPAGE = 0, JPAGE = 0, CHART = null, CHARTS = [], DAILY = {};
 var TV = 'https://www.tradingview.com/chart/qED1iZnl/?symbol=';
@@ -410,9 +411,9 @@ function startStats() {
   try { var s = JSON.parse(localStorage.getItem('ms_filters') || 'null'); if (s) F = Object.assign(F, s); } catch (e) {}
   document.getElementById('msView').innerHTML = '<div class="ms-empty">Loading your trades…</div>';
   Promise.all([db(MY + '/trades').get(), db(MY + '/meta').get(), db(ROOT + '/notes/_my').get(),
-               db(ROOT + '/notes/_mytags').get(), db(ROOT + '/notes/_myday').get()]).then(function (r) {
+               db(ROOT + '/notes/_mytags').get(), db(ROOT + '/notes/_myday').get(), db(ROOT + '/notes/_myhide').get().catch(function () { return {val: function () { return {}; }}; })]).then(function (r) {
     var tr = r[0].val() || {};
-    META = r[1].val() || {}; NOTES = r[2].val() || {}; UTAGS = r[3].val() || {}; DAYN = r[4].val() || {};
+    META = r[1].val() || {}; NOTES = r[2].val() || {}; UTAGS = r[3].val() || {}; DAYN = r[4].val() || {}; HIDE = (r[5] && r[5].val()) || {};
     ALL = Object.keys(tr).map(function (k) { var t = tr[k]; t.k = k; return prep(t); });
     ALL.sort(function (a, b) { return a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0; });
     BYKEY = {}; ALL.forEach(function (t) { BYKEY[t.k] = t; });
@@ -441,7 +442,43 @@ function prep(t) {
 function allTags(t) {
   var a = (t.tg || []).slice(), u = UTAGS[t.k];
   if (u) (Array.isArray(u) ? u : String(u).split(/[ ,]+/)).forEach(function (x) { if (x && a.indexOf(x) < 0) a.push(x); });
-  return a;
+  var hd = HIDE[t.k] || [];
+  return a.filter(function (x) { return hd.indexOf(x) < 0; });   // Max 12-23: tags you removed (x) stay hidden
+}
+// Max 12-23 (Tradervue style): tag chips with x + "Add tags +" under the trade title
+function utagList(k) { var u = UTAGS[k]; return u ? (Array.isArray(u) ? u.slice() : String(u).split(/[ ,]+/).filter(Boolean)) : []; }
+function saveTags(k, u, hd) {
+  return Promise.all([db(ROOT + '/notes/_mytags/' + k).set(u.length ? u : null), db(ROOT + '/notes/_myhide/' + k).set(hd.length ? hd : null)]).then(function () {
+    if (u.length) UTAGS[k] = u; else delete UTAGS[k];
+    if (hd.length) HIDE[k] = hd; else delete HIDE[k];
+    BYKEY[k].tags = allTags(BYKEY[k]); render();
+  }).catch(function (e) { toast('✗ ' + (e.message || e)); });
+}
+function addTags(k, txt) {
+  var u = utagList(k), hd = (HIDE[k] || []).slice();
+  String(txt || '').split(',').map(function (x) { return x.trim().replace(/\s+/g, '_'); }).filter(Boolean).forEach(function (x) {
+    var i = hd.indexOf(x); if (i >= 0) hd.splice(i, 1);
+    if (u.indexOf(x) < 0 && (BYKEY[k].tg || []).indexOf(x) < 0) u.push(x); });
+  return saveTags(k, u, hd);
+}
+function dropTag(k, x) {
+  var u = utagList(k), hd = (HIDE[k] || []).slice(), i = u.indexOf(x);
+  if (i >= 0) u.splice(i, 1);
+  if ((BYKEY[k].tg || []).indexOf(x) >= 0 && hd.indexOf(x) < 0) hd.push(x);
+  return saveTags(k, u, hd);
+}
+function showTagIn(k) {
+  var box = document.getElementById('tagAddBox'); if (!box) return;
+  box.innerHTML = '<input class="ms-in" id="tagIn" placeholder="tag, tag … (Enter)" style="width:200px">';
+  var inp = document.getElementById('tagIn'); inp.focus();
+  var done = false, go2 = function (save) { if (done) return; done = true; if (save && inp.value.trim()) addTags(k, inp.value); else render(); };
+  inp.onkeydown = function (e) { if (e.key === 'Enter') go2(true); if (e.key === 'Escape') go2(false); };
+  inp.onblur = function () { go2(true); };
+}
+function tagBar(t) {
+  return '<div class="ms-tagbar">' + allTags(t).map(function (x) {
+    return '<span class="ms-tagx">' + esc(String(x).replace(/_/g, ' ')) + '<b title="remove" onclick="dropTag(\'' + t.k + '\',\'' + esc(x).replace(/'/g, '') + '\')">×</b></span>'; }).join('') +
+    '<span id="tagAddBox"><button class="ms-tagadd" onclick="showTagIn(\'' + t.k + '\')">Add tags +</button></span></div>';
 }
 
 // ═══ FILTERS ═══
@@ -1027,7 +1064,8 @@ function viewTrade(el, key) {
     (prev ? '<button class="ms-btn" onclick="go(\'trade\',\'' + prev.k + '\')">‹ Prev</button>' : '') +
     (next ? '<button class="ms-btn" onclick="go(\'trade\',\'' + next.k + '\')">Next ›</button>' : '');
   // Max 12-22: the same nav sits in the chart card's title bar (right) and under the chart (right), styled as buttons
-  var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div></div>';   // Max 12-22: the nav buttons live in the chart card (top + bottom) only
+  var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div></div>';
+  h += tagBar(t);;   // Max 12-22: the nav buttons live in the chart card (top + bottom) only
   // Max 12-23: the ticker-day trades card on top was removed ("no needed this") - the tiles show the ticker-day
   // Max 12-23 "need full PNL stats for ticker": with 2+ trades the tiles are the WHOLE ticker-day (T), the Trade stats card stays per trade
   var T = t, nT = sibs.length;
