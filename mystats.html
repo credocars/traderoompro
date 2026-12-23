@@ -804,7 +804,7 @@ function groupBy(rows, f) {
 function groupTable(groups, label, click, compact) {   // compact (Max 12-23 Tags two columns): Tag / Trades / Net / Win % / Avg / PF
   if (!groups.length) return '<div class="ms-empty">No trades</div>';
   var mx = Math.max.apply(null, groups.map(function (g) { return Math.abs(g.s.net); })) || 1;
-  if (compact) return '<div class="ms-scroll"><table class="ms-tbl ms-plain"><thead><tr><th class="l">' + label + '</th><th>Trades</th><th>Net</th><th>Win %</th><th>Avg</th><th>PF</th></tr></thead><tbody>' + groups.map(function (g) { var s = g.s; return '<tr><td class="l">' + esc(g.k) + '</td><td>' + s.n + '</td><td>' + pn(s.net, 0) + '</td><td>' + f2(s.wr, 0) + '%</td><td>' + pn(s.avg) + '</td><td>' + f2(s.pf) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  if (compact) return '<div class="ms-scroll"><table class="ms-tbl ms-plain"><thead><tr><th class="l" style="cursor:pointer" onclick="sortTbl(this)">' + label + '</th><th style="cursor:pointer" onclick="sortTbl(this)">Trades</th><th style="cursor:pointer" onclick="sortTbl(this)">Net</th><th style="cursor:pointer" onclick="sortTbl(this)">Win %</th><th style="cursor:pointer" onclick="sortTbl(this)">Avg</th><th style="cursor:pointer" onclick="sortTbl(this)">PF</th></tr></thead><tbody>' + groups.map(function (g) { var s = g.s; return '<tr><td class="l">' + esc(g.k) + '</td><td>' + s.n + '</td><td>' + pn(s.net, 0) + '</td><td>' + f2(s.wr, 0) + '%</td><td>' + pn(s.avg) + '</td><td>' + f2(s.pf) + '</td></tr>'; }).join('') + '</tbody></table></div>';
   var h = '<div class="ms-scroll"><table class="ms-tbl"><thead><tr><th class="l">' + label + '</th><th>Trades</th><th>Net</th><th></th><th>Win %</th><th>Avg</th><th>Avg win</th><th>Avg loss</th><th>PF</th><th>Shares</th></tr></thead><tbody>';
   groups.forEach(function (g) {
     var s = g.s, w = Math.round(Math.abs(s.net) / mx * 90);
@@ -837,7 +837,7 @@ function viewRep(el) {
     h += '<div class="ms-grid2">' + card('Winning days (' + days.filter(function (d) { return d.net >= 0; }).length + ')', kv(stats(wd))) +
       card('Losing days (' + days.filter(function (d) { return d.net < 0; }).length + ')', kv(stats(ld))) + '</div>';
   } else if (SUB === 'drawdown') h += drawdownRep(R);
-  else if (SUB === 'tags') { g = groupBy(R, function (t) { return t.tags.length ? t.tags : '(no tag)'; }).sort(function (a, b) { return b.s.n - a.s.n; }); h += '<div class="ms-grid2">' + card('Net by tag <small>sorted by net · click a tag to filter</small>', hBars(g.slice(0, 30))) + card('Tags <small>a trade with 2 tags counts in both</small>', '<div style="max-height:620px;overflow:auto">' + groupTable(g, 'Tag', false, true) + '</div>') + '</div>'; }   // Max 12-23: two columns
+  else if (SUB === 'tags') { g = groupBy(R, function (t) { return t.tags.length ? t.tags : '(no tag)'; }).sort(function (a, b) { return b.s.n - a.s.n; }); h += '<div class="ms-grid2">' + card('Net by tag <small>sorted by net · click a tag to filter</small>', hBars(g.slice(0, 30))) + card('Tags <small>click a header to sort · a trade with 2 tags counts in both</small>', '<div style="max-height:620px;overflow:auto">' + groupTable(g, 'Tag', false, true) + '</div>') + '</div>'; }   // Max 12-23: two columns
   else if (SUB === 'setup') {
     g = groupBy(R, function (t) { var p = t.tags.filter(function (x) { return /^(GAP_UP|SPIKE|PM_SPIKE|FRD|DAY2)$/.test(x); }); return p.length ? p : 'NONE / unknown'; });
     var gc = groupBy(R, function (t) { return t.cat || null; }).sort(function (a, b) { return b.s.n - a.s.n; });
