@@ -1394,7 +1394,8 @@ function tradePnl(t, bars, fl) {
   var f0 = fl.filter(function (f) { return !f[1]; }), a = etS(t.d, f0[0][0]), z = etS(t.d, f0[f0.length - 1][0]);
   var inT = cand.filter(function (c) { return c.time >= a - 60 && c.time <= z; });
   var lo = inT.length ? Math.min.apply(null, inT.map(function (c) { return c.low; })) : null, hi = inT.length ? Math.max.apply(null, inT.map(function (c) { return c.high; })) : null;
-  setTile('tKept', best > 0 ? Math.round(vals[vals.length - 1] / best * 100) + '%' : '—',
+  var lastV = vals[vals.length - 1];   // 12-23: AIXI showed -888% (best +$3, ended -$27) -> a red finish = 0% kept
+  setTile('tKept', best > 0 ? (lastV <= 0 ? '0%' : Math.min(100, Math.round(lastV / best * 100)) + '%') : '—',
     lo != null && t.e ? 'low ' + px(lo) + ' (' + f2((lo / t.e - 1) * 100, 1) + '%) · high ' + px(hi) + ' (+' + f2((hi / t.e - 1) * 100, 1) + '%)' : '');
 }
 function dayPnl(t) {
