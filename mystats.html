@@ -1049,9 +1049,9 @@ function viewTrade(el, key) {
     '<div class="ms-tile" id="tKept"><div class="l">Kept of the best</div><div class="v">…</div><div class="s">low / high while in</div></div>' + '</div>';
   // big 1-min chart on its own row like Tradervue (Max 11-21), the daily chart under it
   h += '<div class="ms-card"><div class="ms-in1180"><h3 class="ms-chart-bar"><span style="display:flex;align-items:center;gap:10px;">' + esc(t.s) + '<span class="ms-rng" id="tfBtns">' +   // 1 / 2 / 5 / 15 min (Max 11-21)
-    [1, 2, 5, 15].map(function (m) { return '<button data-tf="' + m + '"' + (m === TF ? ' class="active"' : '') + '>' + m + ' min</button>'; }).join('') +
+    [1, 2, 5, 15, 'D'].map(function (m) { return '<button data-tf="' + m + '"' + (String(m) === String(TF) ? ' class="active"' : '') + '>' + (m === 'D' ? 'D' : m + ' min') + '</button>'; }).join('') +   // Max 12-23: D = the daily candles in the same chart
     '</span></span><span class="ms-nav">' + navBtns + '</span></h3><div class="ms-chart-note"><small id="chartNote">loading…</small></div><div id="tchart" class="ms-tchart ms-big"></div><div class="ms-nav ms-nav-b">' + navBtns + '</div></div></div>' +
-    '<details class="ms-card ms-fold" ontoggle="if (this.open && window.DFIT) setTimeout(DFIT, 60)"><summary><h3><span>▸ ' + esc(t.s) + ' · daily</span><small id="dchartNote">loading…</small></h3></summary><div class="ms-in1180"><div id="dchart" class="ms-tchart ms-mid"></div></div></details>';   // Max 12-22: collapsed
+    '';   // Max 12-23: the separate daily card removed - D is a timeframe of the chart   // Max 12-22: collapsed
   h += '<div class="ms-grid2" style="align-items:start"><details class="ms-card ms-fold"><summary><h3><span>▸ ' + (nT > 1 ? esc(t.s) + ' running P&amp;L (all trades)' : 'Trade running P&amp;L') + '</span><small>before costs, minute closes</small></h3></summary><div class="ms-in575"><div id="pchart" class="ms-pchart"></div></div></details>' +
     '<details class="ms-card ms-fold"><summary><h3><span>▸ Day running P&amp;L</span><small id="dpNote">all your trades that day</small></h3></summary><div class="ms-in575"><div id="dpchart" class="ms-pchart"></div></div></details></div>';   // Max 12-22: collapsed
   h += '<div class="ms-card"><h3><span>Executions' + (sibs.length > 1 ? ' <small style="text-transform:none;letter-spacing:0">all ' + sibs.length + ' trades in ' + esc(t.s) + ' that day</small>' : '') + '</span><span style="display:flex;gap:6px;">' +   // one full row like the Daily Review (Max 11-21)
@@ -1078,10 +1078,10 @@ function viewTrade(el, key) {
     if (!all.length) all = fl;
     var tot = {sd: t.sd, c: sibs.reduce(function (a, x) { return a + (+x.c || 0); }, 0), n: sibs.reduce(function (a, x) { return a + (+x.n || 0); }, 0)};
     if (t.src !== 'TV') { var ex = document.getElementById('execs'); ex.className = ''; ex.innerHTML = execTable(sibs.length > 1 ? tot : t, all); }
-    drawChart(t, r[1], all);
+    if (TF === 'D') showDaily(t, r[2]); else drawChart(t, r[1], all);
     Array.prototype.forEach.call(document.querySelectorAll('#tfBtns button'), function (bt) {
-      bt.onclick = function () { setTF(+bt.getAttribute('data-tf')); redrawChart(t, r[1], all); }; });
-    drawDaily(t, r[2]);
+      bt.onclick = function () { var v = bt.getAttribute('data-tf');
+        if (v === 'D') { setTF('D'); showDaily(t, r[2]); } else { setTF(+v); redrawChart(t, r[1], all); } }; });
     tradePnl(T, r[1], nT > 1 ? all : fl);   // Max 12-23: best / worst / kept + the running P&L of the whole ticker-day
     tradeStats(t, r[1], fl);
     dayPnl(t);
@@ -1187,13 +1187,19 @@ function ohlc(sym, tf, c, prev, pr) {
 }
 function volTxt(v) { return v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(2) + 'K' : String(Math.round(v)); }
 function loadZoneMy(day, sym) { return db(ROOT + '/zones/' + day + '/rows/' + fkeyJs(sym)).get().then(function (s) { return s.val(); }, function () { return null; }); }
-var TF = (function () { try { var v = +localStorage.getItem('ms_tf'); return [1, 2, 5, 15].indexOf(v) >= 0 ? v : 1; } catch (e) { return 1; } })();
+var TF = (function () { try { var r = localStorage.getItem('ms_tf'), v = +r; return r === 'D' ? 'D' : [1, 2, 5, 15].indexOf(v) >= 0 ? v : 1; } catch (e) { return 1; } })();
 function setTF(m) { TF = m; try { localStorage.setItem('ms_tf', String(m)); } catch (e) {}
-  Array.prototype.forEach.call(document.querySelectorAll('#tfBtns button'), function (bt) { bt.className = +bt.getAttribute('data-tf') === m ? 'active' : ''; }); }
+  Array.prototype.forEach.call(document.querySelectorAll('#tfBtns button'), function (bt) { bt.className = bt.getAttribute('data-tf') === String(m) ? 'active' : ''; }); }
+function dropDaily() { if (window.DCH) { var i = CHARTS.indexOf(window.DCH); if (i >= 0) CHARTS.splice(i, 1); try { window.DCH.remove(); } catch (e) {} window.DCH = null; } }
+function showDaily(t, d) {   // Max 12-23: the daily candles in the main chart box (D button)
+  if (CHART) { var i = CHARTS.indexOf(CHART); if (i >= 0) CHARTS.splice(i, 1); try { CHART.remove(); } catch (e) {} CHART = null; }
+  dropDaily(); document.getElementById('tchart').innerHTML = '';
+  drawDaily(t, d, 'tchart', 'chartNote');
+}
 function redrawChart(t, bars, fl) {   // keep the same time window when the timeframe changes
   var rng = null; try { rng = CHART && CHART.timeScale().getVisibleRange(); } catch (e) {}
   if (CHART) { var i = CHARTS.indexOf(CHART); if (i >= 0) CHARTS.splice(i, 1); try { CHART.remove(); } catch (e) {} CHART = null; }
-  document.getElementById('tchart').innerHTML = '';
+  dropDaily(); document.getElementById('tchart').innerHTML = '';
   drawChart(t, bars, fl);   // Max 12-19: a new timeframe opens with the same candle width (~180 candles around the entry), not the old time window
 }
 function drawChart(t, bars, fl, keepRange) {
@@ -1273,8 +1279,8 @@ function drawChart(t, bars, fl, keepRange) {
   } catch (e) {}
   note.innerHTML = 'ET · shaded = premarket / after hours · <span style="color:#f5c542">VWAP</span> · <span style="color:#3b5bdb">EMA 9</span> · <span style="color:#ff3b5c">▼ short / add</span> · <span style="color:#c6ff00">▲ cover</span> · wheel = zoom, drag = scroll';
 }
-function drawDaily(t, d) {
-  var box = document.getElementById('dchart'), note = document.getElementById('dchartNote');
+function drawDaily(t, d, boxId, noteId) {
+  var box = document.getElementById(boxId || 'dchart'), note = document.getElementById(noteId || 'dchartNote');
   if (!box) return;
   if (!d || !d.c || !window.LightweightCharts) {
     box.style.height = 'auto';
@@ -1282,6 +1288,7 @@ function drawDaily(t, d) {
     note.textContent = ''; return;
   }
   var LC = LightweightCharts, c = lcChart(box, false), cd = [], vd = [], idx = {};
+  window.DCH = c;
   d.d.forEach(function (day, i) { if (d.c[i] == null) return; idx[day] = cd.length;
     cd.push({time: day, open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i]});
     vd.push({time: day, value: d.v[i] || 0, color: d.c[i] >= d.o[i] ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)'}); });
