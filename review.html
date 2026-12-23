@@ -2830,7 +2830,9 @@ function showChart(t, scroll) {
     fm.sort(function (a, b) { return a.time - b.time; });
     LightweightCharts.createSeriesMarkers(cs, fm);
     var stp = stopFor(t, candles);                          // Max 12-23: the trade's stop on the chart
-    if (stp) cs.createPriceLine({price: stp.price, color: '#ef4444', lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: 'STOP'});
+    var stpUsd = stp && t.entry && t.shares ? Math.round((stp.price - +t.entry) * +t.shares) : null;   // Max 12-23 "STOP $480"
+    if (stp) cs.createPriceLine({price: stp.price, color: '#ef4444', lineWidth: 2, lineStyle: 2, axisLabelVisible: true,
+      title: 'STOP' + (stpUsd !== null ? ' $' + stpUsd.toLocaleString() : '')});
     baoExecChart(t, candles, vol, vwap, pf);
     baoOptimize(t, candles, vwap);
     // legend: SYM · 1  O H L C change, Volume, VWAP - follows the crosshair
@@ -2863,7 +2865,7 @@ function showChart(t, scroll) {
     var worst = pnl.length ? Math.min.apply(null, pnl.map(function (x) { return x.value; })) : null;
     var best = pnl.length ? Math.max.apply(null, pnl.map(function (x) { return x.value; })) : null;
     document.getElementById('chartNote').textContent = 'Red arrows = shorts / adds, green = covers, at their price. ' + 'Gold = VWAP from 04:00, dark blue = EMA 9. Shaded = premarket. ' +
-      (stp ? 'Red dashed = STOP ' + stp.price.toFixed(pf.precision) + ' (' + stp.why + '). ' : '') +
+      (stp ? 'Red dashed = STOP ' + stp.price.toFixed(pf.precision) + (stpUsd !== null ? ' = -$' + stpUsd.toLocaleString() + ' on ' + t.shares + ' sh' : '') + ' (' + stp.why + '). ' : '') +
       (pnl.length ? 'Running P&L: best ' + money(best) + ', worst ' + money(worst) + ' (before costs). ' : '') +
       (t.tags && t.tags.room ? 'Room ' + t.tags.room + '. ' : '') + (t.tags && t.tags.risk ? 'Runner risk ' + t.tags.risk + '. ' : '') +
       (t.mae_pct ? 'Worst move against: +' + t.mae_pct + '%.' : '');
