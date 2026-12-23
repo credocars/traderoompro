@@ -341,6 +341,10 @@ body{display:flex;}
 .rv-cbox{background:var(--card);min-width:0;}
 .rv-clabel{padding:8px 14px;font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;}
 .rv-chart{height:440px;position:relative;}
+.rv-tfbar{display:flex;align-items:center;gap:10px;}   /* Max 12-23: one chart with 1 min / D, like My Stats */
+.rv-tf{display:inline-flex;gap:4px;}
+.rv-tf button{background:#1e2433;border:1px solid var(--border);color:var(--t2);font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px;cursor:pointer;text-transform:none;letter-spacing:0;}
+.rv-tf button.active{background:rgba(34,197,94,.15);border-color:#22c55e;color:#22c55e;}
 .rv-legend{position:absolute;left:10px;top:6px;z-index:5;pointer-events:none;font-size:12px;line-height:1.55;color:#d1d4dc;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #131722;}
 .rv-legend .sym{font-weight:700;font-size:14px;color:#fff;margin-right:8px;}
 .rv-legend .k{color:#8a8f9c;margin:0 2px 0 6px;}
@@ -599,9 +603,10 @@ toggleSide(false);
             <button class="rv-tab" id="btnNext3" onclick="stepAt(1, 'chartsBar')" title="Next trade (→ key)">Next ▶</button>
           </div>
         </div>
-        <div class="rv-row">
-          <div class="rv-cbox"><div class="rv-clabel">1 minute</div><div id="chartBox" class="rv-chart"></div></div>
-          <div class="rv-cbox" id="dailyCell"><div class="rv-clabel">Daily</div><div id="dailyBox" class="rv-chart"></div></div>
+        <div class="rv-row" style="grid-template-columns:1fr;">
+          <div class="rv-cbox"><div class="rv-clabel rv-tfbar">Chart <span class="rv-tf" id="rvTf"><button data-tf="1">1 min</button><button data-tf="D">D</button></span></div>
+            <div id="chartBox" class="rv-chart"></div>
+            <div id="dailyCell"><div id="dailyBox" class="rv-chart" style="display:none;"></div></div></div>
         </div>
         <div class="rv-row" id="baoRow" style="display:none;">
           <div class="rv-cbox"><div class="rv-clabel rv-bao-head"><span id="baoExecLabel">BAO executions</span></div><div id="baoExecBox" class="rv-chart"></div></div>
@@ -2916,6 +2921,20 @@ function saveNote() {
     var keep = CUR; buildRows(); if (keep >= 0) { CUR = keep; Array.prototype.forEach.call(document.getElementById('tradeRows').children, function (r, k) { r.classList.toggle('sel', k === keep); }); }
   }).catch(function (e) { showToast('✗ Note not saved: ' + e.message + ' (publish firebase-rules-v6)'); });
 }
+var RV_TF = (function () { try { return localStorage.getItem('rv_tf') === 'D' ? 'D' : '1'; } catch (e) { return '1'; } })();
+function rvSetTf(v) {   // Max 12-23: one chart box - 1 min or D (daily), the choice remembered
+  RV_TF = v; try { localStorage.setItem('rv_tf', v); } catch (e) {}
+  var a = document.getElementById('chartBox'), b = document.getElementById('dailyBox');
+  a.style.display = v === 'D' ? 'none' : ''; b.style.display = v === 'D' ? '' : 'none';
+  [['chartBox', CHART], ['dailyBox', DCHART]].forEach(function (x) { var el = document.getElementById(x[0]); if (x[1] && el.clientWidth) x[1].applyOptions({width: el.clientWidth}); });
+  if (v === 'D' && DCHART) { try { var n = DCHART.timeScale().getVisibleLogicalRange(); if (!n || n.to - n.from < 5) DCHART.timeScale().fitContent(); } catch (e) {} }
+  Array.prototype.forEach.call(document.querySelectorAll('#rvTf button'), function (bt) { bt.classList.toggle('active', bt.getAttribute('data-tf') === v); });
+}
+function rvTfInit() {
+  Array.prototype.forEach.call(document.querySelectorAll('#rvTf button'), function (bt) { bt.onclick = function () { rvSetTf(bt.getAttribute('data-tf')); }; });
+  rvSetTf(RV_TF);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rvTfInit); else rvTfInit();
 window.addEventListener('resize', function () {
   [['chartBox', CHART], ['dailyBox', DCHART], ['pnlBox', PCHART], ['dayPnlBox', DPCHART], ['baoExecBox', BCHART]].forEach(function (x) { if (x[1]) x[1].applyOptions({width: document.getElementById(x[0]).clientWidth}); });
 });
