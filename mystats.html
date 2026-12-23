@@ -869,8 +869,8 @@ function ymdRep() {
   h += '<div class="ms-grid2">' + card('Trade distribution by day <small>' + MN3[YMD_M] + ' ' + YMD_Y + ' · click a day</small>', svgChart(dc, {h: 262, color: BAR_G, fmt: cntFmt})) +
     card('Performance by day of month <small>' + pn(ms.net, 0) + ' · ' + ms.n + ' trades · ' + f2(ms.wr, 0) + '% win</small>', svgChart(dn, {h: 262})) + '</div>';
   var days = byDay(mo).reverse();
-  h += card('Days of ' + MN3[YMD_M] + ' ' + YMD_Y, days.length ? '<div class="ms-scroll"><table class="ms-tbl"><thead><tr><th class="l">Day</th><th>Trades</th><th>Net</th><th>Win %</th><th>Shares</th></tr></thead><tbody>' +
-    days.map(function (x) { return '<tr class="click" onclick="go(\'day\',\'' + x.d + '\')"><td class="l">' + x.d + '</td><td>' + x.n + '</td><td>' + pn(x.net, 0) + '</td><td>' + f2(x.w / x.n * 100, 0) + '%</td><td>' + x.vol.toLocaleString() + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="ms-empty">No trades</div>');
+  h += '<details class="ms-card ms-fold"><summary><h3><span>▸ Days of ' + MN3[YMD_M] + ' ' + YMD_Y + '</span><small>' + days.length + ' days</small></h3></summary>' + (days.length ? '<div class="ms-scroll"><table class="ms-tbl"><thead><tr><th class="l">Day</th><th>Trades</th><th>Net</th><th>Win %</th><th>Shares</th></tr></thead><tbody>' +
+    days.map(function (x) { return '<tr class="click" onclick="go(\'day\',\'' + x.d + '\')"><td class="l">' + x.d + '</td><td>' + x.n + '</td><td>' + pn(x.net, 0) + '</td><td>' + f2(x.w / x.n * 100, 0) + '%</td><td>' + x.vol.toLocaleString() + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="ms-empty">No trades</div>') + '</details>';
   return h;
 }
 function overview(R) {
