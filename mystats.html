@@ -252,6 +252,7 @@ body{display:flex;}
 .ms-quiet .v .pos,.ms-quiet .v.pos{color:#8fd3a8!important}.ms-quiet .v .neg,.ms-quiet .v.neg{color:#e8a3a3!important}
 .ms-tagbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-6px 0 14px}.ms-tagx{display:inline-flex;align-items:center;gap:8px;background:#374151;color:#e5e7eb;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:600}.ms-tagx b{cursor:pointer;color:#cbd5e1;font-weight:700}.ms-tagx b:hover{color:#fca5a5}.ms-tagadd{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);color:var(--green);border-radius:6px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer}
 .ms-notecell{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t2,#cbd5e1);font-size:12.5px}
+.ms-rng-top{gap:6px;align-items:center}.ms-rng-top button{padding:8px 14px;border-radius:8px;font-size:13px}
 </style>
 </head>
 <body>
@@ -354,12 +355,13 @@ body{display:flex;}
       <button class="ms-tab" data-v="cal" onclick="go('cal')">Calendar</button>
       <button class="ms-tab" data-v="trades" onclick="go('trades')">Trades</button>
       <button class="ms-tab" data-v="journal" onclick="go('journal')">Journal</button>
-    </div>
-    <div class="ms-filters" id="msFilters">
-      <div class="ms-rng" id="fRange">
+      <div style="flex:1"></div>
+      <div class="ms-rng ms-rng-top" id="fRange">   <!-- Max 12-23: the range buttons in the top bar, separate like the tabs -->
         <button data-r="30">30D</button><button data-r="60">60D</button><button data-r="90">90D</button>
         <button data-r="ytd">YTD</button><button data-r="365">1Y</button><button data-r="all">All</button>
       </div>
+    </div>
+    <div class="ms-filters" id="msFilters">
       <input class="ms-in dt" type="date" id="fFrom" title="From"><input class="ms-in dt" type="date" id="fTo" title="To">
       <input class="ms-in sym" id="fSym" placeholder="Symbol" title="Symbol (starts with)">
       <select class="ms-sel" id="fSide" title="Side"><option value="">All sides</option><option value="S">Short</option><option value="L">Long</option></select>
@@ -563,6 +565,7 @@ function render(arg) {
   });
   CHARTS.forEach(function (c) { try { c.remove(); } catch (e) {} }); CHARTS = []; CHART = null;
   document.getElementById('msFilters').style.display = (VIEW === 'trade') ? 'none' : 'flex';
+  document.getElementById('fRange').style.display = (VIEW === 'trade') ? 'none' : 'flex';
   var el = document.getElementById('msView');
   var title = {dash: 'Dashboard', cal: 'Calendar', rep: 'Reports', trades: 'Trades', journal: 'Journal', trade: 'Trade', day: 'Day'}[VIEW] || 'My Stats';
   document.getElementById('viewTitle').textContent = 'My Stats · ' + title;
