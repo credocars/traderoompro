@@ -253,6 +253,7 @@ body{display:flex;}
 .ms-tagbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-6px 0 14px}.ms-tagx{display:inline-flex;align-items:center;gap:8px;background:#374151;color:#e5e7eb;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:600}.ms-tagx b{cursor:pointer;color:#cbd5e1;font-weight:700}.ms-tagx b:hover{color:#fca5a5}.ms-tagadd{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);color:var(--green);border-radius:6px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer}
 .ms-notecell{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t2,#cbd5e1);font-size:12.5px}
 .ms-rng-top{gap:6px;align-items:center}.ms-rng-top button{padding:8px 14px;border-radius:8px;font-size:13px}
+.ms-tagset{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.ms-tagset-l{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--t3);width:70px}.ms-tagp{background:transparent;border:1px solid var(--border);color:var(--t2);border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}.ms-tagp:hover{border-color:#64748b}.ms-tagp.on{background:#374151;border-color:#64748b;color:#e5e7eb}
 </style>
 </head>
 <body>
@@ -479,6 +480,19 @@ function showTagIn(k) {
   var done = false, go2 = function (save) { if (done) return; done = true; if (save && inp.value.trim()) addTags(k, inp.value); else render(); };
   inp.onkeydown = function (e) { if (e.key === 'Enter') go2(true); if (e.key === 'Escape') go2(false); };
   inp.onblur = function () { go2(true); };
+}
+// Max 12-23 "add tags strategies and exit rules": one-click preset tags (click = on / off), saved like any tag
+var TAG_SETS = [
+  ['Strategy', ['HOD', 'ZONE', 'PG', 'GAP_UP', 'PM_SPIKE', 'FIRST_RED_DAY', 'DAY2', 'VWAP_BOUNCE', 'RTH_SPIKE', 'A_PLUS']],
+  ['Exit', ['EXIT_TP', 'EXIT_STOP', 'EXIT_BE', 'EXIT_TREND', 'EXIT_VWAP', 'EXIT_HOLD_TIME', 'EXIT_GUARD', 'EXIT_MANUAL', 'EXIT_EOD']]
+];
+function toggleTag(k, x) { return allTags(BYKEY[k]).indexOf(x) >= 0 ? dropTag(k, x) : addTags(k, x); }
+function presetBar(t) {
+  var on = allTags(t);
+  return TAG_SETS.map(function (set) {
+    return '<div class="ms-tagset"><span class="ms-tagset-l">' + set[0] + '</span>' + set[1].map(function (x) {
+      return '<button class="ms-tagp' + (on.indexOf(x) >= 0 ? ' on' : '') + '" onclick="toggleTag(\'' + t.k + '\',\'' + x + '\')">' + x.replace(/_/g, ' ') + '</button>'; }).join('') + '</div>';
+  }).join('');
 }
 function tagBar(t) {
   return '<div class="ms-tagbar">' + allTags(t).map(function (x) {
@@ -1076,7 +1090,7 @@ function viewTrade(el, key) {
   // Max 12-22: the same nav sits in the chart card's title bar (right) and under the chart (right), styled as buttons
   var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div></div>';
   h += '<details class="ms-card ms-fold" id="notesFold"' + (window.NOTES_OPEN ? ' open' : '') + ' ontoggle="window.NOTES_OPEN = this.open"><summary><h3>▸ Notes and tags</h3></summary>' +
-    '<div style="margin-top:12px">' + tagBar(t) + '</div>' +   // Max 12-23: the tag chips (x / Add tags +) inside Notes and tags
+    '<div style="margin-top:12px">' + tagBar(t) + presetBar(t) + '</div>' +   // Max 12-23: the tag chips (x / Add tags +) inside Notes and tags
     '<textarea class="ms-note" id="tnote" placeholder="Your notes on this trade (only instructors see them)">' + esc(NOTES[t.k] || '') + '</textarea>' +
     '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="ms-btn" onclick="saveTrade(\'' + t.k + '\')">Save</button></div>' +
     (t.tvn ? '<h3 style="margin-top:14px">Tradervue notes</h3><pre class="ms-pre">' + esc(t.tvn) + '</pre>' : '') + '</details>';   // Max 12-23: notes + tags at the top
