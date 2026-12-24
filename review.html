@@ -651,6 +651,11 @@ toggleSide(false);
           </table>
         </div>
       </div>
+      <div class="rv-card" id="funnelCard">
+        <div class="rv-card-title rv-rule-head"><span id="funnelLabel">Signals — this day</span><span class="rv-rule-btns"><button class="rv-tab active" data-f="day" onclick="funnelScope('day')">This day</button><button class="rv-tab" data-f="all" onclick="funnelScope('all')">All days</button></span></div>
+        <div style="font-size:12px;color:var(--t2);margin:4px 0 8px;">MOMO stocks each test saw, and how far they got: <b>filtered</b> (the test's own filters: float, country …) → <b>watched</b> (no setup formed) → <b>signal</b> (the setup formed but an entry rule or the locate stopped it) → <b>traded</b>. Hover a number for the stocks.</div>
+        <div class="rv-scroll"><table class="rv-table ms-plain"><thead><tr><th>Test</th><th class="r">Stocks seen</th><th class="r">Filtered</th><th class="r">Watched</th><th class="r">Signal, not traded</th><th class="r">Traded</th><th class="r">Signals fired</th><th class="r">Trades</th><th class="r">Net</th><th>Why not traded (top)</th></tr></thead><tbody id="funnelRows"><tr><td colspan="10">loading…</td></tr></tbody></table></div>
+      </div>
       <div class="rv-card">
         <div class="rv-card-title rv-rule-head" id="ruleRowsTitle"><span id="ruleRowsLabel">By rule — this day</span><span class="rv-rule-btns" id="dayScopeBtns"><button class="rv-tab active" data-s="day" onclick="ruleScope('day', 'day')">By rule — this day</button><button class="rv-tab" data-s="all" onclick="ruleScope('day', 'all')">By rule — All time</button></span></div>
         <div class="rv-scroll"><table class="rv-table"><thead id="ruleRowsHead"><tr><th class="sk" data-k="testName">Test</th><th class="sk" data-k="ruleName">Rule</th><th class="r sk" data-k="n">Trades</th><th class="r sk" data-k="days">Days</th><th class="r sk" data-k="win">Win</th><th class="r sk" data-k="net">Net</th><th class="r sk" data-k="pfv">PF</th><th class="r sk" data-k="avg">Avg</th><th class="r sk" data-k="best">Best</th><th class="r sk" data-k="worst">Worst</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
@@ -1026,7 +1031,7 @@ function loadDay(d, then) {
     }).then(function () {
       return firebase.database().ref(ROOT + '/claude/' + d).get().then(function (cs) { CLAUDE = cs.val(); CLAUDE_OPEN = false; }, function () { CLAUDE = null; });
     }).then(function () {
-      buildCards(); buildClaude(); buildTestTabs(); buildRows(); buildRules();
+      buildCards(); buildClaude(); buildTestTabs(); buildRows(); buildRules(); buildFunnel();
       if (then) then();
     });
   });
@@ -2574,6 +2579,55 @@ function livePaperCard() {
       tr.appendChild(el('td', {cls: 'r ' + cls(s.p100 || 0)}, s.p100 === null ? '—' : money(s.p100)));
       tr.appendChild(el('td', {cls: 'r'}, zc(lo))); tr.appendChild(el('td', {cls: 'r'}, zc(hi)));
       b.appendChild(tr);
+    });
+  });
+}
+
+
+// Max 12-24: MOMO signal funnel per test (signal_funnel.py -> ROOT/funnel/<day>)
+var FUNNEL_ALL = null, FUNNEL_SCOPE = 'day';
+var FUN_TESTS = [['HODLIVE', 'HOD LIVE (real)', function (x) { return x.rule === 'HODLIVE'; }],
+                 ['ZONELIVE', 'ZONE LIVE (real)', function (x) { return x.rule === 'ZONELIVE'; }],
+                 ['PGLIVE', 'PG LIVE (real)', function (x) { return x.rule === 'PGLIVE'; }],
+                 ['HOD_PAPER', 'HOD ladder (paper, all rules)', function (x) { return x.test === 'HOD_LADDER'; }],
+                 ['PG_PAPER', 'PG playground (paper, all lines)', function (x) { return x.test === 'BAO_PLAYGROUND'; }]];
+function funnelScope(sc) {
+  FUNNEL_SCOPE = sc;
+  document.querySelectorAll('#funnelCard [data-f]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-f') === sc); });
+  buildFunnel();
+}
+function loadFunnel() {
+  if (FUNNEL_ALL) return Promise.resolve(FUNNEL_ALL);
+  return firebase.database().ref(ROOT + '/funnel').get().then(function (s) { FUNNEL_ALL = s.val() || {}; return FUNNEL_ALL; }, function () { FUNNEL_ALL = {}; return FUNNEL_ALL; });
+}
+function buildFunnel() {
+  var body = document.getElementById('funnelRows'); if (!body) return;
+  Promise.all([loadFunnel(), loadAllDays()]).then(function (r) {
+    var F = r[0], all = r[1].trades, days = FUNNEL_SCOPE === 'day' ? (F[DAY] ? [DAY] : []) : Object.keys(F).sort();
+    document.getElementById('funnelLabel').textContent = FUNNEL_SCOPE === 'day' ? 'Signals — ' + DAY :
+      'Signals — all days (' + days.length + (days.length ? ', ' + days[0] + ' .. ' + days[days.length - 1] : '') + ')';
+    body.innerHTML = '';
+    if (!days.length) { var er = el('tr'); er.appendChild(el('td', {colspan: 10, style: 'color:var(--t2);'}, 'no signal data for this day yet (it is filled after the session)')); body.appendChild(er); return; }
+    var inDays = {}; days.forEach(function (d) { inDays[d] = 1; });
+    FUN_TESTS.forEach(function (ft) {
+      var a = {stocks: 0, filtered: 0, waiting: 0, blocked: 0, traded: 0, entry_ok: 0}, why = {}, syms = {filtered: [], waiting: [], blocked: [], traded: []};
+      days.forEach(function (d) {
+        var t = ((F[d] || {}).tests || {})[ft[0]]; if (!t) return;
+        Object.keys(a).forEach(function (k) { a[k] += +t[k] || 0; });
+        Object.keys(t.why || {}).forEach(function (k) { why[k] = (why[k] || 0) + t.why[k]; });
+        Object.keys(t.syms || {}).forEach(function (sy) { var x = t.syms[sy]; (syms[x.stage] = syms[x.stage] || []).push((days.length > 1 ? d.slice(5) + ' ' : '') + sy + (x.why ? ' – ' + x.why : '')); });
+      });
+      var tr = all.filter(function (x) { return inDays[x._day] && ft[2](x) && keep(x); }), net = tr.reduce(function (q, x) { return q + (x.net || 0); }, 0);
+      var row = el('tr');
+      row.appendChild(el('td', {style: /real/.test(ft[1]) ? 'font-weight:700;' : ''}, ft[1]));
+      var cell = function (v, list) { var c = el('td', {cls: 'r'}, String(v)); if (list && list.length) c.title = list.slice(0, 40).join('\n') + (list.length > 40 ? '\n…' : ''); return c; };
+      row.appendChild(cell(a.stocks)); row.appendChild(cell(a.filtered, syms.filtered)); row.appendChild(cell(a.waiting, syms.waiting));
+      row.appendChild(cell(a.blocked, syms.blocked)); row.appendChild(cell(a.traded, syms.traded)); row.appendChild(cell(a.entry_ok));
+      row.appendChild(el('td', {cls: 'r'}, tr.length)); row.appendChild(el('td', {cls: 'r ' + cls(net)}, tr.length ? money(net) : '—'));
+      var top = Object.keys(why).filter(function (k) { return k.indexOf('filtered') !== 0; }).sort(function (p, q) { return why[q] - why[p]; }).slice(0, 3)
+        .map(function (k) { return k.replace(/^blocked: /, '').replace(/^waiting: /, '') + ' (' + why[k] + ')'; }).join(' · ');
+      row.appendChild(el('td', {style: 'white-space:normal;min-width:220px;max-width:420px;font-size:12px;color:var(--t2);'}, top || '—'));
+      body.appendChild(row);
     });
   });
 }
