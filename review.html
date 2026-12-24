@@ -1230,8 +1230,8 @@ function buildTestTabs() {
     b.onclick = function () { TEST_FILTER = t; buildTestTabs(); buildRows(); closeChart(); };
     box.appendChild(b);
   });
-  box.appendChild(el('span', {style: 'flex:0 0 12px;'}, ''));
-  [['ALL', 'All stocks'], ['yes', 'Shortable at IB'], ['no', 'Not shortable']].forEach(function (k) {
+  IB_FILTER = 'ALL';   // Max 12-24: Shortable at IB / Not shortable buttons hidden (All stocks alone is pointless, so the group is gone)
+  [].forEach(function (k) {
     var b = el('button', {cls: 'rv-tab' + (k[0] === IB_FILTER ? ' active' : '')}, k[1]);
     b.onclick = function () { IB_FILTER = k[0]; buildTestTabs(); buildRows(); closeChart(); };
     box.appendChild(b);
