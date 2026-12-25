@@ -656,6 +656,19 @@ toggleSide(false);
         <div style="font-size:12px;color:var(--t2);margin:4px 0 8px;">MOMO stocks each test saw, and how far they got: <b>filtered</b> (the test's own filters: float, country …) → <b>watched</b> (no setup formed) → <b>signal</b> (the setup formed but an entry rule or the locate stopped it) → <b>traded</b>. Hover a number for the stocks.</div>
         <div class="rv-scroll"><table class="rv-table ms-plain"><thead><tr><th>Test</th><th class="r">Stocks seen</th><th class="r">Filtered</th><th class="r">Watched</th><th class="r">Signal, not traded</th><th class="r">Traded</th><th class="r">Signals fired</th><th class="r">Trades</th><th class="r">Net</th><th>Why not traded (top)</th></tr></thead><tbody id="funnelRows"><tr><td colspan="10">loading…</td></tr></tbody></table></div>
       </div>
+      <div class="rv-card" id="longCard">
+        <div class="rv-card-title rv-rule-head"><span id="longLabel">LONG paper — this day</span><span class="rv-rule-btns"><button class="rv-tab active" data-l="day" onclick="longScope('day')">This day</button><button class="rv-tab" data-l="all" onclick="longScope('all')">All days</button></span></div>
+        <div style="font-size:12px;color:var(--t2);margin:4px 0 8px;">MOMO LONG stocks ($1–10, 150K+ sh, news today) → 10-sec micro pullback → buy the break of the pullback candle's high, stop under the pullback low, all out at 2R. <b>IB paper account only.</b> The exit rules and the study replay every entry / setup with other rules.</div>
+        <div id="longSummary" style="font-size:13px;margin:0 0 8px;"></div>
+        <div class="rv-card-title" style="font-size:13px;">Paper trades</div>
+        <div class="rv-scroll"><table class="rv-table ms-plain"><thead><tr><th>Day</th><th>In</th><th>Symbol</th><th>Bucket</th><th class="r">Entry</th><th class="r">Stop</th><th class="r">Target</th><th class="r">Exit</th><th>Why</th><th class="r">R</th><th class="r">$ (100 sh)</th><th class="r">Pullback</th></tr></thead><tbody id="longTrades"></tbody></table></div>
+        <div class="rv-card-title" style="font-size:13px;margin-top:10px;">Exit rules — the same entries, other exits</div>
+        <div class="rv-scroll"><table class="rv-table ms-plain"><thead><tr><th>Exit rule</th><th class="r">Trades</th><th class="r">Win</th><th class="r">Total R</th><th class="r">$ per 100 sh</th></tr></thead><tbody id="longExits"></tbody></table></div>
+        <div class="rv-card-title" style="font-size:13px;margin-top:10px;">Entry study — best move up (MFE) / worst move down (MAE) after the entry</div>
+        <div class="rv-scroll"><table class="rv-table ms-plain"><thead><tr><th>Bucket</th><th class="r">Entries</th><th class="r">MFE 1 min</th><th class="r">MAE 1 min</th><th class="r">MFE 3 min</th><th class="r">MAE 3 min</th><th class="r">MFE 5 min</th><th class="r">MAE 5 min</th></tr></thead><tbody id="longEntries"></tbody></table></div>
+        <div class="rv-card-title" style="font-size:13px;margin-top:10px;" id="longStudyLabel">Study — best entry × stop × exit (all setups)</div>
+        <div class="rv-scroll"><table class="rv-table ms-plain"><thead><tr><th>Entry</th><th>Stop</th><th>Exit</th><th class="r">Trades</th><th class="r">Win</th><th class="r">Avg R</th><th class="r">Total R</th><th class="r">PF</th><th class="r">$ per 100 sh</th></tr></thead><tbody id="longStudy"></tbody></table></div>
+      </div>
       <div class="rv-card">
         <div class="rv-card-title rv-rule-head" id="ruleRowsTitle"><span id="ruleRowsLabel">By rule — this day</span><span class="rv-rule-btns" id="dayScopeBtns"><button class="rv-tab active" data-s="day" onclick="ruleScope('day', 'day')">By rule — this day</button><button class="rv-tab" data-s="all" onclick="ruleScope('day', 'all')">By rule — All time</button></span></div>
         <div class="rv-scroll"><table class="rv-table"><thead id="ruleRowsHead"><tr><th class="sk" data-k="testName">Test</th><th class="sk" data-k="ruleName">Rule</th><th class="r sk" data-k="n">Trades</th><th class="r sk" data-k="days">Days</th><th class="r sk" data-k="win">Win</th><th class="r sk" data-k="net">Net</th><th class="r sk" data-k="pfv">PF</th><th class="r sk" data-k="avg">Avg</th><th class="r sk" data-k="best">Best</th><th class="r sk" data-k="worst">Worst</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
@@ -1031,7 +1044,7 @@ function loadDay(d, then) {
     }).then(function () {
       return firebase.database().ref(ROOT + '/claude/' + d).get().then(function (cs) { CLAUDE = cs.val(); CLAUDE_OPEN = false; }, function () { CLAUDE = null; });
     }).then(function () {
-      buildCards(); buildClaude(); buildTestTabs(); buildRows(); buildRules(); buildFunnel();
+      buildCards(); buildClaude(); buildTestTabs(); buildRows(); buildRules(); buildFunnel(); buildLong();
       if (then) then();
     });
   });
@@ -2590,7 +2603,9 @@ var FUN_TESTS = [['HODLIVE', 'HOD LIVE (real)', function (x) { return x.rule ===
                  ['ZONELIVE', 'ZONE LIVE (real)', function (x) { return x.rule === 'ZONELIVE'; }],
                  ['PGLIVE', 'PG LIVE (real)', function (x) { return x.rule === 'PGLIVE'; }],
                  ['HOD_PAPER', 'HOD ladder (paper, all rules)', function (x) { return x.test === 'HOD_LADDER'; }],
-                 ['PG_PAPER', 'PG playground (paper, all lines)', function (x) { return x.test === 'BAO_PLAYGROUND'; }]];
+                 ['PG_PAPER', 'PG playground (paper, all lines)', function (x) { return x.test === 'BAO_PLAYGROUND'; }],
+                 ['HYBRID', 'HYBRID (your picks, real - counts only)', function () { return false; }],
+                 ['LONG_PAPER', 'LONG micro pullback (paper)', function () { return false; }]];   // Max 12-25
 function funnelScope(sc) {
   FUNNEL_SCOPE = sc;
   document.querySelectorAll('#funnelCard [data-f]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-f') === sc); });
@@ -2629,6 +2644,72 @@ function buildFunnel() {
       row.appendChild(el('td', {style: 'white-space:normal;min-width:220px;max-width:420px;font-size:12px;color:var(--t2);'}, top || '—'));
       body.appendChild(row);
     });
+  });
+}
+
+// Max 12-25: LONG paper (long_paper.py + long_study.py -> long_report.py -> ROOT/long)
+var LONG_ALL = null, LONG_SCOPE = 'day';
+function longScope(sc) {
+  LONG_SCOPE = sc;
+  document.querySelectorAll('#longCard [data-l]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-l') === sc); });
+  buildLong();
+}
+function loadLong() {
+  if (LONG_ALL) return Promise.resolve(LONG_ALL);
+  return firebase.database().ref(ROOT + '/long').get().then(function (s) { LONG_ALL = s.val() || {}; return LONG_ALL; }, function () { LONG_ALL = {}; return LONG_ALL; });
+}
+function buildLong() {
+  if (!document.getElementById('longCard')) return;
+  loadLong().then(function (L) {
+    var D = L.days || {}, days = LONG_SCOPE === 'day' ? (D[DAY] ? [DAY] : []) : Object.keys(D).sort();
+    document.getElementById('longLabel').textContent = LONG_SCOPE === 'day' ? 'LONG paper — ' + DAY : 'LONG paper — all days (' + days.length + ')';
+    var arr = function (v) { return Array.isArray(v) ? v : (v ? Object.keys(v).map(function (k) { return v[k]; }) : []); };
+    var trades = [], entries = [], cand = 0, setups = 0, skipped = 0;
+    days.forEach(function (d) { var x = D[d] || {}; trades = trades.concat(arr(x.trades)); entries = entries.concat(arr(x.entries)); cand += +x.candidates || 0; setups += +x.setups || 0; skipped += +x.skipped || 0; });
+    var net = trades.reduce(function (q, x) { return q + (+x.pnl || 0); }, 0), wins = trades.filter(function (x) { return (+x.pnl || 0) > 0; }).length;
+    var sm = document.getElementById('longSummary');
+    sm.textContent = days.length ? (cand + ' candidate stocks · ' + setups + ' pullback setups · ' + skipped + ' skipped · ' + trades.length + ' paper trades' + (trades.length ? ' · win ' + Math.round(100 * wins / trades.length) + '% · net ' + money(net) + ' (100 sh)' : '')) : 'no LONG paper data for this day yet (filled after the session)';
+    var tb = document.getElementById('longTrades'); tb.innerHTML = '';
+    trades.slice().sort(function (p, q) { return String(q.day + q.entry_time).localeCompare(String(p.day + p.entry_time)); }).slice(0, 60).forEach(function (x) {
+      var tr = el('tr'), td = function (v, c) { tr.appendChild(el('td', c ? {cls: c} : null, v === undefined || v === null ? '' : String(v))); };
+      td(String(x.day || '').slice(5)); td(x.entry_time); tr.appendChild(el('td', null, ''));
+      tr.lastChild.appendChild(el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + x.symbol, target: '_blank'}, x.symbol));
+      td(x.bucket); td(x.entry, 'r'); td(x.stop, 'r'); td(x.target, 'r'); td(x.exit, 'r'); td(x.why);
+      td(x.R, 'r ' + cls(+x.R)); td(money(+x.pnl || 0), 'r ' + cls(+x.pnl)); td((x.pb_bars || '') + (x.depth !== undefined && x.depth !== null ? ' / ' + Math.round(100 * x.depth) + '%' : ''), 'r');
+      tb.appendChild(tr);
+    });
+    if (!trades.length) { var e0 = el('tr'); e0.appendChild(el('td', {colspan: 12, style: 'color:var(--t2);'}, 'no paper trades')); tb.appendChild(e0); }
+    var ex = {};
+    if (LONG_SCOPE === 'all' && L.exits_all) arr(L.exits_all).forEach(function (r) { ex[r.rule] = r; });
+    else days.forEach(function (d) { arr((D[d] || {}).exits).forEach(function (r) { var a = ex[r.rule] = ex[r.rule] || {rule: r.rule, n: 0, winN: 0, R: 0, usd: 0}; a.n += +r.n || 0; a.winN += (+r.win || 0) * (+r.n || 0) / 100; a.R += +r.R || 0; a.usd += +r.usd || 0; }); });
+    var eb = document.getElementById('longExits'); eb.innerHTML = '';
+    Object.keys(ex).map(function (k) { var r = ex[k]; if (r.winN !== undefined) r.win = r.n ? Math.round(100 * r.winN / r.n) : 0; return r; })
+      .sort(function (p, q) { return (+q.R || 0) - (+p.R || 0); }).forEach(function (r) {
+        var tr = el('tr'); tr.appendChild(el('td', {style: 'font-weight:700;'}, r.rule)); tr.appendChild(el('td', {cls: 'r'}, String(r.n)));
+        tr.appendChild(el('td', {cls: 'r'}, Math.round(+r.win || 0) + '%')); tr.appendChild(el('td', {cls: 'r ' + cls(+r.R)}, (+r.R || 0).toFixed(2)));
+        tr.appendChild(el('td', {cls: 'r ' + cls(+r.usd)}, money(+r.usd || 0))); eb.appendChild(tr);
+      });
+    if (!Object.keys(ex).length) { var e1 = el('tr'); e1.appendChild(el('td', {colspan: 5, style: 'color:var(--t2);'}, 'no exit data yet (each entry is followed 15 min)')); eb.appendChild(e1); }
+    var by = {}; entries.forEach(function (x) { (by[x.bucket || '?'] = by[x.bucket || '?'] || []).push(x); });
+    var nb = document.getElementById('longEntries'); nb.innerHTML = '';
+    var avg = function (rs, k) { var v = rs.map(function (x) { return +x[k]; }).filter(function (v) { return !isNaN(v); }); return v.length ? (v.reduce(function (a, b) { return a + b; }, 0) / v.length).toFixed(3) : '—'; };
+    Object.keys(by).sort().forEach(function (k) {
+      var rs = by[k], tr = el('tr'); tr.appendChild(el('td', null, k)); tr.appendChild(el('td', {cls: 'r'}, String(rs.length)));
+      ['mfe_1m', 'mae_1m', 'mfe_3m', 'mae_3m', 'mfe_5m', 'mae_5m'].forEach(function (c) { tr.appendChild(el('td', {cls: 'r ' + (c.indexOf('mfe') === 0 ? 'pos' : 'neg')}, avg(rs, c))); });
+      nb.appendChild(tr);
+    });
+    if (!entries.length) { var e2 = el('tr'); e2.appendChild(el('td', {colspan: 8, style: 'color:var(--t2);'}, 'no entries yet')); nb.appendChild(e2); }
+    var st = L.study || {}, sb = document.getElementById('longStudy'); sb.innerHTML = '';
+    document.getElementById('longStudyLabel').textContent = 'Study — best entry × stop × exit (all setups' + (st.file ? ', ' + st.file + ', ' + (st.updated || '') : '') + ')';
+    arr(st.rows).slice(0, 15).forEach(function (r) {
+      var tr = el('tr');
+      [r.entry, r.stop, r.exit].forEach(function (v) { tr.appendChild(el('td', null, String(v))); });
+      tr.appendChild(el('td', {cls: 'r'}, String(r.trades))); tr.appendChild(el('td', {cls: 'r'}, r.win_pct + '%'));
+      tr.appendChild(el('td', {cls: 'r ' + cls(+r.avg_R)}, String(r.avg_R))); tr.appendChild(el('td', {cls: 'r ' + cls(+r.total_R)}, String(r.total_R)));
+      tr.appendChild(el('td', {cls: 'r'}, String(r.pf))); tr.appendChild(el('td', {cls: 'r ' + cls(+r.usd_100sh)}, money(+r.usd_100sh || 0)));
+      sb.appendChild(tr);
+    });
+    if (!arr(st.rows).length) { var e3 = el('tr'); e3.appendChild(el('td', {colspan: 9, style: 'color:var(--t2);'}, 'no study yet - it needs a few days of setups (long_study.py runs after each session)')); sb.appendChild(e3); }
   });
 }
 
