@@ -3855,7 +3855,12 @@ function labCard(box, x, n, total) {
     tr.appendChild(el('td', null, (q.in || '').slice(0, 5) + '→' + (q.out || '').slice(0, 5))); tr.appendChild(el('td', {cls: cls(q.net)}, money(q.net) + ' · ' + (q.shares || '') + ' sh @ ' + px(q.entry))); tb.appendChild(tr); });
   if (tb.children.length) colA.appendChild(tb);
   colA.appendChild(el('div', {style: 'font-weight:700;margin:6px 0 3px;'}, 'Claude'));
-  colA.appendChild(el('div', {style: 'color:var(--t1);line-height:1.45;'}, x.note || ''));
+  var nb = el('div', {style: 'color:var(--t1);line-height:1.5;'});   // Max 12-26: short labelled lines (Stock / Yardstick / Tests / Verdict / Idea)
+  String(x.note || '').split('\n').forEach(function (ln) { var m = ln.match(/^(\w+): (.*)$/), d = el('div', {style: 'margin-bottom:3px;'});
+    if (m) { d.appendChild(el('b', {style: 'display:inline-block;min-width:78px;color:' + (m[1] === 'Verdict' ? (LAB_COL[x.verdict] || 'var(--t1)') : 'var(--t2)') + ';'}, m[1])); d.appendChild(document.createTextNode(m[2])); }
+    else d.textContent = ln;
+    nb.appendChild(d); });
+  colA.appendChild(nb);
   colB.appendChild(el('div', {style: 'font-weight:700;margin:6px 0 3px;'}, 'Max'));
   var k = labKey(x.sym), nt = LAB.notes[k] || {};
   var ta = el('textarea', {rows: 6, style: 'width:100%;box-sizing:border-box;background:var(--card2);color:var(--t1);border:1px solid var(--border-hi);border-radius:8px;padding:8px;font:inherit;', placeholder: 'your note: right / wrong to play or skip, what you saw…'});
