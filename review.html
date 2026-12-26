@@ -3832,7 +3832,8 @@ function labCard(box, x, n, total) {
   [['1', '1 min'], ['2', '2 min'], ['5', '5 min'], ['15', '15 min']].forEach(function (o) { var b = el('button', {cls: LAB.tf === o[0] ? 'active' : ''}, o[1]);
     b.onclick = function () { LAB.tf = o[0]; buildLab(); }; tfb.appendChild(b); });
   c.appendChild(tfb);
-  var cb = el('div', {style: 'width:100%;height:440px;padding:8px 14px 0;box-sizing:border-box;'}); c.appendChild(cb);
+  var cw = el('div', {style: 'width:100%;max-width:1180px;margin:0 auto;padding:12px 0;'}); c.appendChild(cw);   // the Daily Review chart size
+  var cb = el('div', {cls: 'rv-chart', style: 'border-radius:8px;overflow:hidden;'}); cw.appendChild(cb);
   var side = el('div', {style: 'display:flex;gap:18px;flex-wrap:wrap;padding:12px 14px 14px;font-size:13px;'}); c.appendChild(side);
   var colA = el('div', {style: 'flex:1 1 420px;min-width:300px;'}), colB = el('div', {style: 'flex:1 1 420px;min-width:300px;'});
   side.appendChild(colA); side.appendChild(colB);
@@ -3874,7 +3875,7 @@ function labChart(boxEl, x) {
       pv += (b.h[i] + b.l[i] + b.c[i]) / 3 * (b.v[i] || 0); vv += b.v[i] || 0; if (vv) vw.push({time: tm, value: pv / vv}); }
     var ag = rvAgg({candles: cs, vol: vol, vwap: vw}, +LAB.tf); cs = ag.candles; vol = ag.vol; vw = ag.vwap;
     var S = (+LAB.tf || 1) * 60, snap = function (t) { return Math.floor(t / S) * S; };
-    var o = chartOpts(432); o.timeScale = {timeVisible: true, secondsVisible: false, borderColor: '#2a2e39'};
+    var o = chartOpts(440); o.timeScale = {timeVisible: true, secondsVisible: false, borderColor: '#2a2e39'};
     var ch = LightweightCharts.createChart(boxEl, o); LAB.charts.push(ch);
     var pf = priceFmt(cs[cs.length - 1].close);
     var v = ch.addSeries(LightweightCharts.HistogramSeries, {priceFormat: {type: 'volume'}, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false});
