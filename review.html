@@ -3740,7 +3740,16 @@ function lxMae(box, all) {
   b.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, '"past its stop → ended" = trades that went deeper than the stop and what they finally made with no stop: positive = the stop would have cost money on them. Paper fills are simulated; MAE is computed from mae_pct x entry x shares.'));
 }
 // ===== Patterns (Max 12-22, stock journal journal.db -> admin_review/journal): heatmaps by float / gap / price / time =====
-var PT = {doc: null, real: 'all', strat: 'ALL', y: 'float'};
+var PT = {doc: null, real: 'all', strat: 'ALL', y: 'float', by: 'rule'};
+var PT_RULE = {HOD: 'HOD', RED: 'ZONE', PG: 'PG', BAO: 'BAO_ALL', SPIKE: 'SPIKE', MAXA: 'MAX-A', SR: 'SR', BAOX: 'BAOX', TWIN: 'Ladder twin', LIVE: 'Other live', OTHER: 'Other'};
+function ptRule(s) {   // Max 12-26 "change by Rules. I want see HOD/ZONE/PG": the live test + its paper rules in one row
+  var b = String(s || '').toUpperCase().replace(/[\s_]*\(REAL\)$/, '');
+  if (/^(HODLIVE|HOD_LIVE|HOD LIVE|ENGINE_HOD)$/.test(b)) return 'HOD';
+  if (/^(ZONELIVE|ZONE_LIVE|ZONE LIVE|ENGINE_ZONE)$/.test(b)) return 'ZONE';
+  if (/^(PGLIVE|PG_LIVE|PG LIVE|ENGINE_PG)$/.test(b)) return 'PG';
+  if (/^(ZRLIVE|ZR_LIVE|ZR LIVE)$/.test(b) || b === 'BAOALL_ZR') return 'ZR';
+  return PT_RULE[fam(s, '')] || 'Other';
+}
 var PT_DIMS = {
   float: ['Float', 9, [1, 5, 10, 50], ['<1M', '1-5M', '5-10M', '10-50M', '50M+']],
   gap: ['Gap % over prev close', 10, [20, 50, 100, 200], ['<20%', '20-50%', '50-100%', '100-200%', '200%+']],
@@ -3758,23 +3767,32 @@ function buildPatterns() {
   box.appendChild(el('div', {cls: 'st-note', style: 'margin-bottom:8px;'}, 'From the stock journal (journal.db), updated ' + (D.updated || '?') + ' ET, since ' + (D.since || '') + '. ' + T.length + ' closed rounds, paper + real. Small cells are hints only. PRIVATE.'));
   var bar = el('div', {cls: 'st-bar'}); box.appendChild(bar);
   seg(bar, [['all', 'Paper + real'], ['real', 'Real money'], ['paper', 'Paper']], PT.real, function (v) { PT.real = v; buildPatterns(); });
+  seg(bar, [['rule', 'by rule'], ['strat', 'by strategy']], PT.by, function (v) { PT.by = v; buildPatterns(); });
   seg(bar, Object.keys(PT_DIMS).filter(function (k) { return k !== 'mae'; }).map(function (k) { return [k, 'by ' + PT_DIMS[k][0].toLowerCase()]; }).concat([['mae', 'by worst open loss']]), PT.y, function (v) { PT.y = v; buildPatterns(); });
   var rows = T.filter(function (r) { return PT.real === 'all' || (PT.real === 'real') === !!r[3]; });
-  var strats = {}; rows.forEach(function (r) { var s = strats[r[2]] = strats[r[2]] || {n: 0, net: 0}; s.n++; s.net += r[4] || 0; });
-  var order = Object.keys(strats).filter(function (k) { return strats[k].n >= 3; }).sort(function (a, b) { return strats[b].n - strats[a].n; });
+  var key = function (r) { return PT.by === 'rule' ? ptRule(r[2]) : r[2]; }, members = {};
+  rows.forEach(function (r) { var m = members[key(r)] = members[key(r)] || {}; m[r[2]] = (m[r[2]] || 0) + 1; });
+  var strats = {}; rows.forEach(function (r) { var s = strats[key(r)] = strats[key(r)] || {n: 0, net: 0}; s.n++; s.net += r[4] || 0; });
+  var RORD = ['HOD', 'ZONE', 'PG', 'ZR'];
+  var order = Object.keys(strats).filter(function (k) { return PT.by === 'rule' || strats[k].n >= 3; }).sort(function (a, b) {
+    var ia = RORD.indexOf(a), ib = RORD.indexOf(b); if (PT.by === 'rule' && (ia >= 0 || ib >= 0)) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    return strats[b].n - strats[a].n; });
   var dim = PT_DIMS[PT.y], labels = dim[3].concat(['?']);
   var cell = {}; rows.forEach(function (r) { var v = r[dim[1]]; if (PT.y === 'mae' && v !== null && v !== undefined) v = Math.abs(v);
     var b = PT.y === 'time' ? ptBand(r[5] || null, dim[2], dim[3]) : ptBand(v === null || v === undefined ? null : +v, dim[2], dim[3]);
-    var k = r[2] + '|' + b, c = cell[k] = cell[k] || {n: 0, net: 0, w: 0}; c.n++; c.net += r[4] || 0; if ((r[4] || 0) > 0) c.w++;
+    var k = key(r) + '|' + b, c = cell[k] = cell[k] || {n: 0, net: 0, w: 0}; c.n++; c.net += r[4] || 0; if ((r[4] || 0) > 0) c.w++;
     var t = cell['ALL|' + b] = cell['ALL|' + b] || {n: 0, net: 0, w: 0}; t.n++; t.net += r[4] || 0; if ((r[4] || 0) > 0) t.w++; });
   var maxAbs = 1; Object.keys(cell).forEach(function (k) { if (k.indexOf('ALL|') !== 0) maxAbs = Math.max(maxAbs, Math.abs(cell[k].net)); });
   // heatmap
-  var c1 = card(box, 'Net $ by strategy x ' + dim[0].toLowerCase() + ' (cell = net · trades · win %)');
-  var tbl = el('table', {cls: 'rv-table pt-heat'}), hr = el('tr'); hr.appendChild(el('th', null, 'Strategy'));
+  var c1 = card(box, 'Net $ by ' + (PT.by === 'rule' ? 'rule' : 'strategy') + ' x ' + dim[0].toLowerCase() + ' (cell = net · trades · win %)');
+  var tbl = el('table', {cls: 'rv-table pt-heat'}), hr = el('tr'); hr.appendChild(el('th', null, PT.by === 'rule' ? 'Rule' : 'Strategy'));
   labels.forEach(function (l) { hr.appendChild(el('th', {cls: 'r'}, l)); }); hr.appendChild(el('th', {cls: 'r'}, 'Total'));
   var th = el('thead'); th.appendChild(hr); tbl.appendChild(th); var tb = el('tbody'); tbl.appendChild(tb);
   order.concat(['ALL']).forEach(function (s) {
-    var tr = el('tr'); tr.appendChild(el('td', {style: 'white-space:nowrap;font-weight:' + (s === 'ALL' ? 800 : 600) + ';'}, s === 'ALL' ? 'All shown' : s + (/LIVE$/.test(s) ? ' (REAL)' : '')));
+    var tr = el('tr'), mem = members[s] ? Object.keys(members[s]).sort().map(function (m) { return m + ' ' + members[s][m]; }).join(', ') : '';
+    var tdn = el('td', {style: 'white-space:nowrap;font-weight:' + (s === 'ALL' ? 800 : 600) + ';', title: mem}, s === 'ALL' ? 'All shown' : s + (PT.by !== 'rule' && /LIVE$/.test(s) ? ' (REAL)' : ''));
+    if (PT.by === 'rule' && s !== 'ALL' && mem) tdn.appendChild(el('div', {style: 'font-size:11px;font-weight:400;color:var(--t2);white-space:normal;max-width:260px;'}, mem));
+    tr.appendChild(tdn);
     var tot = {n: 0, net: 0};
     labels.forEach(function (l) { var c = cell[s + '|' + l]; var td = el('td', {cls: 'r', style: 'min-width:86px;'});
       if (c) { tot.n += c.n; tot.net += c.net;
@@ -3787,7 +3805,7 @@ function buildPatterns() {
     tr.appendChild(el('td', {cls: 'r ' + cls(tot.net), style: 'font-weight:700;'}, money(tot.net) + ' / ' + tot.n)); tb.appendChild(tr);
   });
   var sc = el('div', {cls: 'rv-scroll'}); sc.appendChild(tbl); c1.appendChild(sc);
-  c1.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, 'Green = made money, red = lost; pale = fewer than 3 trades. Strategies with fewer than 3 trades are left out of the rows (still in "All shown").'));
+  c1.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, (PT.by === 'rule' ? 'By rule: each row = the live test + its paper rules (the small line lists them with their trade count; HOD = HOD LIVE + HODL_*, ZONE = ZONE LIVE + ZONE_RED_HOD (HODL_TP), PG = PG LIVE + BAOPG_*). Use "Real money" for the live tests only. ' : 'Strategies with fewer than 3 trades are left out of the rows (still in "All shown"). ') + 'Green = made money, red = lost; pale = fewer than 3 trades.'));
   // bar chart of the ALL row
   var g = grid2(box);
   chart(card(g, 'All shown: net by ' + dim[0].toLowerCase()), labels, labels.map(function (l) { return (cell['ALL|' + l] || {}).net || 0; }), {hint: function (i) { return ((cell['ALL|' + labels[i]] || {}).n || 0) + ' trades'; }});
