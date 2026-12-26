@@ -3746,7 +3746,7 @@ function lxMae(box, all) {
 
 // ===== Chart Pattern Lab (Max 12-26 "all charts from previous day gappers ... why MOMO was play or skip correctly ...
 // your scanner notes and my notes ... any proposal to improve strategy"): chart_lab.py -> admin_review/lab ======
-var LAB = {index: null, day: null, doc: null, props: null, notes: {}, filter: 'ALL', charts: []};
+var LAB = {index: null, day: null, doc: null, props: null, notes: {}, filter: 'ALL', charts: [], idx: 0, tf: '1'};   // Max 12-26: one stock at a time, prev / next
 var LAB_COL = {'PLAY OK': '#22c55e', 'PLAY BAD': '#ef4444', 'MISSED': '#f59e0b', 'SKIP OK': '#60a5fa', 'NO SETUP': '#94a3b8'};
 var LAB_TXT = {'PLAY OK': 'traded and made money', 'PLAY BAD': 'traded and lost', 'MISSED': 'no trade - the yardstick made money',
                'SKIP OK': 'no trade - the yardstick lost (right to skip)', 'NO SETUP': 'no spike-short setup on the chart'};
@@ -3772,14 +3772,14 @@ function buildLab() {
   var bar = el('div', {cls: 'st-bar'}); box.appendChild(bar);
   var i = days.indexOf(LAB.day);
   var nav = el('div', {style: 'display:flex;gap:6px;align-items:center;'}); bar.appendChild(nav);
-  var pv = el('button', {cls: 'rv-btn'}, '◀'); pv.disabled = i <= 0; pv.onclick = function () { LAB.day = days[i - 1]; buildLab(); }; nav.appendChild(pv);
+  var pv = el('button', {cls: 'rv-btn'}, '◀'); pv.disabled = i <= 0; pv.onclick = function () { LAB.day = days[i - 1]; LAB.idx = 0; buildLab(); }; nav.appendChild(pv);
   var sel = el('select', {cls: 'rv-btn'}); days.slice().reverse().forEach(function (d) { var o = el('option', {value: d}, d); if (d === LAB.day) o.selected = true; sel.appendChild(o); });
-  sel.onchange = function () { LAB.day = sel.value; buildLab(); }; nav.appendChild(sel);
-  var nx = el('button', {cls: 'rv-btn'}, '▶'); nx.disabled = i >= days.length - 1; nx.onclick = function () { LAB.day = days[i + 1]; buildLab(); }; nav.appendChild(nx);
+  sel.onchange = function () { LAB.day = sel.value; LAB.idx = 0; buildLab(); }; nav.appendChild(sel);
+  var nx = el('button', {cls: 'rv-btn'}, '▶'); nx.disabled = i >= days.length - 1; nx.onclick = function () { LAB.day = days[i + 1]; LAB.idx = 0; buildLab(); }; nav.appendChild(nx);
   var D = LAB.doc || {stocks: {}}, S = Object.keys(D.stocks || {}).map(function (k) { return D.stocks[k]; });
   var cnt = {}; S.forEach(function (x) { cnt[x.verdict] = (cnt[x.verdict] || 0) + 1; });
   seg(bar, [['ALL', 'All ' + S.length]].concat(Object.keys(LAB_COL).filter(function (k) { return cnt[k]; }).map(function (k) { return [k, k + ' ' + cnt[k]]; })),
-      LAB.filter, function (v) { LAB.filter = v; buildLab(); });
+      LAB.filter, function (v) { LAB.filter = v; LAB.idx = 0; buildLab(); });
   // proposals (all days)
   var P = (LAB.props || {}).items || [];
   var pc = card(box, 'Proposals - all lab days (' + ((LAB.props || {}).days || 0) + ' days, updated ' + ((LAB.props || {}).updated || '?') + ')');
@@ -3790,9 +3790,30 @@ function buildLab() {
     ln.appendChild(el('b', null, o.title + ' ')); ln.appendChild(el('span', {style: 'color:var(--t2);'}, '- ' + o.text)); pc.appendChild(ln); });
   var order = ['MISSED', 'PLAY BAD', 'PLAY OK', 'SKIP OK', 'NO SETUP'];
   S.sort(function (a, b) { return order.indexOf(a.verdict) - order.indexOf(b.verdict) || Math.abs(b.net || 0) - Math.abs(a.net || 0); });
-  S.filter(function (x) { return LAB.filter === 'ALL' || x.verdict === LAB.filter; }).forEach(function (x) { labCard(box, x); });
+  var L = S.filter(function (x) { return LAB.filter === 'ALL' || x.verdict === LAB.filter; });
+  if (!L.length) { box.appendChild(el('div', {cls: 'st-empty'}, 'No stocks for this filter.')); return; }
+  if (LAB.idx >= L.length) LAB.idx = L.length - 1; if (LAB.idx < 0) LAB.idx = 0;
+  // ticker strip: every stock of the day, coloured by its verdict, click = open it
+  var strip = el('div', {style: 'display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;'});
+  L.forEach(function (x, k) { var b = el('button', {cls: 'rv-btn', style: 'border-color:' + (LAB_COL[x.verdict] || '#475569') + ';' +
+      (k === LAB.idx ? 'background:' + (LAB_COL[x.verdict] || '#475569') + ';color:#0b0f17;' : 'color:' + (LAB_COL[x.verdict] || 'var(--t1)') + ';'), title: x.verdict + (x.net ? ' ' + money(x.net) : '')}, x.sym);
+    b.onclick = function () { LAB.idx = k; buildLab(); }; strip.appendChild(b); });
+  box.appendChild(strip);
+  labCard(box, L[LAB.idx], LAB.idx, L.length);
 }
-function labCard(box, x) {
+function labGo(d) { LAB.idx += d; buildLab(); var v = document.getElementById('viewLab'); if (v) v.scrollIntoView({block: 'start'}); }
+document.addEventListener('keydown', function (e) {   // left / right arrows = previous / next ticker (not while typing a note)
+  if (CUR_VIEW !== 'lab' || /TEXTAREA|INPUT|SELECT/.test((e.target || {}).tagName || '')) return;
+  if (e.key === 'ArrowRight') labGo(1); else if (e.key === 'ArrowLeft') labGo(-1);
+});
+function labNav(n, total) {
+  var w = el('div', {style: 'display:flex;gap:8px;align-items:center;margin-left:auto;'});
+  var p = el('button', {cls: 'rv-btn'}, '◀ Prev'); p.disabled = n <= 0; p.onclick = function () { labGo(-1); };
+  var x = el('span', {style: 'color:var(--t2);font-size:13px;min-width:44px;text-align:center;'}, (n + 1) + ' / ' + total);
+  var q = el('button', {cls: 'rv-btn'}, 'Next ▶'); q.disabled = n >= total - 1; q.onclick = function () { labGo(1); };
+  w.appendChild(p); w.appendChild(x); w.appendChild(q); return w;
+}
+function labCard(box, x, n, total) {
   var c = el('div', {cls: 'rv-card', style: 'margin-bottom:14px;'}), col = LAB_COL[x.verdict] || '#94a3b8', f = x.facts || {};
   var hd = el('div', {cls: 'rv-card-title', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;'});
   hd.appendChild(el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + encodeURIComponent(x.sym), target: '_blank', rel: 'noopener', style: 'font-size:18px;'}, x.sym));
@@ -3805,10 +3826,16 @@ function labCard(box, x) {
   if (f.fade_pct !== undefined) fx.push('fade ' + f.fade_pct + '%');
   if (f.vwap_930) fx.push('09:30 ' + (f.below_vwap_930 ? 'under' : 'over') + ' VWAP');
   hd.appendChild(el('span', {style: 'color:var(--t2);font-weight:500;font-size:13px;'}, fx.join(' · ')));
+  hd.appendChild(labNav(n, total));
   c.appendChild(hd);
-  var body = el('div', {style: 'display:flex;gap:14px;flex-wrap:wrap;padding:10px 14px 14px;'}); c.appendChild(body);
-  var cb = el('div', {style: 'flex:1 1 560px;min-width:320px;height:300px;'}); body.appendChild(cb);
-  var side = el('div', {style: 'flex:1 1 360px;min-width:300px;font-size:13px;'}); body.appendChild(side);
+  var tfb = el('div', {cls: 'rv-tf', style: 'padding:8px 14px 0;'});
+  [['1', '1 min'], ['2', '2 min'], ['5', '5 min'], ['15', '15 min']].forEach(function (o) { var b = el('button', {cls: LAB.tf === o[0] ? 'active' : ''}, o[1]);
+    b.onclick = function () { LAB.tf = o[0]; buildLab(); }; tfb.appendChild(b); });
+  c.appendChild(tfb);
+  var cb = el('div', {style: 'width:100%;height:440px;padding:8px 14px 0;box-sizing:border-box;'}); c.appendChild(cb);
+  var side = el('div', {style: 'display:flex;gap:18px;flex-wrap:wrap;padding:12px 14px 14px;font-size:13px;'}); c.appendChild(side);
+  var colA = el('div', {style: 'flex:1 1 420px;min-width:300px;'}), colB = el('div', {style: 'flex:1 1 420px;min-width:300px;'});
+  side.appendChild(colA); side.appendChild(colB);
   // tests
   var t = x.tests || {}, rows = [['HODLIVE', 'HOD LIVE'], ['ZONELIVE', 'ZONE LIVE'], ['PGLIVE', 'PG LIVE'], ['HOD_PAPER', 'HOD paper'], ['PG_PAPER', 'PG paper'], ['LONG_PAPER', 'LONG paper'], ['HYBRID', 'HYBRID']];
   var tb = el('table', {cls: 'rv-table', style: 'font-size:12.5px;margin-bottom:8px;'});
@@ -3817,15 +3844,16 @@ function labCard(box, x) {
     tr.appendChild(el('td', {style: 'color:var(--t2);'}, t[r[0]].why || '')); tb.appendChild(tr); });
   (x.trades || []).forEach(function (q) { var tr = el('tr'); tr.appendChild(el('td', {style: 'font-weight:600;'}, q.rule));
     tr.appendChild(el('td', null, (q.in || '').slice(0, 5) + '→' + (q.out || '').slice(0, 5))); tr.appendChild(el('td', {cls: cls(q.net)}, money(q.net) + ' · ' + (q.shares || '') + ' sh @ ' + px(q.entry))); tb.appendChild(tr); });
-  if (tb.children.length) side.appendChild(tb);
-  side.appendChild(el('div', {style: 'font-weight:700;margin:6px 0 3px;'}, 'Claude'));
-  side.appendChild(el('div', {style: 'color:var(--t1);line-height:1.45;'}, x.note || ''));
-  side.appendChild(el('div', {style: 'font-weight:700;margin:10px 0 3px;'}, 'Max'));
+  if (tb.children.length) colA.appendChild(tb);
+  colA.appendChild(el('div', {style: 'font-weight:700;margin:6px 0 3px;'}, 'Claude'));
+  colA.appendChild(el('div', {style: 'color:var(--t1);line-height:1.45;'}, x.note || ''));
+  colB.appendChild(el('div', {style: 'font-weight:700;margin:6px 0 3px;'}, 'Max'));
   var k = labKey(x.sym), nt = LAB.notes[k] || {};
-  var ta = el('textarea', {rows: 3, style: 'width:100%;box-sizing:border-box;background:var(--card2);color:var(--t1);border:1px solid var(--border-hi);border-radius:8px;padding:8px;font:inherit;', placeholder: 'your note: right / wrong to play or skip, what you saw…'});
-  ta.value = nt.text || ''; side.appendChild(ta);
+  var ta = el('textarea', {rows: 6, style: 'width:100%;box-sizing:border-box;background:var(--card2);color:var(--t1);border:1px solid var(--border-hi);border-radius:8px;padding:8px;font:inherit;', placeholder: 'your note: right / wrong to play or skip, what you saw…'});
+  ta.value = nt.text || ''; colB.appendChild(ta);
   var st = el('span', {style: 'color:var(--t2);font-size:12px;margin-left:8px;'}, nt.updated ? 'saved ' + nt.updated : '');
-  var sv = el('button', {cls: 'rv-btn', style: 'margin-top:6px;'}, 'Save note'); var bw = el('div'); bw.appendChild(sv); bw.appendChild(st); side.appendChild(bw);
+  var sv = el('button', {cls: 'rv-btn', style: 'margin-top:6px;'}, 'Save note'); var bw = el('div'); bw.appendChild(sv); bw.appendChild(st); colB.appendChild(bw);
+  var bn = el('div', {style: 'display:flex;padding:0 14px 14px;'}); bn.appendChild(labNav(n, total)); c.appendChild(bn);
   sv.onclick = function () { var txt = ta.value.trim(), now = new Date().toISOString().slice(0, 16).replace('T', ' ');
     var ref = firebase.database().ref(ROOT + '/notes/lab/' + LAB.day + '/' + k);
     (txt ? ref.set({text: txt, updated: now, verdict: x.verdict}) : ref.remove()).then(function () { LAB.notes[k] = txt ? {text: txt, updated: now} : undefined; st.textContent = txt ? 'saved ' + now : 'note removed'; })
@@ -3844,7 +3872,9 @@ function labChart(boxEl, x) {
       cs.push({time: tm, open: b.o[i], high: b.h[i], low: b.l[i], close: b.c[i]});
       vol.push({time: tm, value: b.v[i] || 0, color: b.c[i] >= b.o[i] ? 'rgba(38,166,154,.35)' : 'rgba(239,83,80,.35)'});
       pv += (b.h[i] + b.l[i] + b.c[i]) / 3 * (b.v[i] || 0); vv += b.v[i] || 0; if (vv) vw.push({time: tm, value: pv / vv}); }
-    var o = chartOpts(300); o.timeScale = {timeVisible: true, secondsVisible: false, borderColor: '#2a2e39'};
+    var ag = rvAgg({candles: cs, vol: vol, vwap: vw}, +LAB.tf); cs = ag.candles; vol = ag.vol; vw = ag.vwap;
+    var S = (+LAB.tf || 1) * 60, snap = function (t) { return Math.floor(t / S) * S; };
+    var o = chartOpts(432); o.timeScale = {timeVisible: true, secondsVisible: false, borderColor: '#2a2e39'};
     var ch = LightweightCharts.createChart(boxEl, o); LAB.charts.push(ch);
     var pf = priceFmt(cs[cs.length - 1].close);
     var v = ch.addSeries(LightweightCharts.HistogramSeries, {priceFormat: {type: 'volume'}, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false});
@@ -3855,7 +3885,7 @@ function labChart(boxEl, x) {
     var f = x.facts || {};
     if (f.prev) c.createPriceLine({price: f.prev, color: '#64748b', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'prev close'});
     if (f.hod) c.createPriceLine({price: f.hod, color: '#ef4444', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'HOD'});
-    var mk = [], at = function (hm) { return etSec(day, hm.slice(0, 5)); };
+    var mk = [], at = function (hm) { return snap(etSec(day, hm.slice(0, 5))); };
     ((x.ref || {}).rounds || []).forEach(function (r) {
       mk.push({time: at(r.in_t), position: 'aboveBar', color: '#f59e0b', shape: 'arrowDown', text: 'Y ' + r.entry});
       if (r.out_t) mk.push({time: at(r.out_t), position: 'belowBar', color: '#f59e0b', shape: 'arrowUp', text: 'Y ' + r.why}); });
