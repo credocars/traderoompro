@@ -372,6 +372,7 @@ body{display:flex;}
 .stat-value.pos{color:var(--green);} .stat-value.neg{color:var(--red);}
 @media (max-width:880px){.stats-row{grid-template-columns:repeat(2,1fr);}}
 a[href*="tradingview.com/chart"]{color:#f2c94c;font-weight:600;text-decoration:none;} a[href*="tradingview.com/chart"]:hover{color:#ffe08a;text-decoration:underline;} /* tickers readable on dark (Max 12-26) */
+.rv-btn{background:#1e2433;border:1px solid var(--border);color:var(--t1);font-family:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:6px;cursor:pointer;} .rv-btn:disabled{opacity:.4;cursor:default;} /* Chart Lab (Max 12-26) */
 </style>
 </head>
 <body>
@@ -487,6 +488,7 @@ a[href*="tradingview.com/chart"]{color:#f2c94c;font-weight:600;text-decoration:n
       <button class="rv-side-item" data-v="trades" onclick="showView('trades')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trades</span></button>
       <button class="rv-side-item" data-v="live" onclick="showView('live')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg><span>Live vs expected</span></button>
       <button class="rv-side-item" data-v="patterns" onclick="showView('patterns')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="3" width="5" height="5"/><rect x="10" y="3" width="5" height="5"/><rect x="17" y="3" width="4" height="5"/><rect x="3" y="10" width="5" height="5"/><rect x="10" y="10" width="5" height="5"/><rect x="3" y="17" width="5" height="4"/></svg><span>Patterns</span></button>
+      <button class="rv-side-item" data-v="lab" onclick="showView('lab')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4A1.5 1.5 0 0 0 20 19l-6-10V3"/><path d="M7 15h10"/></svg><span>Chart Lab</span></button>
       <button class="rv-side-item" data-v="cal" onclick="showView('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
       <button class="rv-side-item" data-v="stats" onclick="showView('stats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Reports</span></button>
       <div class="rv-side-h">Trades</div>
@@ -757,6 +759,7 @@ toggleSide(false);
     </div>
 
     <div id="viewPatterns" style="display:none;"><div id="ptOut"></div></div>
+    <div id="viewLab" style="display:none;"><div id="labOut"></div></div>
     <div id="viewLive" style="display:none;"><div class="st-note" style="margin:0 0 10px;">Real money only (DAS). Expected = the 12-22 estimates from the replays / backtests; status needs 10+ trades. PRIVATE - instructors only.</div><div id="lxOut"></div></div>
     <div id="viewRules" style="display:none;">
       <div class="rv-card">
@@ -978,8 +981,8 @@ function navRestore() {                      // browser Back / Forward or a save
 }
 window.addEventListener('popstate', function () { if (ALL_DAYS) navRestore(); });
 var CUR_VIEW = 'dash';
-var VIEW_ID = {dash: 'viewDash', cal: 'viewCal', stats: 'viewStats', trades: 'viewTrades', day: 'viewDay', totals: 'viewTotals', score: 'viewScore', stocks: 'viewStocks', best: 'viewBest', claude: 'viewClaude', baoc: 'viewBaoC', rules: 'viewRules', reports: 'viewReports', live: 'viewLive', patterns: 'viewPatterns'};
-var VIEW_TITLE = {dash: 'Dashboard', cal: 'Calendar', stats: 'Reports', trades: 'Trades', day: 'Day review', totals: 'Running totals', score: 'Scorecard', stocks: 'Stocks', best: 'Best performers', claude: 'Claude reports', baoc: 'BAO charts', rules: 'Rules', reports: 'Text reports', live: 'Live vs expected', patterns: 'Patterns (stock journal)'};
+var VIEW_ID = {dash: 'viewDash', cal: 'viewCal', stats: 'viewStats', trades: 'viewTrades', day: 'viewDay', totals: 'viewTotals', score: 'viewScore', stocks: 'viewStocks', best: 'viewBest', claude: 'viewClaude', baoc: 'viewBaoC', rules: 'viewRules', reports: 'viewReports', live: 'viewLive', patterns: 'viewPatterns', lab: 'viewLab'};
+var VIEW_TITLE = {dash: 'Dashboard', cal: 'Calendar', stats: 'Reports', trades: 'Trades', day: 'Day review', totals: 'Running totals', score: 'Scorecard', stocks: 'Stocks', best: 'Best performers', claude: 'Claude reports', baoc: 'BAO charts', rules: 'Rules', reports: 'Text reports', live: 'Live vs expected', patterns: 'Patterns (stock journal)', lab: 'Chart Pattern Lab'};
 function showView(v) {
   CUR_VIEW = v;
   Object.keys(VIEW_ID).forEach(function (x) { document.getElementById(VIEW_ID[x]).style.display = (x === v) ? 'block' : 'none'; });
@@ -997,6 +1000,7 @@ function showView(v) {
   if (v === 'rules') buildRulesPage();
   if (v === 'live') buildLive();
   if (v === 'patterns') buildPatterns();
+  if (v === 'lab') buildLab();
   navPush();
 }
 
@@ -3738,6 +3742,130 @@ function lxMae(box, all) {
   });
   var sc = el('div', {cls: 'rv-scroll'}); sc.appendChild(tbl); b.appendChild(sc);
   b.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, '"past its stop → ended" = trades that went deeper than the stop and what they finally made with no stop: positive = the stop would have cost money on them. Paper fills are simulated; MAE is computed from mae_pct x entry x shares.'));
+}
+
+// ===== Chart Pattern Lab (Max 12-26 "all charts from previous day gappers ... why MOMO was play or skip correctly ...
+// your scanner notes and my notes ... any proposal to improve strategy"): chart_lab.py -> admin_review/lab ======
+var LAB = {index: null, day: null, doc: null, props: null, notes: {}, filter: 'ALL', charts: []};
+var LAB_COL = {'PLAY OK': '#22c55e', 'PLAY BAD': '#ef4444', 'MISSED': '#f59e0b', 'SKIP OK': '#60a5fa', 'NO SETUP': '#94a3b8'};
+var LAB_TXT = {'PLAY OK': 'traded and made money', 'PLAY BAD': 'traded and lost', 'MISSED': 'no trade - the yardstick made money',
+               'SKIP OK': 'no trade - the yardstick lost (right to skip)', 'NO SETUP': 'no spike-short setup on the chart'};
+function labKey(s) { return String(s).replace(/[.$#\[\]\/]/g, '_'); }
+function buildLab() {
+  var box = document.getElementById('labOut'); if (!box) return;
+  var db = firebase.database();
+  if (!LAB.index) { box.innerHTML = '<p class="st-note">loading…</p>';
+    Promise.all([db.ref(ROOT + '/lab/index').get(), db.ref(ROOT + '/lab/proposals').get()]).then(function (r) {
+      LAB.index = r[0].val() || {}; LAB.props = r[1].val() || {}; var ds = Object.keys(LAB.index).sort(); LAB.day = ds[ds.length - 1] || null; buildLab(); },
+      function () { LAB.index = {}; buildLab(); }); return; }
+  if (LAB.day && (!LAB.doc || LAB.doc.day !== LAB.day)) { box.innerHTML = '<p class="st-note">loading ' + LAB.day + '…</p>';
+    Promise.all([db.ref(ROOT + '/lab/days/' + LAB.day).get(), db.ref(ROOT + '/notes/lab/' + LAB.day).get()]).then(function (r) {
+      LAB.doc = r[0].val() || {day: LAB.day, stocks: {}}; LAB.doc.day = LAB.day; LAB.notes = r[1].val() || {}; buildLab(); }); return; }
+  LAB.charts.forEach(function (c) { try { c.remove(); } catch (e) {} }); LAB.charts = [];
+  box.innerHTML = '';
+  var days = Object.keys(LAB.index).sort();
+  if (!days.length) { box.appendChild(el('div', {cls: 'st-empty'}, 'No lab days yet - chart_lab.py runs after the session (aftersession) and fills this page.')); return; }
+  box.appendChild(el('div', {cls: 'st-note', style: 'margin-bottom:8px;'}, 'Every MOMO stock of the day with its 1-min chart: what our tests did, and a simple YARDSTICK spike short ' +
+    '(first red 1-min close ≥3% under a new high, VWAP ≥5% under, stop HOD +5%, out at VWAP or 09:30, $480 risk max 900 sh) to judge if playing / skipping was right. ' +
+    'My note under each chart; write yours next to it - I read them. PRIVATE.'));
+  // day bar
+  var bar = el('div', {cls: 'st-bar'}); box.appendChild(bar);
+  var i = days.indexOf(LAB.day);
+  var nav = el('div', {style: 'display:flex;gap:6px;align-items:center;'}); bar.appendChild(nav);
+  var pv = el('button', {cls: 'rv-btn'}, '◀'); pv.disabled = i <= 0; pv.onclick = function () { LAB.day = days[i - 1]; buildLab(); }; nav.appendChild(pv);
+  var sel = el('select', {cls: 'rv-btn'}); days.slice().reverse().forEach(function (d) { var o = el('option', {value: d}, d); if (d === LAB.day) o.selected = true; sel.appendChild(o); });
+  sel.onchange = function () { LAB.day = sel.value; buildLab(); }; nav.appendChild(sel);
+  var nx = el('button', {cls: 'rv-btn'}, '▶'); nx.disabled = i >= days.length - 1; nx.onclick = function () { LAB.day = days[i + 1]; buildLab(); }; nav.appendChild(nx);
+  var D = LAB.doc || {stocks: {}}, S = Object.keys(D.stocks || {}).map(function (k) { return D.stocks[k]; });
+  var cnt = {}; S.forEach(function (x) { cnt[x.verdict] = (cnt[x.verdict] || 0) + 1; });
+  seg(bar, [['ALL', 'All ' + S.length]].concat(Object.keys(LAB_COL).filter(function (k) { return cnt[k]; }).map(function (k) { return [k, k + ' ' + cnt[k]]; })),
+      LAB.filter, function (v) { LAB.filter = v; buildLab(); });
+  // proposals (all days)
+  var P = (LAB.props || {}).items || [];
+  var pc = card(box, 'Proposals - all lab days (' + ((LAB.props || {}).days || 0) + ' days, updated ' + ((LAB.props || {}).updated || '?') + ')');
+  if (!P.length) pc.appendChild(el('div', {cls: 'st-note'}, 'No proposals yet - they need a few days of charts.'));
+  P.slice(0, 8).forEach(function (o) {
+    var ln = el('div', {style: 'margin:5px 0;font-size:13px;'});
+    ln.appendChild(el('span', {style: 'display:inline-block;min-width:62px;font-weight:800;color:' + ({MISSED: '#f59e0b', KEEP: '#60a5fa', LOSS: '#ef4444'}[o.kind] || '#94a3b8') + ';'}, o.kind));
+    ln.appendChild(el('b', null, o.title + ' ')); ln.appendChild(el('span', {style: 'color:var(--t2);'}, '- ' + o.text)); pc.appendChild(ln); });
+  var order = ['MISSED', 'PLAY BAD', 'PLAY OK', 'SKIP OK', 'NO SETUP'];
+  S.sort(function (a, b) { return order.indexOf(a.verdict) - order.indexOf(b.verdict) || Math.abs(b.net || 0) - Math.abs(a.net || 0); });
+  S.filter(function (x) { return LAB.filter === 'ALL' || x.verdict === LAB.filter; }).forEach(function (x) { labCard(box, x); });
+}
+function labCard(box, x) {
+  var c = el('div', {cls: 'rv-card', style: 'margin-bottom:14px;'}), col = LAB_COL[x.verdict] || '#94a3b8', f = x.facts || {};
+  var hd = el('div', {cls: 'rv-card-title', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;'});
+  hd.appendChild(el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + encodeURIComponent(x.sym), target: '_blank', rel: 'noopener', style: 'font-size:18px;'}, x.sym));
+  var b = el('span', {style: 'padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px;color:#0b0f17;background:' + col + ';', title: LAB_TXT[x.verdict] || ''}, x.verdict);
+  hd.appendChild(b);
+  if (x.net) hd.appendChild(el('span', {cls: cls(x.net), style: 'font-weight:700;'}, money(x.net) + (x.src ? ' (' + x.src + ')' : '')));
+  var fx = [];
+  if (f.gap_pct !== undefined) fx.push('gap ' + (f.gap_pct > 0 ? '+' : '') + f.gap_pct + '%');
+  if (f.hod) fx.push('HOD ' + f.hod + ' @ ' + f.hod_t + (f.hod_up_pct !== undefined ? ' (+' + f.hod_up_pct + '%)' : ''));
+  if (f.fade_pct !== undefined) fx.push('fade ' + f.fade_pct + '%');
+  if (f.vwap_930) fx.push('09:30 ' + (f.below_vwap_930 ? 'under' : 'over') + ' VWAP');
+  hd.appendChild(el('span', {style: 'color:var(--t2);font-weight:500;font-size:13px;'}, fx.join(' · ')));
+  c.appendChild(hd);
+  var body = el('div', {style: 'display:flex;gap:14px;flex-wrap:wrap;padding:10px 14px 14px;'}); c.appendChild(body);
+  var cb = el('div', {style: 'flex:1 1 560px;min-width:320px;height:300px;'}); body.appendChild(cb);
+  var side = el('div', {style: 'flex:1 1 360px;min-width:300px;font-size:13px;'}); body.appendChild(side);
+  // tests
+  var t = x.tests || {}, rows = [['HODLIVE', 'HOD LIVE'], ['ZONELIVE', 'ZONE LIVE'], ['PGLIVE', 'PG LIVE'], ['HOD_PAPER', 'HOD paper'], ['PG_PAPER', 'PG paper'], ['LONG_PAPER', 'LONG paper'], ['HYBRID', 'HYBRID']];
+  var tb = el('table', {cls: 'rv-table', style: 'font-size:12.5px;margin-bottom:8px;'});
+  rows.forEach(function (r) { if (!t[r[0]]) return; var tr = el('tr'); tr.appendChild(el('td', {style: 'white-space:nowrap;font-weight:600;'}, r[1]));
+    tr.appendChild(el('td', {style: 'white-space:nowrap;color:' + (t[r[0]].stage === 'traded' ? '#22c55e' : 'var(--t2)') + ';'}, t[r[0]].stage));
+    tr.appendChild(el('td', {style: 'color:var(--t2);'}, t[r[0]].why || '')); tb.appendChild(tr); });
+  (x.trades || []).forEach(function (q) { var tr = el('tr'); tr.appendChild(el('td', {style: 'font-weight:600;'}, q.rule));
+    tr.appendChild(el('td', null, (q.in || '').slice(0, 5) + '→' + (q.out || '').slice(0, 5))); tr.appendChild(el('td', {cls: cls(q.net)}, money(q.net) + ' · ' + (q.shares || '') + ' sh @ ' + px(q.entry))); tb.appendChild(tr); });
+  if (tb.children.length) side.appendChild(tb);
+  side.appendChild(el('div', {style: 'font-weight:700;margin:6px 0 3px;'}, 'Claude'));
+  side.appendChild(el('div', {style: 'color:var(--t1);line-height:1.45;'}, x.note || ''));
+  side.appendChild(el('div', {style: 'font-weight:700;margin:10px 0 3px;'}, 'Max'));
+  var k = labKey(x.sym), nt = LAB.notes[k] || {};
+  var ta = el('textarea', {rows: 3, style: 'width:100%;box-sizing:border-box;background:var(--card2);color:var(--t1);border:1px solid var(--border-hi);border-radius:8px;padding:8px;font:inherit;', placeholder: 'your note: right / wrong to play or skip, what you saw…'});
+  ta.value = nt.text || ''; side.appendChild(ta);
+  var st = el('span', {style: 'color:var(--t2);font-size:12px;margin-left:8px;'}, nt.updated ? 'saved ' + nt.updated : '');
+  var sv = el('button', {cls: 'rv-btn', style: 'margin-top:6px;'}, 'Save note'); var bw = el('div'); bw.appendChild(sv); bw.appendChild(st); side.appendChild(bw);
+  sv.onclick = function () { var txt = ta.value.trim(), now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    var ref = firebase.database().ref(ROOT + '/notes/lab/' + LAB.day + '/' + k);
+    (txt ? ref.set({text: txt, updated: now, verdict: x.verdict}) : ref.remove()).then(function () { LAB.notes[k] = txt ? {text: txt, updated: now} : undefined; st.textContent = txt ? 'saved ' + now : 'note removed'; })
+      .catch(function (e) { st.textContent = '✗ not saved: ' + e.message; }); };
+  box.appendChild(c);
+  labChart(cb, x);
+}
+function labChart(boxEl, x) {
+  var day = LAB.day;
+  firebase.database().ref(ROOT + '/bars/' + day + '/' + labKey(x.sym)).get().then(function (snap) {
+    var b = snap.val();
+    if (!b || !b.o) { boxEl.appendChild(el('div', {cls: 'st-note'}, 'no 1-min bars for this stock-day')); return; }
+    var h0 = b.t0.split(':'), m0 = (+h0[0]) * 60 + (+h0[1]), cs = [], vol = [], vw = [], pv = 0, vv = 0;
+    for (var i = 0; i < b.o.length; i++) { if (b.o[i] === null || b.o[i] === undefined) continue;
+      var m = m0 + i, tm = etSec(day, Math.floor(m / 60) + ':' + (m % 60));
+      cs.push({time: tm, open: b.o[i], high: b.h[i], low: b.l[i], close: b.c[i]});
+      vol.push({time: tm, value: b.v[i] || 0, color: b.c[i] >= b.o[i] ? 'rgba(38,166,154,.35)' : 'rgba(239,83,80,.35)'});
+      pv += (b.h[i] + b.l[i] + b.c[i]) / 3 * (b.v[i] || 0); vv += b.v[i] || 0; if (vv) vw.push({time: tm, value: pv / vv}); }
+    var o = chartOpts(300); o.timeScale = {timeVisible: true, secondsVisible: false, borderColor: '#2a2e39'};
+    var ch = LightweightCharts.createChart(boxEl, o); LAB.charts.push(ch);
+    var pf = priceFmt(cs[cs.length - 1].close);
+    var v = ch.addSeries(LightweightCharts.HistogramSeries, {priceFormat: {type: 'volume'}, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false});
+    v.priceScale().applyOptions({scaleMargins: {top: 0.8, bottom: 0}}); v.setData(vol);
+    var c = ch.addSeries(LightweightCharts.CandlestickSeries, {upColor: '#26a69a', downColor: '#ef5350', borderVisible: false, wickUpColor: '#26a69a', wickDownColor: '#ef5350', priceFormat: pf});
+    c.setData(cs);
+    ch.addSeries(LightweightCharts.LineSeries, {color: '#f5c542', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, priceFormat: pf, crosshairMarkerVisible: false}).setData(vw);
+    var f = x.facts || {};
+    if (f.prev) c.createPriceLine({price: f.prev, color: '#64748b', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'prev close'});
+    if (f.hod) c.createPriceLine({price: f.hod, color: '#ef4444', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'HOD'});
+    var mk = [], at = function (hm) { return etSec(day, hm.slice(0, 5)); };
+    ((x.ref || {}).rounds || []).forEach(function (r) {
+      mk.push({time: at(r.in_t), position: 'aboveBar', color: '#f59e0b', shape: 'arrowDown', text: 'Y ' + r.entry});
+      if (r.out_t) mk.push({time: at(r.out_t), position: 'belowBar', color: '#f59e0b', shape: 'arrowUp', text: 'Y ' + r.why}); });
+    (x.trades || []).forEach(function (q) {
+      if (q.in) mk.push({time: at(q.in), position: 'aboveBar', color: '#ef4444', shape: 'arrowDown', text: q.rule});
+      if (q.out) mk.push({time: at(q.out), position: 'belowBar', color: '#22c55e', shape: 'arrowUp', text: money(q.net)}); });
+    mk.sort(function (a, b2) { return a.time - b2.time; });
+    if (mk.length) LightweightCharts.createSeriesMarkers(c, mk);
+    ch.timeScale().fitContent();
+  });
 }
 // ===== Patterns (Max 12-22, stock journal journal.db -> admin_review/journal): heatmaps by float / gap / price / time =====
 var PT = {doc: null, real: 'all', strat: 'ALL', y: 'float', by: 'rule'};
