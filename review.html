@@ -3841,19 +3841,19 @@ function labKey(s) { return String(s).replace(/[.$#\[\]\/]/g, '_'); }
 // ---------------------------------------------------------------- Road map to $1M a year (Max 12-27) - PRIVATE
 var RM = {open: {}};
 var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk, target $ a month, gate that opens the NEXT phase
-  {n: 0, name: 'Prove it live', when: 'Jan', months: ['2027-01'], risk: 480, lo: 1000, hi: 3000, trades: 60, pf: 1.3,
+  {n: 0, name: 'Prove it live', when: 'Jan', from: '2027-01-01', to: '2027-01-31', months: ['2027-01'], risk: 480, lo: 1000, hi: 3000, trades: 60, pf: 1.3,
    lines: ['Run HOD, ZONE, PG and HYBRID at today\'s size ($480 risk a trade)', 'Locate log and Chart Lab every day; measure live fills against the backtest', 'One live-tally report a week'],
    gate: 'Gate 1 · 60+ live trades · live PF 1.3+ · fills within 0.1R of the backtest'},
-  {n: 1, name: 'Double the size', when: 'Feb-Mar', months: ['2027-02', '2027-03'], risk: 1000, lo: 5000, hi: 10000, trades: 50, pf: 1.4,
+  {n: 1, name: 'Double the size', when: 'Feb-Mar', from: '2027-02-01', to: '2027-03-31', months: ['2027-02', '2027-03'], risk: 1000, lo: 5000, hi: 10000, trades: 50, pf: 1.4,
    lines: ['Risk $1,000 a trade on the proven strategies', 'HYBRID: your picks, the bot executes at full size', 'Cobra account $25-50K'],
    gate: 'Gate 2 · 150 live trades · PF 1.4+ · max drawdown under 15% of the account'},
-  {n: 2, name: 'More trades a day', when: 'Apr-Jun', months: ['2027-04', '2027-05', '2027-06'], risk: 1500, lo: 20000, hi: 40000, trades: 60, pf: 1.4,
+  {n: 2, name: 'More trades a day', when: 'Apr-Jun', from: '2027-04-01', to: '2027-06-30', months: ['2027-04', '2027-05', '2027-06'], risk: 1500, lo: 20000, hi: 40000, trades: 60, pf: 1.4,
    lines: ['3+ trades a day: the engine runs 3-4 strategies; LONG side if its paper test passes', 'Risk $1,500 a trade; one regular-hours setup after 09:30', 'Cobra account $75-100K'],
    gate: 'Gate 3 · 3 trades a day held for 2 months · PF 1.4+ on each strategy'},
-  {n: 3, name: 'Scale to the liquidity limit', when: 'Jul-Sep', months: ['2027-07', '2027-08', '2027-09'], risk: 2500, lo: 50000, hi: 70000, trades: 100, pf: 1.4,
+  {n: 3, name: 'Scale to the liquidity limit', when: 'Jul-Sep', from: '2027-07-01', to: '2027-09-30', months: ['2027-07', '2027-08', '2027-09'], risk: 2500, lo: 50000, hi: 70000, trades: 100, pf: 1.4,
    lines: ['Risk $2,500 a trade, size capped by the stock\'s 1-minute volume', 'Second Cobra account or sub-account per strategy group', 'Cobra loss limits raised to match the size'],
    gate: 'Gate 4 · slippage stays under 0.1R at the bigger size'},
-  {n: 4, name: '$1M run rate', when: 'Oct-Dec', months: ['2027-10', '2027-11', '2027-12'], risk: 2500, lo: 80000, hi: 100000, trades: 130, pf: 1.4,
+  {n: 4, name: '$1M run rate', when: 'Oct-Dec', from: '2027-10-01', to: '2027-12-31', months: ['2027-10', '2027-11', '2027-12'], risk: 2500, lo: 80000, hi: 100000, trades: 130, pf: 1.4,
    lines: ['6+ trades a day across short and long, premarket and regular hours', 'Weekly review; each month every strategy is kept, cut or paused', 'A failed gate at any phase = back one step, never forward'], gate: ''}
 ];
 function rmStats(tr) { var n = tr.length, gp = 0, gl = 0, net = 0, worst = 0, pk = 0, cum = 0, dd = 0;
@@ -3883,7 +3883,7 @@ function buildRoad() {
     var b = el('div', {cls: 'stat-card'}); b.appendChild(el('div', {cls: 'st-note'}, k[0])); b.appendChild(el('div', {cls: 'stat-value ' + k[2], style: 'font-size:20px;'}, k[1])); row.appendChild(b); });
   // 1) phases + gates drawing
   var c1 = card(box, 'Five phases; each opens only when its gate passes');
-  var W = 760, bh = 92, step = 156, H = 20 + 4 * step + bh + 20;
+  var W = 760, bh = 124, step = 188, H = 20 + 4 * step + bh + 20;   // Max 12-27: calendar days + progress bars in each phase
   var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, width: '100%', style: 'display:block;max-width:900px;'});
   var defs = svgEl('defs', {}), mk = svgEl('marker', {id: 'rm-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse'});
   mk.appendChild(svgEl('path', {d: 'M0 0L10 5L0 10z', fill: '#64748b'})); defs.appendChild(mk); svg.appendChild(defs);
@@ -3894,6 +3894,20 @@ function buildRoad() {
     txt(40, y0 + 24, 'Phase ' + p.n + ' · ' + p.name + ' · ' + p.when + (now ? '   ◀ NOW' : (done ? '   ✓' : '')), {'font-weight': 700, fill: now ? '#fbbf24' : '#e2e8f0'});
     txt(720, y0 + 24, 'Target ' + axisMoney(p.lo) + '-' + axisMoney(p.hi) + ' a month', {'font-weight': 700, 'text-anchor': 'end'});
     p.lines.forEach(function (l, k) { txt(40, y0 + 44 + 16 * k, l, {'font-size': 11.5, fill: '#cbd5e1'}); });
+    // calendar: trading days of the phase, how many have passed; then the gate's progress
+    var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dd = function (d) { return MN[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8)); };
+    var tot = lxWeekdays(p.from, p.to), gone = today < p.from ? 0 : lxWeekdays(p.from, today < p.to ? today : p.to), frac = tot ? gone / tot : 0;
+    var away = Math.round((new Date(p.from + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5);
+    var tl = dd(p.from) + ' - ' + dd(p.to) + ' 2027 · ' + (today < p.from ? tot + ' trading days · starts in ' + away + ' days' : (today > p.to ? 'ended · ' + tot + ' trading days' : 'day ' + gone + ' of ' + tot));
+    var bx = 40, by = y0 + 98, bw = 300;
+    txt(bx, by - 6, tl, {'font-size': 11, fill: '#94a3b8'});
+    svg.appendChild(svgEl('rect', {x: bx, y: by, width: bw, height: 8, rx: 4, fill: 'rgba(148,163,184,.2)'}));
+    if (frac > 0) svg.appendChild(svgEl('rect', {x: bx, y: by, width: Math.max(4, bw * Math.min(1, frac)), height: 8, rx: 4, fill: today > p.to ? '#64748b' : '#60a5fa'}));
+    var gp = [[all.n, 60, 'trades to gate 1'], [all.n, 150, 'trades to gate 2'], [Math.round(tpd * 10) / 10, 3, 'trades a day (need 3)'], null, [Math.round(all.net), 1000000, '$ a year pace']][i];
+    if (gp && i <= cur) { var gx = 400, gw = 320, gf = Math.max(0, Math.min(1, gp[0] / gp[1])), passed = i < 4 && gates[i][0];
+      txt(gx, by - 6, (passed ? 'Gate passed · ' : 'Gate progress · ') + gp[0].toLocaleString('en-US') + ' of ' + gp[1].toLocaleString('en-US') + ' ' + gp[2], {'font-size': 11, fill: passed ? '#22c55e' : '#fbbf24'});
+      svg.appendChild(svgEl('rect', {x: gx, y: by, width: gw, height: 8, rx: 4, fill: 'rgba(148,163,184,.2)'}));
+      if (gf > 0) svg.appendChild(svgEl('rect', {x: gx, y: by, width: Math.max(4, gw * gf), height: 8, rx: 4, fill: passed ? '#22c55e' : '#fbbf24'})); }
     if (i < 4) { var cy = y0 + bh + 32, ok = gates[i][0], gc = ok ? '#22c55e' : '#f59e0b';
       svg.appendChild(svgEl('path', {d: 'M60 ' + (y0 + bh) + 'V' + (cy - 12), stroke: '#64748b', fill: 'none'}));
       svg.appendChild(svgEl('path', {d: 'M60 ' + (cy + 12) + 'V' + (y0 + step), stroke: '#64748b', fill: 'none', 'marker-end': 'url(#rm-arrow)'}));
