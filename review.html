@@ -3589,7 +3589,7 @@ function stWinLoss(box, list, days) {
   tagCard(g, 'Rule', wl, 'Rules on winning days'); tagCard(g, 'Rule', ll, 'Rules on losing days');
 }
 // ===== Live vs expected + MAE (Max 12-22: "Live vs expected" + "how deep trades go" with graphics) =====
-var LX = {since: '2026-12-22', win: 'ALL'};
+var LX = {since: 'all', win: 'ALL'};   // Max 12-27: every live trade, the window in the top bar picks the period
 var LX_EXP = [   // estimates 12-22 (pg_live_replay_2026-12-21 + income_roadmap_2026-12-11); $ a trading day
   {rule: 'HODLIVE', name: 'HOD LIVE', color: '#60a5fa', lo: 21, hi: 31, tpd: 1.0, avg: 34, stop: 480, twin: 'HODL_R2',
    note: '300-sh pieces, max 900 sh, $480 cap. Backtest +$34 a round.'},
@@ -3656,7 +3656,6 @@ function lxLedger(box, real) {   // v12-27 gate + every live trade
 function lxRender(box, all) {
   box.innerHTML = '';
   var bar = el('div', {cls: 'st-bar'}); box.appendChild(bar);
-  seg(bar, [['2026-12-22', 'Since 12-22 (all on DAS)'], ['all', 'All live history']], LX.since, function (v) { LX.since = v; buildLive(); });
   var nav = document.getElementById('mainTabs'), wb = document.getElementById('navWin');   // Max 12-27: the window in the top bar, as on the Dashboard
   if (!wb) { wb = el('span', {id: 'navWin', style: 'display:flex;align-items:center;gap:4px;margin-left:10px;padding-left:12px;border-left:1px solid var(--border);'}); nav.appendChild(wb); }
   wb.innerHTML = ''; wb.style.display = 'flex';
