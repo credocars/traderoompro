@@ -4121,7 +4121,9 @@ function buildRoad() {
       gr.appendChild(pill(ok ? 'PASSED' : 'OPEN', ok ? 'ok' : 'warn')); }
   });
   // 2) monthly scorecard: target vs live
-  var c2 = card(box, 'Monthly scorecard - live trades vs the phase target');
+  var sd = el('details', {cls: 'rv-card', style: 'margin-top:12px;'}); sd.open = !!RM.open.score; sd.ontoggle = function () { RM.open.score = sd.open; };   // Max 12-27: collapsed
+  sd.appendChild(el('summary', {cls: 'rv-card-title', style: 'cursor:pointer;'}, 'Monthly scorecard - live trades vs the phase target'));
+  var c2 = el('div', {cls: 'st-body'}); sd.appendChild(c2); box.appendChild(sd);
   var bm = {}; tr.forEach(function (t) { var m = (t._day || '').slice(0, 7); (bm[m] = bm[m] || []).push(t); });
   var wrap = el('div', {cls: 'rv-scroll'}), tb = el('table', {cls: 'rv-table'}); wrap.appendChild(tb); c2.appendChild(wrap);
   var hr = el('tr'); ['Month', 'Phase', 'Risk / trade', 'Target trades', 'Live trades', 'Target PF', 'Live PF', 'Target net', 'Live net', 'Status'].forEach(function (h, i) { hr.appendChild(el('th', {cls: i >= 2 && i < 9 ? 'r' : ''}, h)); });
