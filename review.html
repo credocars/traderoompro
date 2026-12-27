@@ -3942,39 +3942,68 @@ function rmPnl(box, tr, today) {
     var s2 = el('span'); s2.appendChild(el('i', {style: 'display:inline-block;width:12px;height:3px;background:' + k[0] + ';vertical-align:middle;margin-right:6px;'})); s2.appendChild(document.createTextNode(k[1])); lg.appendChild(s2); });
   c.appendChild(lg);
 }
-function rmCal(c, byDay, today) {
-  var days = Object.keys(byDay).sort(), m0 = RM.calM || today.slice(0, 7);
-  var nav = el('div', {style: 'display:flex;align-items:center;gap:10px;margin-bottom:10px;'}); c.appendChild(nav);
-  var shift = function (k) { var d = new Date(m0 + '-15T12:00:00'); d.setMonth(d.getMonth() + k); RM.calM = d.toISOString().slice(0, 7); buildRoad(); };
-  var pv = el('button', {cls: 'rv-btn'}, '◀'); pv.onclick = function () { shift(-1); }; nav.appendChild(pv);
+function rmCal(c, byDay, today) {   // Max 12-27: the same look as My Stats' calendar (Sun-Sat + week totals, month cards for the year)
   var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  nav.appendChild(el('b', {style: 'font-size:16px;min-width:150px;text-align:center;'}, MN[+m0.slice(5) - 1] + ' ' + m0.slice(0, 4)));
-  var nx = el('button', {cls: 'rv-btn'}, '▶'); nx.onclick = function () { shift(1); }; nav.appendChild(nx);
-  var mt = days.filter(function (d) { return d.slice(0, 7) === m0; }), net = mt.reduce(function (a, d) { return a + byDay[d].net; }, 0), n = mt.reduce(function (a, d) { return a + byDay[d].n; }, 0);
-  var p = rmPhaseOf(m0 + '-15'), tgD = (p.lo + p.hi) / 2 / 21;
-  var sm = el('div', {style: 'margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;'}); nav.appendChild(sm);
-  [['Month net', money(net), cls(net)], ['Trades', String(n), ''], ['Green days', mt.filter(function (d) { return byDay[d].net > 0; }).length + ' of ' + mt.length, ''], ['Target', axisMoney(p.lo) + '-' + axisMoney(p.hi), '']].forEach(function (k) {
-    var b = el('div', {cls: 'rm-chip', style: '--c:#60a5fa;'}); b.appendChild(el('span', null, k[0])); b.appendChild(el('b', {cls: k[2]}, k[1])); sm.appendChild(b); });
-  var g = el('div', {style: 'display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 0.9fr;gap:6px;'}); c.appendChild(g);
-  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Week'].forEach(function (h) { g.appendChild(el('div', {style: 'font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#aab4c6;padding:0 4px;'}, h)); });
-  var d = new Date(m0 + '-01T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  for (var wk = 0; wk < 6; wk++) {
-    if (d.toISOString().slice(0, 7) > m0) break;   // no week that starts after the month
-    var wnet = 0, wn = 0, any = false;
-    for (var k = 0; k < 7; k++) { var ds = d.toISOString().slice(0, 10), inM = ds.slice(0, 7) === m0, wd = d.getDay();
-      if (wd >= 1 && wd <= 5) { var x = byDay[ds], v = x ? x.net : 0; if (inM) any = true;
-        var a = Math.min(1, Math.abs(v) / Math.max(50, tgD * 2)), bg = !x ? 'rgba(148,163,184,.05)' : (v >= 0 ? 'rgba(34,197,94,' + (0.12 + 0.45 * a) + ')' : 'rgba(239,68,68,' + (0.12 + 0.45 * a) + ')');
-        var cell = el('div', {style: 'min-height:66px;border-radius:10px;padding:6px 8px;background:' + bg + ';border:1px solid ' + (ds === today ? '#fbbf24' : 'rgba(148,163,184,.12)') + ';opacity:' + (inM ? 1 : .35) + ';'});
-        cell.appendChild(el('div', {style: 'font-size:11.5px;color:#aab4c6;'}, String(+ds.slice(8))));
-        if (x) { cell.appendChild(el('div', {style: 'font-size:15px;font-weight:800;color:' + (v >= 0 ? '#4ade80' : '#f87171') + ';'}, money(v))); cell.appendChild(el('div', {style: 'font-size:11px;color:#cbd5e1;'}, x.n + ' trade' + (x.n > 1 ? 's' : ''))); }
-        if (x && inM) { wnet += v; wn += x.n; }
-        g.appendChild(cell); }
-      d.setDate(d.getDate() + 1); }
-    var wc = el('div', {style: 'min-height:66px;border-radius:10px;padding:6px 8px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.25);'});
-    if (wn) { wc.appendChild(el('div', {style: 'font-size:11px;color:#aab4c6;'}, 'week')); wc.appendChild(el('div', {style: 'font-size:14px;font-weight:800;color:' + (wnet >= 0 ? '#4ade80' : '#f87171') + ';'}, money(wnet))); wc.appendChild(el('div', {style: 'font-size:11px;color:#cbd5e1;'}, wn + ' trades')); }
+  var m0 = RM.calM || today.slice(0, 7), yr = m0.slice(0, 4), ds = function (d) { return d.toISOString().slice(0, 10); };
+  var fm = function (v) { return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+  // year buttons
+  var top = el('div', {style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;'}); c.appendChild(top);
+  top.appendChild(el('div', {style: 'font-size:12.5px;color:#aab4c6;'}, 'Live tests only, after fees (the broker\'s fills).'));
+  var yb = el('div', {style: 'display:flex;gap:6px;'}); top.appendChild(yb);
+  ['2026', '2027'].forEach(function (y) { var b = el('button', {cls: 'rv-tab' + (y === yr ? ' active' : ''), style: 'padding:6px 16px;font-size:13px;font-weight:700;'}, y);
+    b.onclick = function () { RM.calM = y === today.slice(0, 4) ? today.slice(0, 7) : y + '-' + (y === '2027' ? '01' : '12'); buildRoad(); }; yb.appendChild(b); });
+  // the month
+  var box = el('div', {style: 'border-radius:14px;border:1px solid rgba(148,163,184,.14);padding:18px 22px;background:rgba(255,255,255,.02);'}); c.appendChild(box);
+  var mt = Object.keys(byDay).filter(function (d) { return d.slice(0, 7) === m0; }), net = mt.reduce(function (a2, d) { return a2 + byDay[d].net; }, 0), n = mt.reduce(function (a2, d) { return a2 + byDay[d].n; }, 0);
+  var p = rmPhaseOf(m0 + '-15');
+  var hd = el('div', {style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;'}); box.appendChild(hd);
+  var hl = el('div', {style: 'display:flex;align-items:center;gap:10px;'}); hd.appendChild(hl);
+  var shift = function (k) { var d = new Date(m0 + '-15T12:00:00'); d.setMonth(d.getMonth() + k); RM.calM = ds(d).slice(0, 7); buildRoad(); };
+  var pv = el('button', {cls: 'rv-btn'}, '◀'); pv.onclick = function () { shift(-1); }; hl.appendChild(pv);
+  hl.appendChild(el('div', {style: 'font-size:24px;font-weight:800;color:#f1f5f9;'}, MN[+m0.slice(5) - 1] + ', ' + yr));
+  var nx = el('button', {cls: 'rv-btn'}, '▶'); nx.onclick = function () { shift(1); }; hl.appendChild(nx);
+  var hr = el('div', {style: 'font-size:16px;font-weight:700;color:#cbd5e1;'}); hr.appendChild(document.createTextNode('Monthly P&L: '));
+  hr.appendChild(el('span', {style: 'color:' + (net >= 0 ? '#4ade80' : '#f87171') + ';'}, fm(net))); hr.appendChild(document.createTextNode(' · ' + n + ' trades · target ' + axisMoney(p.lo) + '-' + axisMoney(p.hi))); hd.appendChild(hr);
+  var g = el('div', {style: 'display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 1.05fr;border-radius:10px;overflow:hidden;border:1px solid rgba(148,163,184,.14);'}); 
+  var hrow = el('div', {style: 'display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 1.05fr;margin-bottom:6px;'}); box.appendChild(hrow); box.appendChild(g);
+  ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Total'].forEach(function (h) { hrow.appendChild(el('div', {style: 'text-align:center;font-size:14px;font-weight:700;color:#aab4c6;'}, h)); });
+  var d = new Date(m0 + '-01T12:00:00'); d.setDate(d.getDate() - d.getDay());
+  for (var wk = 1; wk <= 6; wk++) {
+    if (wk > 1 && ds(d).slice(0, 7) > m0) break;
+    var wnet = 0, wn = 0;
+    for (var k = 0; k < 7; k++) { var dd = ds(d), inM = dd.slice(0, 7) === m0, x = inM ? byDay[dd] : null, v = x ? x.net : 0, isT = dd === today;
+      var bg = x ? (v >= 0 ? 'rgba(34,197,94,.13)' : 'rgba(239,68,68,.13)') : 'rgba(255,255,255,.015)';
+      var cell = el('div', {style: 'min-height:96px;padding:10px 14px;background:' + bg + ';border-right:1px solid rgba(148,163,184,.08);border-bottom:1px solid rgba(148,163,184,.08);' + (x ? 'border-left:3px solid ' + (v >= 0 ? '#22c55e' : '#ef4444') + ';' : '')});
+      if (inM) {
+        cell.appendChild(el('div', {style: 'display:inline-block;font-size:17px;font-weight:800;color:#f1f5f9;' + (isT ? 'background:#22c55e;color:#0b0f17;padding:0 7px;border-radius:6px;' : '')}, String(+dd.slice(8))));
+        cell.appendChild(el('div', {style: 'margin-top:8px;font-size:17px;font-weight:800;color:' + (x ? (v >= 0 ? '#4ade80' : '#f87171') : '#64748b') + ';'}, fm(v)));
+        cell.appendChild(el('div', {style: 'font-size:13px;color:' + (x ? '#cbd5e1' : '#64748b') + ';'}, (x ? x.n : 0) + ' trade' + (x && x.n === 1 ? '' : 's')));
+        if (x) { wnet += v; wn += x.n; }
+      } else cell.appendChild(el('div', {style: 'font-size:17px;font-weight:700;color:#475569;'}, String(+dd.slice(8))));
+      g.appendChild(cell); d.setDate(d.getDate() + 1); }
+    var wc = el('div', {style: 'min-height:96px;padding:10px 14px;background:rgba(148,163,184,.06);border-bottom:1px solid rgba(148,163,184,.08);'});
+    wc.appendChild(el('div', {style: 'font-size:15px;font-weight:800;color:#cbd5e1;'}, 'Week ' + wk));
+    wc.appendChild(el('div', {style: 'margin-top:8px;font-size:17px;font-weight:800;color:' + (wn ? (wnet >= 0 ? '#4ade80' : '#f87171') : '#64748b') + ';'}, fm(wnet)));
+    wc.appendChild(el('div', {style: 'font-size:13px;color:' + (wn ? '#cbd5e1' : '#64748b') + ';'}, wn + ' trade' + (wn === 1 ? '' : 's')));
     g.appendChild(wc);
   }
-  c.appendChild(el('div', {cls: 'st-note', style: 'margin-top:8px;color:#aab4c6;'}, 'Live tests only, after fees (the broker\'s fills). Colour strength = size of the day vs the phase\'s daily target (~' + money(tgD) + ' a day).'));
+  // month cards of the year
+  var mg = el('div', {style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:14px;'}); c.appendChild(mg);
+  for (var mi = 0; mi < 12; mi++) { (function (mi) {
+    var mk = yr + '-' + ('0' + (mi + 1)).slice(-2), md = Object.keys(byDay).filter(function (x) { return x.slice(0, 7) === mk; }), mnet = md.reduce(function (a2, x) { return a2 + byDay[x].net; }, 0);
+    var cd = el('div', {style: 'border-radius:12px;border:1px solid ' + (mk === m0 ? 'rgba(96,165,250,.5)' : 'rgba(148,163,184,.14)') + ';padding:12px 14px;background:rgba(255,255,255,.02);'}); mg.appendChild(cd);
+    var h2 = el('div', {style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;'}); cd.appendChild(h2);
+    h2.appendChild(el('b', {style: 'font-size:15px;color:#f1f5f9;'}, MN[mi] + ', ' + yr));
+    var rgt = el('div', {style: 'display:flex;align-items:center;gap:10px;'}); h2.appendChild(rgt);
+    rgt.appendChild(el('b', {style: 'font-size:14px;color:' + (md.length ? (mnet >= 0 ? '#4ade80' : '#f87171') : '#64748b') + ';'}, md.length ? axisMoney(mnet) : '$0'));
+    var ob = el('button', {cls: 'rv-btn', style: 'padding:4px 12px;font-size:12px;'}, 'Open'); ob.onclick = function () { RM.calM = mk; buildRoad(); }; rgt.appendChild(ob);
+    var mgr = el('div', {style: 'display:grid;grid-template-columns:repeat(7,1fr);gap:3px;'}); cd.appendChild(mgr);
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(function (h) { mgr.appendChild(el('div', {style: 'text-align:center;font-size:10.5px;color:#aab4c6;'}, h)); });
+    var q = new Date(mk + '-01T12:00:00'), first = q.getDay(); for (var e = 0; e < first; e++) mgr.appendChild(el('div'));
+    while (ds(q).slice(0, 7) === mk) { var qd = ds(q), xx = byDay[qd];
+      mgr.appendChild(el('div', {style: 'text-align:center;font-size:11px;padding:3px 0;border-radius:4px;' + (xx ? 'background:' + (xx.net >= 0 ? 'rgba(34,197,94,.35)' : 'rgba(239,68,68,.35)') + ';color:#f1f5f9;font-weight:700;' : 'color:#64748b;') + (qd === today ? 'outline:1px solid #22c55e;' : '')}, String(q.getDate())));
+      q.setDate(q.getDate() + 1); }
+  })(mi); }
 }
 
 function buildRoad() {
