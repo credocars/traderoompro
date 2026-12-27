@@ -3594,15 +3594,15 @@ function stWinLoss(box, list, days) {
 // ===== Live vs expected + MAE (Max 12-22: "Live vs expected" + "how deep trades go" with graphics) =====
 var LX = {since: 'all', win: 'ALL'};   // Max 12-27: every live trade, the window in the top bar picks the period
 var LX_EXP = [   // estimates 12-22 (pg_live_replay_2026-12-21 + income_roadmap_2026-12-11); $ a trading day
-  {rule: 'HODLIVE', name: 'HOD LIVE', color: '#60a5fa', lo: 21, hi: 31, tpd: 1.0, avg: 34, stop: 480, twin: 'HODL_R2',
+  {rule: 'HODLIVE', name: 'HOD LIVE', color: '#60a5fa', lo: 21, hi: 31, tpd: 1.0, avg: 34, sh: 600, stop: 480, twin: 'HODL_R2',
    note: '300-sh pieces, max 900 sh, $480 cap. Backtest +$34 a round.'},
-  {rule: 'ZONELIVE', name: 'ZONE LIVE', color: '#f59e0b', lo: 21, hi: 29, tpd: 1.0, avg: 18, stop: 480, twin: 'HODL_TP',
+  {rule: 'ZONELIVE', name: 'ZONE LIVE', color: '#f59e0b', lo: 21, hi: 29, tpd: 1.0, avg: 18, sh: 600, stop: 480, twin: 'HODL_TP',
    note: '300-sh pieces, max 900 sh, $480 cap. Backtest +$18 a round.'},
-  {rule: 'PGLIVE', name: 'PG LIVE', color: '#a78bfa', lo: 0, hi: 20, tpd: 1.7, avg: 5, stop: 950, twin: 'BAOPG_BEST_L',
+  {rule: 'PGLIVE', name: 'PG LIVE', color: '#a78bfa', lo: 0, hi: 20, tpd: 1.7, avg: 5, sh: 1000, stop: 950, twin: 'BAOPG_BEST_L',
    note: 'BEST + 100% filter, 5 x 200, $950 stop. Replay: ~+$200 a month (wide: -$1,000..+$2,800).'},
-  {rule: 'ENGINE', name: 'ENGINE ZONE', color: '#2dd4bf', lo: 21, hi: 29, tpd: 1.0, avg: 18, stop: 480, twin: 'HODL_TP', live: 1,
+  {rule: 'ENGINE', name: 'ENGINE ZONE', color: '#2dd4bf', lo: 21, hi: 29, tpd: 1.0, avg: 18, sh: 600, stop: 480, twin: 'HODL_TP', live: 1,
    note: 'The engine trading ZONE on DAS (from 12-28, ZONE LIVE off). Same rules and size as ZONE LIVE.'},
-  {rule: 'HYBRID', name: 'HYBRID', color: '#f472b6', lo: 0, hi: 30, tpd: 0.5, avg: 30, stop: 480, twin: '', live: 1,
+  {rule: 'HYBRID', name: 'HYBRID', color: '#f472b6', lo: 0, hi: 30, tpd: 0.5, avg: 30, sh: 600, stop: 480, twin: '', live: 1,
    note: 'Your pick (tiny order), the bot enters and manages. No estimate yet.'}
 ];
 var LX_MAP = {ENGINEPG: 'PGLIVE'};   // v12-27 live_only.py: engine PG on IB (12-21) counted with PG
@@ -3912,14 +3912,19 @@ function buildRoad() {
     hd.appendChild(el('div', {style: 'font-size:17px;font-weight:800;color:' + (now ? '#fbbf24' : 'var(--t1)') + ';'}, 'Phase ' + p.n + ' · ' + p.name + ' · ' + p.when + (now ? '  ◀ NOW' : (done ? '  ✓' : ''))));
     hd.appendChild(el('div', {style: 'font-size:16px;font-weight:800;'}, 'Target ' + axisMoney(p.lo) + '-' + axisMoney(p.hi) + ' a month · $' + p.risk.toLocaleString('en-US') + ' risk a trade'));
     var ul = el('div', {style: 'margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--t2);'}); p.lines.forEach(function (l) { ul.appendChild(el('div', null, '• ' + l)); }); bx.appendChild(ul);
-    // Max 12-27: shares a trade needed to reach the phase's average $ a trade
-    var pl = p.lo / p.trades, ph2 = p.hi / p.trades, liveSh = tr.reduce(function (a, x) { return a + (+x.shares || 0); }, 0), liveE = liveSh ? all.net / liveSh : 0;
-    var shr = function (e) { var f = function (v) { return (Math.max(100, Math.round(v / e / 100) * 100)).toLocaleString('en-US'); }; return f(pl) + '-' + f(ph2); };
-    var sl = el('div', {style: 'margin:8px 0 0;padding:8px 12px;border-radius:8px;background:rgba(96,165,250,.08);font-size:13.5px;'}); bx.appendChild(sl);
-    sl.appendChild(el('b', null, 'Shares a trade needed: '));
-    sl.appendChild(el('span', {style: 'font-weight:800;color:#60a5fa;'}, shr(RM_EDGE_SH) + ' sh'));
-    sl.appendChild(document.createTextNode(' to make $' + Math.round(pl).toLocaleString('en-US') + '-$' + Math.round(ph2).toLocaleString('en-US') + ' a trade (' + axisMoney(p.lo) + '-' + axisMoney(p.hi) + ' / ' + p.trades + ' trades) at the backtest edge of $' + RM_EDGE_SH.toFixed(2) + ' a share · '));
-    sl.appendChild(el('span', {style: 'color:' + (liveE > 0 ? '#22c55e' : '#ef4444') + ';'}, liveE > 0 ? 'at the live edge ($' + liveE.toFixed(3) + '/sh): ' + shr(liveE) + ' sh' : 'live edge so far: $' + liveE.toFixed(3) + ' a share (negative - no size makes money yet)'));
+    // Max 12-27: the phase's share size (today's 900 sh max at $480 risk, scaled with the risk) -> $ a trade for each test
+    var shP = Math.round(900 * p.risk / 480 / 100) * 100, pl = p.lo / p.trades, ph2 = p.hi / p.trades;
+    var sl = el('div', {style: 'margin:8px 0 0;padding:8px 12px;border-radius:8px;background:rgba(96,165,250,.08);font-size:13.5px;line-height:1.7;'}); bx.appendChild(sl);
+    var l1 = el('div'); sl.appendChild(l1);
+    l1.appendChild(el('b', null, 'Shares a trade: ')); l1.appendChild(el('span', {style: 'font-weight:800;color:#60a5fa;'}, shP.toLocaleString('en-US') + ' sh'));
+    l1.appendChild(document.createTextNode(' (today\'s 900 sh max at $480 risk, scaled to $' + p.risk.toLocaleString('en-US') + ') - the phase needs $' + Math.round(pl).toLocaleString('en-US') + '-$' + Math.round(ph2).toLocaleString('en-US') + ' a trade on average'));
+    [['Expected', function (s3) { return s3.avg / s3.sh; }], ['Live so far', function (s3) { var l = tr.filter(function (x) { return x.rule === s3.rule; }), q = l.reduce(function (a2, x) { return a2 + (+x.shares || 0); }, 0);
+      return q ? l.reduce(function (a2, x) { return a2 + (+x.net_loc || 0); }, 0) / q : null; }]].forEach(function (k) {
+      var ln = el('div'); ln.appendChild(el('span', {style: 'color:var(--t3);'}, k[0] + ' at ' + shP.toLocaleString('en-US') + ' sh:  ')); var any = false;
+      LX_EXP.forEach(function (s3) { if (s3.live && !tr.some(function (x) { return x.rule === s3.rule; })) return; var e = k[1](s3); if (e == null) return; any = true; var v = e * shP;
+        ln.appendChild(document.createTextNode(s3.name.replace(' LIVE', '') + ' ')); ln.appendChild(el('b', {cls: cls(v)}, money(v)));
+        ln.appendChild(el('span', {style: 'color:' + (v >= pl ? '#22c55e' : '#ef4444') + ';font-size:12px;'}, v >= pl ? ' ✓   ' : ' ✗   ')); });
+      if (any) sl.appendChild(ln); });
     if (i <= cur) testTable(bx, p, i);
     else bx.appendChild(el('div', {style: 'margin:10px 0 4px;font-size:13.5px;'}, 'Target ' + (p.trades / 21).toFixed(1) + ' trades a day (' + p.trades + ' a month) across all tests, PF ' + p.pf + '+'));
     var tot = lxWeekdays(p.from, p.to), gone = today < p.from ? 0 : lxWeekdays(p.from, today < p.to ? today : p.to);
