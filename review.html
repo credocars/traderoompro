@@ -4013,7 +4013,7 @@ function rmCal(c, byDay, today, tr) {   // Max 12-27: the same look as My Stats'
     var w = el('div', {cls: 'rv-scroll'}), t = el('table', {cls: 'rv-table rm-tbl'}); w.appendChild(t); dc.appendChild(w);
     var hr3 = el('tr'); ['Time', 'Test', 'Stock', 'Broker', 'Shares', 'Avg short', 'Avg cover', 'Locate', 'Net'].forEach(function (h, k) { hr3.appendChild(el('th', {cls: k >= 4 ? 'r' : ''}, h)); });
     var th = el('thead'); th.appendChild(hr3); t.appendChild(th); var tb = el('tbody'); t.appendChild(tb);
-    dt.forEach(function (x) { var r = el('tr', {style: 'cursor:pointer;', title: 'open the trade (chart + executions)'}), sy = el('td'); sy.appendChild(el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + x.symbol, target: '_blank', style: 'color:#fbbf24;font-weight:700;'}, x.symbol));
+    dt.forEach(function (x) { var r = el('tr', {style: 'cursor:pointer;', title: 'open the trade (chart + executions)'}), sy = el('td'); sy.appendChild(el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + x.symbol, target: '_blank', style: 'color:inherit;font-weight:700;text-decoration:none;'}, x.symbol));
       r.onclick = function (ev) { if (ev.target.tagName === 'A') return; rmOpenTrade(x); };
       r.appendChild(el('td', null, (x.entry_time || '').slice(0, 5))); r.appendChild(el('td', null, (LX_EXP.filter(function (s3) { return s3.rule === x.rule; })[0] || {}).name || x.test_name || x.rule));
       r.appendChild(sy); r.appendChild(el('td', null, x.src || ''));
