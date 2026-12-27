@@ -3883,51 +3883,47 @@ function buildRoad() {
     var b = el('div', {cls: 'stat-card'}); b.appendChild(el('div', {cls: 'st-note'}, k[0])); b.appendChild(el('div', {cls: 'stat-value ' + k[2], style: 'font-size:20px;'}, k[1])); row.appendChild(b); });
   // 1) phases + gates drawing
   var c1 = card(box, 'Five phases; each opens only when its gate passes');
-  var W = 760, bh = 146, step = 210, H = 20 + 4 * step + bh + 20;   // Max 12-27: calendar days + progress bars + trades a day in each phase
-  var tpdRow = function (y, p, i) {   // Max 12-27: trades a day by test vs target, inside the phase box
-    var t = svgEl('text', {x: 40, y: y, 'font-size': 11.5}), add = function (s2, c, w) { var sp = svgEl('tspan', {fill: c, 'font-weight': w || 400}); sp.textContent = s2; t.appendChild(sp); };
-    var need = p.trades / 21;
-    if (i > cur) { add('Target ', '#94a3b8'); add(need.toFixed(1) + ' trades a day', '#e2e8f0', 700); add(' (' + p.trades + ' a month) at $' + p.risk.toLocaleString('en-US') + ' risk', '#94a3b8'); svg.appendChild(t); return; }
-    var inPh = today >= p.from, list = inPh ? tr.filter(function (x) { return x._day >= p.from && x._day <= p.to; }) : tr;
-    var days = function (l) { var f = l.reduce(function (m, x) { return x._day < m ? x._day : m; }, today); return Math.max(1, lxWeekdays(inPh ? p.from : f, today < p.to ? today : p.to)); };
-    add('Trades a day' + (inPh ? '' : ' (so far)') + ':  ', '#94a3b8');
-    LX_EXP.forEach(function (s3) { var l = list.filter(function (x) { return x.rule === s3.rule; }); if (!l.length && s3.live) return;
-      var v = l.length / days(l); add(s3.name.replace(' LIVE', '') + ' ', '#cbd5e1'); add(v.toFixed(2), v >= s3.tpd ? '#22c55e' : '#ef4444', 700); add(' / ' + s3.tpd.toFixed(1) + '   ', '#94a3b8'); });
-    var va = list.length / days(list); add('ALL ', '#e2e8f0', 700); add(va.toFixed(2), va >= need ? '#22c55e' : '#ef4444', 700); add(' / ' + need.toFixed(1) + ' need', '#94a3b8');
-    svg.appendChild(t); };
-  var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, width: '100%', style: 'display:block;max-width:900px;'});
-  var defs = svgEl('defs', {}), mk = svgEl('marker', {id: 'rm-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse'});
-  mk.appendChild(svgEl('path', {d: 'M0 0L10 5L0 10z', fill: '#64748b'})); defs.appendChild(mk); svg.appendChild(defs);
-  var txt = function (x, y, s, o) { var t = svgEl('text', Object.assign({x: x, y: y, fill: '#e2e8f0', 'font-size': 13}, o || {})); t.textContent = s; svg.appendChild(t); return t; };
+  // Max 12-27: phases as full-width boxes; inside each: the plan, trades a day by test vs target, calendar + gate progress
+  var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dd = function (d) { return MN[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8)); };
+  var bar = function (parent, label, frac, col, lcol) { var w = el('div', {style: 'flex:1;min-width:260px;'}); w.appendChild(el('div', {style: 'font-size:12px;color:' + (lcol || 'var(--t3)') + ';margin-bottom:4px;'}, label));
+    var bg = el('div', {style: 'height:8px;border-radius:4px;background:rgba(148,163,184,.2);'}); if (frac > 0) bg.appendChild(el('div', {style: 'height:8px;border-radius:4px;background:' + col + ';width:' + Math.max(1.5, Math.min(100, frac * 100)) + '%;'}));
+    w.appendChild(bg); parent.appendChild(w); };
+  var testTable = function (parent, p, i) {
+    var need = p.trades / 21, inPh = today >= p.from, list = inPh ? tr.filter(function (x) { return x._day >= p.from && x._day <= p.to; }) : tr;
+    var wT = el('div', {cls: 'rv-scroll', style: 'margin:10px 0 6px;'}), tT = el('table', {cls: 'rv-table'}); wT.appendChild(tT); parent.appendChild(wT);
+    var hT = el('tr'); ['Test', 'Live trades', 'Trading days', 'Trades a day', 'Target a day', '$ a trade', 'Target $ a trade', 'Net', 'Status'].forEach(function (h, k) { hT.appendChild(el('th', {cls: k && k < 8 ? 'r' : ''}, h)); });
+    var thT = el('thead'); thT.appendChild(hT); tT.appendChild(thT); var bT = el('tbody'); tT.appendChild(bT);
+    var daysOf = function (l) { if (inPh) return Math.max(1, lxWeekdays(p.from, today < p.to ? today : p.to)); var f = l.reduce(function (m, x) { return x._day < m ? x._day : m; }, today); return Math.max(1, lxWeekdays(f, today)); };
+    var rowT = function (name, l, tpdT, avgT, bold) { var s2 = rmStats(l), days = daysOf(l), v = s2.n / days, avg2 = s2.n ? s2.net / s2.n : 0;
+      var st = s2.n < 10 ? ['too early (n ' + s2.n + ' of 10)', '#94a3b8'] : (v >= tpdT ? ['on target', '#22c55e'] : ['below', '#ef4444']);
+      var r = el('tr', bold ? {style: 'font-weight:700;'} : null);
+      [name, String(s2.n), String(days), v.toFixed(2), tpdT.toFixed(1), s2.n ? money(avg2) : '', avgT != null ? money(avgT) : '', money(s2.net)].forEach(function (x, k) {
+        r.appendChild(el('td', {cls: (k ? 'r ' : '') + (k === 3 ? (v >= tpdT ? 'pos' : 'neg') : (k === 5 ? cls(avg2) : (k === 7 ? cls(s2.net) : '')))}, x)); });
+      r.appendChild(el('td', {style: 'font-weight:700;color:' + st[1] + ';'}, st[0])); bT.appendChild(r); };
+    LX_EXP.forEach(function (s3) { var l = list.filter(function (x) { return x.rule === s3.rule; }); if (!l.length && s3.live) return; rowT(s3.name, l, s3.tpd, s3.avg); });
+    rowT('All tests (phase ' + p.n + ' needs ' + p.trades + ' a month)', list, need, null, true);
+    parent.appendChild(el('div', {cls: 'st-note'}, inPh ? 'Counted inside the phase dates.' : 'So far, before the phase starts: since each test\'s first live trade.'));
+  };
   RM_PH.forEach(function (p, i) {
-    var y0 = 20 + i * step, done = i < cur, now = i === cur, col = now ? '#fbbf24' : (done ? '#22c55e' : '#475569');
-    svg.appendChild(svgEl('rect', {x: 24, y: y0, width: 712, height: bh, rx: 8, fill: now ? 'rgba(251,191,36,.10)' : (done ? 'rgba(34,197,94,.08)' : 'none'), stroke: col, 'stroke-width': now ? 2 : 1.25}));
-    txt(40, y0 + 24, 'Phase ' + p.n + ' · ' + p.name + ' · ' + p.when + (now ? '   ◀ NOW' : (done ? '   ✓' : '')), {'font-weight': 700, fill: now ? '#fbbf24' : '#e2e8f0'});
-    txt(720, y0 + 24, 'Target ' + axisMoney(p.lo) + '-' + axisMoney(p.hi) + ' a month', {'font-weight': 700, 'text-anchor': 'end'});
-    p.lines.forEach(function (l, k) { txt(40, y0 + 44 + 16 * k, l, {'font-size': 11.5, fill: '#cbd5e1'}); });
-    // calendar: trading days of the phase, how many have passed; then the gate's progress
-    var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dd = function (d) { return MN[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8)); };
-    var tot = lxWeekdays(p.from, p.to), gone = today < p.from ? 0 : lxWeekdays(p.from, today < p.to ? today : p.to), frac = tot ? gone / tot : 0;
+    var done = i < cur, now = i === cur, col = now ? '#fbbf24' : (done ? '#22c55e' : '#475569');
+    var bx = el('div', {style: 'border:' + (now ? 2 : 1) + 'px solid ' + col + ';border-radius:10px;padding:14px 18px;background:' + (now ? 'rgba(251,191,36,.07)' : (done ? 'rgba(34,197,94,.06)' : 'transparent')) + ';'}); c1.appendChild(bx);
+    var hd = el('div', {style: 'display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;'}); bx.appendChild(hd);
+    hd.appendChild(el('div', {style: 'font-size:17px;font-weight:800;color:' + (now ? '#fbbf24' : 'var(--t1)') + ';'}, 'Phase ' + p.n + ' · ' + p.name + ' · ' + p.when + (now ? '  ◀ NOW' : (done ? '  ✓' : ''))));
+    hd.appendChild(el('div', {style: 'font-size:16px;font-weight:800;'}, 'Target ' + axisMoney(p.lo) + '-' + axisMoney(p.hi) + ' a month · $' + p.risk.toLocaleString('en-US') + ' risk a trade'));
+    var ul = el('div', {style: 'margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--t2);'}); p.lines.forEach(function (l) { ul.appendChild(el('div', null, '• ' + l)); }); bx.appendChild(ul);
+    if (i <= cur) testTable(bx, p, i);
+    else bx.appendChild(el('div', {style: 'margin:10px 0 4px;font-size:13.5px;'}, 'Target ' + (p.trades / 21).toFixed(1) + ' trades a day (' + p.trades + ' a month) across all tests, PF ' + p.pf + '+'));
+    var tot = lxWeekdays(p.from, p.to), gone = today < p.from ? 0 : lxWeekdays(p.from, today < p.to ? today : p.to);
     var away = Math.round((new Date(p.from + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5);
-    var tl = dd(p.from) + ' - ' + dd(p.to) + ' 2027 · ' + (today < p.from ? tot + ' trading days · starts in ' + away + ' days' : (today > p.to ? 'ended · ' + tot + ' trading days' : 'day ' + gone + ' of ' + tot));
-    tpdRow(y0 + 100, p, i);
-    var bx = 40, by = y0 + 126, bw = 300;
-    txt(bx, by - 6, tl, {'font-size': 11, fill: '#94a3b8'});
-    svg.appendChild(svgEl('rect', {x: bx, y: by, width: bw, height: 8, rx: 4, fill: 'rgba(148,163,184,.2)'}));
-    if (frac > 0) svg.appendChild(svgEl('rect', {x: bx, y: by, width: Math.max(4, bw * Math.min(1, frac)), height: 8, rx: 4, fill: today > p.to ? '#64748b' : '#60a5fa'}));
-    var gp = [[all.n, 60, 'trades to gate 1'], [all.n, 150, 'trades to gate 2'], [Math.round(tpd * 10) / 10, 3, 'trades a day (need 3)'], null, [Math.round(all.net), 1000000, '$ a year pace']][i];
-    if (gp && i <= cur) { var gx = 400, gw = 320, gf = Math.max(0, Math.min(1, gp[0] / gp[1])), passed = i < 4 && gates[i][0];
-      txt(gx, by - 6, (passed ? 'Gate passed · ' : 'Gate progress · ') + gp[0].toLocaleString('en-US') + ' of ' + gp[1].toLocaleString('en-US') + ' ' + gp[2], {'font-size': 11, fill: passed ? '#22c55e' : '#fbbf24'});
-      svg.appendChild(svgEl('rect', {x: gx, y: by, width: gw, height: 8, rx: 4, fill: 'rgba(148,163,184,.2)'}));
-      if (gf > 0) svg.appendChild(svgEl('rect', {x: gx, y: by, width: Math.max(4, gw * gf), height: 8, rx: 4, fill: passed ? '#22c55e' : '#fbbf24'})); }
-    if (i < 4) { var cy = y0 + bh + 32, ok = gates[i][0], gc = ok ? '#22c55e' : '#f59e0b';
-      svg.appendChild(svgEl('path', {d: 'M60 ' + (y0 + bh) + 'V' + (cy - 12), stroke: '#64748b', fill: 'none'}));
-      svg.appendChild(svgEl('path', {d: 'M60 ' + (cy + 12) + 'V' + (y0 + step), stroke: '#64748b', fill: 'none', 'marker-end': 'url(#rm-arrow)'}));
-      svg.appendChild(svgEl('polygon', {points: '60,' + (cy - 12) + ' 72,' + cy + ' 60,' + (cy + 12) + ' 48,' + cy, fill: ok ? 'rgba(34,197,94,.25)' : 'rgba(245,158,11,.15)', stroke: gc, 'stroke-width': 1.5}));
-      txt(84, cy - 2, p.gate, {'font-size': 11.5, 'font-weight': 700});
-      txt(84, cy + 13, (ok ? 'PASSED · ' : 'now: ') + gates[i][1], {'font-size': 11, fill: gc}); }
+    var bars = el('div', {style: 'display:flex;gap:24px;flex-wrap:wrap;margin-top:10px;'}); bx.appendChild(bars);
+    bar(bars, dd(p.from) + ' - ' + dd(p.to) + ' 2027 · ' + (today < p.from ? tot + ' trading days · starts in ' + away + ' days' : (today > p.to ? 'ended · ' + tot + ' trading days' : 'day ' + gone + ' of ' + tot + ' trading days')), tot ? gone / tot : 0, today > p.to ? '#64748b' : '#60a5fa');
+    var gp = [[all.n, 60, 'trades to gate 1'], [all.n, 150, 'trades to gate 2'], [Math.round(tpd * 10) / 10, 3, 'trades a day (need 3)'], null, null][i];
+    if (gp && i <= cur) { var passed = gates[i][0]; bar(bars, (passed ? 'Gate passed · ' : 'Gate progress · ') + gp[0].toLocaleString('en-US') + ' of ' + gp[1].toLocaleString('en-US') + ' ' + gp[2], gp[0] / gp[1], passed ? '#22c55e' : '#fbbf24', passed ? '#22c55e' : '#fbbf24'); }
+    if (i < 4) { var ok = gates[i][0], gc = ok ? '#22c55e' : '#f59e0b';
+      var gr = el('div', {style: 'display:flex;align-items:center;gap:14px;margin:10px 0 10px 28px;'}); c1.appendChild(gr);
+      gr.appendChild(el('div', {style: 'width:18px;height:18px;transform:rotate(45deg);border:2px solid ' + gc + ';background:' + (ok ? 'rgba(34,197,94,.25)' : 'rgba(245,158,11,.15)') + ';flex:none;'}));
+      var gt = el('div'); gt.appendChild(el('div', {style: 'font-size:13.5px;font-weight:700;'}, p.gate)); gt.appendChild(el('div', {style: 'font-size:12.5px;color:' + gc + ';'}, (ok ? 'PASSED · ' : 'now: ') + gates[i][1])); gr.appendChild(gt); }
   });
-  c1.appendChild(svg);
   // 2) monthly scorecard: target vs live
   var c2 = card(box, 'Monthly scorecard - live trades vs the phase target');
   var bm = {}; tr.forEach(function (t) { var m = (t._day || '').slice(0, 7); (bm[m] = bm[m] || []).push(t); });
