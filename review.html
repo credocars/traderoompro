@@ -3987,23 +3987,6 @@ function rmCal(c, byDay, today) {   // Max 12-27: the same look as My Stats' cal
     wc.appendChild(el('div', {style: 'font-size:13px;color:' + (wn ? '#cbd5e1' : '#64748b') + ';'}, wn + ' trade' + (wn === 1 ? '' : 's')));
     g.appendChild(wc);
   }
-  // month cards of the year
-  var mg = el('div', {style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:14px;'}); c.appendChild(mg);
-  for (var mi = 0; mi < 12; mi++) { (function (mi) {
-    var mk = yr + '-' + ('0' + (mi + 1)).slice(-2), md = Object.keys(byDay).filter(function (x) { return x.slice(0, 7) === mk; }), mnet = md.reduce(function (a2, x) { return a2 + byDay[x].net; }, 0);
-    var cd = el('div', {style: 'border-radius:12px;border:1px solid ' + (mk === m0 ? 'rgba(96,165,250,.5)' : 'rgba(148,163,184,.14)') + ';padding:12px 14px;background:rgba(255,255,255,.02);'}); mg.appendChild(cd);
-    var h2 = el('div', {style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;'}); cd.appendChild(h2);
-    h2.appendChild(el('b', {style: 'font-size:15px;color:#f1f5f9;'}, MN[mi] + ', ' + yr));
-    var rgt = el('div', {style: 'display:flex;align-items:center;gap:10px;'}); h2.appendChild(rgt);
-    rgt.appendChild(el('b', {style: 'font-size:14px;color:' + (md.length ? (mnet >= 0 ? '#4ade80' : '#f87171') : '#64748b') + ';'}, md.length ? axisMoney(mnet) : '$0'));
-    var ob = el('button', {cls: 'rv-btn', style: 'padding:4px 12px;font-size:12px;'}, 'Open'); ob.onclick = function () { RM.calM = mk; buildRoad(); }; rgt.appendChild(ob);
-    var mgr = el('div', {style: 'display:grid;grid-template-columns:repeat(7,1fr);gap:3px;'}); cd.appendChild(mgr);
-    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(function (h) { mgr.appendChild(el('div', {style: 'text-align:center;font-size:10.5px;color:#aab4c6;'}, h)); });
-    var q = new Date(mk + '-01T12:00:00'), first = q.getDay(); for (var e = 0; e < first; e++) mgr.appendChild(el('div'));
-    while (ds(q).slice(0, 7) === mk) { var qd = ds(q), xx = byDay[qd];
-      mgr.appendChild(el('div', {style: 'text-align:center;font-size:11px;padding:3px 0;border-radius:4px;' + (xx ? 'background:' + (xx.net >= 0 ? 'rgba(34,197,94,.35)' : 'rgba(239,68,68,.35)') + ';color:#f1f5f9;font-weight:700;' : 'color:#64748b;') + (qd === today ? 'outline:1px solid #22c55e;' : '')}, String(q.getDate())));
-      q.setDate(q.getDate() + 1); }
-  })(mi); }
 }
 
 function buildRoad() {
