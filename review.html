@@ -3840,6 +3840,7 @@ var LAB_TXT = {'PLAY OK': 'traded and made money', 'PLAY BAD': 'traded and lost'
 function labKey(s) { return String(s).replace(/[.$#\[\]\/]/g, '_'); }
 // ---------------------------------------------------------------- Road map to $1M a year (Max 12-27) - PRIVATE
 var RM = {open: {}};
+var RM_EDGE_SH = 0.14;   // backtest edge a share: live spike rule with the room rule, 2 years: +$85 a trade at ~617 sh (add_winner_2y 12-26)
 var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk, target $ a month, gate that opens the NEXT phase
   {n: 0, name: 'Prove it live', when: 'Jan', from: '2027-01-01', to: '2027-01-31', months: ['2027-01'], risk: 480, lo: 1000, hi: 3000, trades: 60, pf: 1.3,
    lines: ['Run HOD, ZONE, PG and HYBRID at today\'s size ($480 risk a trade)', 'Locate log and Chart Lab every day; measure live fills against the backtest', 'One live-tally report a week'],
@@ -3911,6 +3912,14 @@ function buildRoad() {
     hd.appendChild(el('div', {style: 'font-size:17px;font-weight:800;color:' + (now ? '#fbbf24' : 'var(--t1)') + ';'}, 'Phase ' + p.n + ' · ' + p.name + ' · ' + p.when + (now ? '  ◀ NOW' : (done ? '  ✓' : ''))));
     hd.appendChild(el('div', {style: 'font-size:16px;font-weight:800;'}, 'Target ' + axisMoney(p.lo) + '-' + axisMoney(p.hi) + ' a month · $' + p.risk.toLocaleString('en-US') + ' risk a trade'));
     var ul = el('div', {style: 'margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--t2);'}); p.lines.forEach(function (l) { ul.appendChild(el('div', null, '• ' + l)); }); bx.appendChild(ul);
+    // Max 12-27: shares a trade needed to reach the phase's average $ a trade
+    var pl = p.lo / p.trades, ph2 = p.hi / p.trades, liveSh = tr.reduce(function (a, x) { return a + (+x.shares || 0); }, 0), liveE = liveSh ? all.net / liveSh : 0;
+    var shr = function (e) { var f = function (v) { return (Math.max(100, Math.round(v / e / 100) * 100)).toLocaleString('en-US'); }; return f(pl) + '-' + f(ph2); };
+    var sl = el('div', {style: 'margin:8px 0 0;padding:8px 12px;border-radius:8px;background:rgba(96,165,250,.08);font-size:13.5px;'}); bx.appendChild(sl);
+    sl.appendChild(el('b', null, 'Shares a trade needed: '));
+    sl.appendChild(el('span', {style: 'font-weight:800;color:#60a5fa;'}, shr(RM_EDGE_SH) + ' sh'));
+    sl.appendChild(document.createTextNode(' to make $' + Math.round(pl).toLocaleString('en-US') + '-$' + Math.round(ph2).toLocaleString('en-US') + ' a trade (' + axisMoney(p.lo) + '-' + axisMoney(p.hi) + ' / ' + p.trades + ' trades) at the backtest edge of $' + RM_EDGE_SH.toFixed(2) + ' a share · '));
+    sl.appendChild(el('span', {style: 'color:' + (liveE > 0 ? '#22c55e' : '#ef4444') + ';'}, liveE > 0 ? 'at the live edge ($' + liveE.toFixed(3) + '/sh): ' + shr(liveE) + ' sh' : 'live edge so far: $' + liveE.toFixed(3) + ' a share (negative - no size makes money yet)'));
     if (i <= cur) testTable(bx, p, i);
     else bx.appendChild(el('div', {style: 'margin:10px 0 4px;font-size:13.5px;'}, 'Target ' + (p.trades / 21).toFixed(1) + ' trades a day (' + p.trades + ' a month) across all tests, PF ' + p.pf + '+'));
     var tot = lxWeekdays(p.from, p.to), gone = today < p.from ? 0 : lxWeekdays(p.from, today < p.to ? today : p.to);
