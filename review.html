@@ -3628,7 +3628,9 @@ function lxRealRows() {   // v12-27 live_only.py: live tests only, from the brok
             net: r.net, loc: r.loc, net_loc: r.net_loc, src: r.src}; });
 }
 function lxLedger(box, real) {   // v12-27 gate + every live trade
-  var d = LX.realDoc || {}, g = d.gate || {n: 60, pf: 1.3}, tr = real.filter(function (t) { return LX.since === 'all' || (t._day || '') >= LX.since; });
+  var d = LX.realDoc || {}, g = d.gate || {n: 60, pf: 1.3}, tr0 = real.filter(function (t) { return LX.since === 'all' || (t._day || '') >= LX.since; });
+  var nm = function (t) { return (LX_EXP.filter(function (s) { return s.rule === t.rule; })[0] || {}).name || t.test_name || t.rule; };
+  var tr = tr0.filter(function (t) { return !LX.rule || LX.rule === 'ALL' || nm(t) === LX.rule; });   // Max 12-27: filter by rule
   var net = 0, gp = 0, gl = 0, worst = 0;
   tr.forEach(function (t) { var v = t.net_loc || 0; net += v; if (v > 0) gp += v; else gl -= v; worst = Math.min(worst, v); });
   var pf = gl ? gp / gl : (gp ? 99 : 0), ok = tr.length >= g.n && pf >= g.pf;
@@ -3644,13 +3646,27 @@ function lxLedger(box, real) {   // v12-27 gate + every live trade
   gb.appendChild(document.createTextNode(Math.min(tr.length, g.n) + ' of ' + g.n + ' live trades, PF ' + (pf >= 99 ? '∞' : pf.toFixed(2)) + ' (need ' + g.pf + ')'));
   var bar = el('div', {style: 'height:6px;background:rgba(148,163,184,.18);border-radius:3px;margin-top:5px;max-width:420px;'});
   bar.appendChild(el('div', {style: 'height:6px;border-radius:3px;background:' + (ok ? '#22c55e' : '#f59e0b') + ';width:' + Math.min(100, tr.length / g.n * 100) + '%;'})); gb.appendChild(bar); c.appendChild(gb);
+  // filter by rule: one button per test with its trades and net
+  var by = {}; tr0.forEach(function (t) { var k = nm(t); by[k] = by[k] || {n: 0, net: 0}; by[k].n++; by[k].net += t.net_loc || 0; });
+  var fb = el('div', {style: 'display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;'}); c.appendChild(fb);
+  [['ALL', 'All rules', {n: tr0.length, net: tr0.reduce(function (a, t) { return a + (t.net_loc || 0); }, 0)}]].concat(Object.keys(by).sort().map(function (k) { return [k, k, by[k]]; })).forEach(function (k) {
+    var on = (LX.rule || 'ALL') === k[0], b = el('button', {cls: 'rv-tab' + (on ? ' active' : ''), style: 'padding:5px 10px;font-size:12.5px;'});
+    b.appendChild(document.createTextNode(k[1] + ' ')); var q = el('span', {style: 'font-size:11.5px;font-weight:700;'}); q.appendChild(el('span', {style: 'color:var(--t3);'}, k[2].n + ' · ')); q.appendChild(el('span', {cls: cls(k[2].net)}, money(k[2].net))); b.appendChild(q);
+    b.onclick = function () { LX.rule = k[0]; LX.ledgerOpen = true; buildLive(); }; fb.appendChild(b); });
   if (!tr.length) { c.appendChild(el('div', {cls: 'st-empty'}, 'No live-test trades in this period.')); return; }
   var wrap = el('div', {cls: 'rv-scroll'}), t = el('table', {cls: 'rv-table'}); wrap.appendChild(t); c.appendChild(wrap);
-  var th = el('thead'), hr = el('tr'); ['Day', 'Time', 'Test', 'Stock', 'Broker', 'Shares', 'Avg short', 'Avg cover', 'Locate', 'Net'].forEach(function (h, i) { hr.appendChild(el('th', {cls: i >= 5 ? 'r' : ''}, h)); }); th.appendChild(hr); t.appendChild(th);
+  var COLS = [['day', 'Day'], ['time', 'Time'], ['test', 'Test'], ['sym', 'Stock'], ['src', 'Broker'], ['sh', 'Shares'], ['in', 'Avg short'], ['out', 'Avg cover'], ['loc', 'Locate'], ['net', 'Net']];
+  var val = {day: function (x) { return (x._day || '') + (x.entry_time || ''); }, time: function (x) { return x.entry_time || ''; }, test: nm, sym: function (x) { return x.symbol || ''; },
+             src: function (x) { return x.src || ''; }, sh: function (x) { return +x.shares || 0; }, 'in': function (x) { return +x.entry || 0; }, out: function (x) { return +x.exit || 0; },
+             loc: function (x) { return +x.loc || 0; }, net: function (x) { return +x.net_loc || 0; }};
+  var sk = LX.sortK || 'day', sd = LX.sortD || -1;   // Max 12-27: click a header to sort (again = reverse)
+  var th = el('thead'), hr = el('tr'); COLS.forEach(function (h, i) { var e = el('th', {cls: (i >= 5 ? 'r ' : '') + 'sk', style: 'cursor:pointer;'}, h[1] + (sk === h[0] ? (sd < 0 ? ' ▼' : ' ▲') : ''));
+    e.onclick = function () { if (LX.sortK === h[0] || (!LX.sortK && h[0] === 'day')) LX.sortD = -(LX.sortD || -1); else { LX.sortK = h[0]; LX.sortD = typeof val[h[0]](tr[0]) === 'number' ? -1 : 1; } LX.ledgerOpen = true; buildLive(); };
+    hr.appendChild(e); }); th.appendChild(hr); t.appendChild(th);
   var tb = el('tbody'); t.appendChild(tb);
-  tr.slice().sort(function (a, b) { return ((b._day || '') + (b.entry_time || '')).localeCompare((a._day || '') + (a.entry_time || '')); }).forEach(function (x) {
+  tr.slice().sort(function (a, b) { var A = val[sk](a), B = val[sk](b); return (typeof A === 'number' ? A - B : String(A).localeCompare(String(B))) * sd; }).forEach(function (x) {
     var r = el('tr'), sy = el('td'), a = el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + x.symbol, target: '_blank', style: 'color:#fbbf24;font-weight:700;'}, x.symbol); sy.appendChild(a);
-    r.appendChild(el('td', null, x._day)); r.appendChild(el('td', null, (x.entry_time || '').slice(0, 5))); r.appendChild(el('td', null, (LX_EXP.filter(function (s) { return s.rule === x.rule; })[0] || {}).name || x.test_name));
+    r.appendChild(el('td', null, x._day)); r.appendChild(el('td', null, (x.entry_time || '').slice(0, 5))); r.appendChild(el('td', null, nm(x)));
     r.appendChild(sy); r.appendChild(el('td', null, x.src));
     r.appendChild(el('td', {cls: 'r'}, String(Math.round(x.shares || 0)))); r.appendChild(el('td', {cls: 'r'}, x.entry ? (+x.entry).toFixed(4) : '')); r.appendChild(el('td', {cls: 'r'}, x.exit ? (+x.exit).toFixed(4) : ''));
     r.appendChild(el('td', {cls: 'r'}, x.loc ? money(x.loc) : '')); r.appendChild(el('td', {cls: 'r ' + cls(x.net_loc)}, money(x.net_loc))); tb.appendChild(r); });
