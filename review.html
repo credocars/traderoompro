@@ -3843,6 +3843,9 @@ var RM = {open: {}};
 var RM_EDGE_SH = 0.14;   // backtest edge a share: live spike rule with the room rule, 2 years: +$85 a trade at ~617 sh (add_winner_2y 12-26)
 var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk, target $ a month, gate that opens the NEXT phase
   {n: 0, name: 'Prove it live', when: 'Jan', from: '2027-01-01', to: '2027-01-31', months: ['2027-01'], risk: 480, lo: 1000, hi: 3000, trades: 60, pf: 1.3,
+   targets: [   // Max 12-27: January targets by rule
+     {name: 'HOD LIVE + ENGINE ZONE', rules: ['HODLIVE', 'ZONELIVE', 'ENGINE'], trades: 8, sh: 1000, net: 1000, maxLoss: 480, note: 'spike setups, ~$140 a trade at $0.14/sh'},
+     {name: 'PG LIVE', rules: ['PGLIVE'], trades: 20, sh: 500, net: 50, maxLoss: 250, note: '5 x 100; the job is no loss over $250'}],
    lines: ['Run HOD, ZONE, PG and HYBRID at today\'s size ($480 risk a trade)', 'Locate log and Chart Lab every day; measure live fills against the backtest', 'One live-tally report a week'],
    gate: 'Gate 1 · 60+ live trades · live PF 1.3+ · fills within 0.1R of the backtest'},
   {n: 1, name: 'Double the size', when: 'Feb-Mar', from: '2027-02-01', to: '2027-03-31', months: ['2027-02', '2027-03'], risk: 1000, lo: 5000, hi: 10000, trades: 50, pf: 1.4,
@@ -3925,6 +3928,22 @@ function buildRoad() {
         ln.appendChild(document.createTextNode(s3.name.replace(' LIVE', '') + ' ')); ln.appendChild(el('b', {cls: cls(v)}, money(v)));
         ln.appendChild(el('span', {style: 'color:' + (v >= pl ? '#22c55e' : '#ef4444') + ';font-size:12px;'}, v >= pl ? ' ✓   ' : ' ✗   ')); });
       if (any) sl.appendChild(ln); });
+    if (p.targets && i <= cur) {   // Max 12-27: the phase's targets by rule, with live progress (inside the phase dates once it starts)
+      var inP = today >= p.from, lst = inP ? tr.filter(function (x) { return x._day >= p.from && x._day <= p.to; }) : tr;
+      var tw = el('div', {cls: 'rv-scroll', style: 'margin:10px 0 4px;'}), tt = el('table', {cls: 'rv-table'}); tw.appendChild(tt); bx.appendChild(tw);
+      var h3 = el('tr'); [p.when + ' targets by rule', 'Target trades', 'Live trades', 'Shares', 'Target net', 'Live net', 'Max loss a trade', 'Worst live', 'Status'].forEach(function (h, k) { h3.appendChild(el('th', {cls: k && k < 8 ? 'r' : ''}, h)); });
+      var th3 = el('thead'); th3.appendChild(h3); tt.appendChild(th3); var b3 = el('tbody'); tt.appendChild(b3);
+      var totT = 0, totN = 0, totL = 0, totLn = 0;
+      p.targets.forEach(function (g) { var l = lst.filter(function (x) { return g.rules.indexOf(x.rule) >= 0; }), s4 = rmStats(l), wst = l.length ? Math.min.apply(null, l.map(function (x) { return +x.net_loc || 0; })) : 0, bad = wst < -g.maxLoss;
+        totT += g.trades; totN += g.net; totL += s4.n; totLn += s4.net;
+        var st = bad ? ['loss over the max', '#ef4444'] : (s4.n >= g.trades && s4.net >= g.net ? ['target hit', '#22c55e'] : ['in progress', '#fbbf24']);
+        var r = el('tr'), nc = el('td'); nc.appendChild(el('b', null, g.name)); nc.appendChild(el('div', {style: 'font-size:11.5px;color:var(--t3);'}, g.note)); r.appendChild(nc);
+        [String(g.trades), String(s4.n), g.sh.toLocaleString('en-US'), money(g.net), money(s4.net), '−$' + g.maxLoss, s4.n ? money(wst) : ''].forEach(function (x, k) {
+          r.appendChild(el('td', {cls: 'r ' + (k === 4 ? cls(s4.net) : (k === 6 && bad ? 'neg' : ''))}, x)); });
+        r.appendChild(el('td', {style: 'font-weight:700;color:' + st[1] + ';'}, st[0])); b3.appendChild(r); });
+      var rt = el('tr', {style: 'font-weight:700;'}); [p.when + ' total', String(totT), String(totL), '', money(totN), money(totLn), '', '', ''].forEach(function (x, k) { rt.appendChild(el('td', {cls: k ? 'r ' + (k === 5 ? cls(totLn) : '') : ''}, x)); }); b3.appendChild(rt);
+      bx.appendChild(el('div', {cls: 'st-note'}, inP ? 'Live = trades inside the phase dates.' : 'Live = all live trades so far (the phase starts ' + p.from + ').'));
+    }
     if (i <= cur) testTable(bx, p, i);
     else bx.appendChild(el('div', {style: 'margin:10px 0 4px;font-size:13.5px;'}, 'Target ' + (p.trades / 21).toFixed(1) + ' trades a day (' + p.trades + ' a month) across all tests, PF ' + p.pf + '+'));
     var tot = lxWeekdays(p.from, p.to), gone = today < p.from ? 0 : lxWeekdays(p.from, today < p.to ? today : p.to);
