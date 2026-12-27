@@ -988,7 +988,7 @@ function showView(v) {
   Object.keys(VIEW_ID).forEach(function (x) { document.getElementById(VIEW_ID[x]).style.display = (x === v) ? 'block' : 'none'; });
   Array.prototype.forEach.call(document.querySelectorAll('#mainTabs .rv-side-item'), function (b) { b.classList.toggle('active', b.dataset.v === v); });
   document.getElementById('stFilterBar').style.display = ['dash', 'cal', 'stats', 'trades'].indexOf(v) >= 0 ? 'block' : 'none';
-  var nw = document.getElementById('navWin'); if (nw) nw.style.display = ['dash', 'cal', 'stats', 'trades'].indexOf(v) >= 0 ? 'flex' : 'none';
+  var nw = document.getElementById('navWin'); if (nw) nw.style.display = ['dash', 'cal', 'stats', 'trades', 'live'].indexOf(v) >= 0 ? 'flex' : 'none';
   document.getElementById('daySel').style.display = v === 'day' ? '' : 'none';
   document.getElementById('viewTitle').textContent = VIEW_TITLE[v];
   if (['dash', 'cal', 'stats', 'trades'].indexOf(v) >= 0) buildStats();
@@ -3657,7 +3657,9 @@ function lxRender(box, all) {
   box.innerHTML = '';
   var bar = el('div', {cls: 'st-bar'}); box.appendChild(bar);
   seg(bar, [['2026-12-22', 'Since 12-22 (all on DAS)'], ['all', 'All live history']], LX.since, function (v) { LX.since = v; buildLive(); });
-  var wb = el('div', {style: 'display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:10px;'}); bar.appendChild(wb);   // Max 12-27: the same window as the Dashboard
+  var nav = document.getElementById('mainTabs'), wb = document.getElementById('navWin');   // Max 12-27: the window in the top bar, as on the Dashboard
+  if (!wb) { wb = el('span', {id: 'navWin', style: 'display:flex;align-items:center;gap:4px;margin-left:10px;padding-left:12px;border-left:1px solid var(--border);'}); nav.appendChild(wb); }
+  wb.innerHTML = ''; wb.style.display = 'flex';
   [['DAYS', [['ALL', 'All'], ['D7', '7D'], ['D30', '30D'], ['D60', '60D'], ['D90', '90D']]], ['LAST', [['T30', '30 tr'], ['T60', '60 tr'], ['T90', '90 tr']]]].forEach(function (g, gi) {
     wb.appendChild(el('span', {style: 'color:var(--t3);font-size:11px;font-weight:700;margin:0 2px 0 ' + (gi ? '10px' : '0') + ';'}, g[0]));
     g[1].forEach(function (k) { var b = el('button', {cls: 'rv-tab' + ((LX.win || 'ALL') === k[0] ? ' active' : ''), style: 'padding:5px 10px;font-size:12.5px;'}, k[1]);
