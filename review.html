@@ -3770,8 +3770,9 @@ function lxDaily(boxc, rows) {   // stacked bars per day
   boxc.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, 'Coloured blocks = each strategy, white tick = the day\'s total. Red days: ' + tot.filter(function (v) { return v < 0; }).length + ' of ' + dk.length + '.'));
 }
 function lxMae(box, all) {
-  var wrap = el('div', {cls: 'rv-card', style: 'margin-top:16px;'}); box.appendChild(wrap);
-  wrap.appendChild(el('div', {cls: 'rv-card-title'}, 'How deep trades go before they close (open loss, MAE) vs the stop line'));
+  var wrap = el('details', {cls: 'rv-card', style: 'margin-top:16px;'}); box.appendChild(wrap);   // Max 12-27: collapsed
+  wrap.open = !!LX.maeOpen; wrap.ontoggle = function () { LX.maeOpen = wrap.open; };
+  wrap.appendChild(el('summary', {cls: 'rv-card-title', style: 'cursor:pointer;'}, 'How deep trades go before they close (open loss, MAE) vs the stop line'));
   var b = el('div', {cls: 'st-body'}); wrap.appendChild(b);
   var src = LX_EXP.map(function (s) { return {s: s, tr: all.filter(function (t) { var r = base(t.rule); return (r === s.rule || r === s.twin) && t.mae_pct != null && t.entry && t.shares; })}; });
   var pts = [];
