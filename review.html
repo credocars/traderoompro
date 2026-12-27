@@ -1049,7 +1049,7 @@ function loadAllDays() {                  // every day's trades (once per page) 
   if (ALL_DAYS) return Promise.resolve(ALL_DAYS);
   return firebase.database().ref(ROOT + '/days').get().then(function (snap) {
     var v = snap.val() || {}, out = [];
-    Object.keys(v).forEach(function (d) { var tr = (v[d] || {}).trades || {}; Object.keys(tr).forEach(function (k) { var x = tr[k]; x._day = d; out.push(x); }); });
+    Object.keys(v).forEach(function (d) { var tr = (v[d] || {}).trades || {}; Object.keys(tr).forEach(function (k) { var x = tr[k]; x._day = d; x._key = k; out.push(x); }); });
     ALL_DAYS = {trades: out}; return ALL_DAYS;
   });
 }
@@ -3942,6 +3942,17 @@ function rmPnl(box, tr, today) {
     var s2 = el('span'); s2.appendChild(el('i', {style: 'display:inline-block;width:12px;height:3px;background:' + k[0] + ';vertical-align:middle;margin-right:6px;'})); s2.appendChild(document.createTextNode(k[1])); lg.appendChild(s2); });
   c.appendChild(lg);
 }
+
+function rmOpenTrade(x) {   // Max 12-27: a live trade from the Road map calendar -> the Daily Review trade view (chart + executions)
+  loadAllDays().then(function (A) {
+    var tm = function (t) { var p = String(t || '').split(':'); return (+p[0] || 0) * 60 + (+p[1] || 0); };
+    var c = A.trades.filter(function (y) { return y._day === x._day && y.symbol === x.symbol && isRealTrade(y); });
+    var same = c.filter(function (y) { return base(y.rule) === x.rule; }); if (same.length) c = same;
+    c.sort(function (a, b) { return Math.abs(tm(a.entry_time) - tm(x.entry_time)) - Math.abs(tm(b.entry_time) - tm(x.entry_time)); });
+    location.hash = '#v=day&d=' + x._day + (c.length ? '&t=' + encodeURIComponent(c[0]._key) : '&sym=' + x.symbol);
+    if (!navRestore()) showView('day');
+  });
+}
 function rmCal(c, byDay, today, tr) {   // Max 12-27: the same look as My Stats' calendar (Sun-Sat + week totals, month cards for the year)
   var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var m0 = RM.calM || today.slice(0, 7), yr = m0.slice(0, 4), ds = function (d) { return d.toISOString().slice(0, 10); };
@@ -4002,7 +4013,8 @@ function rmCal(c, byDay, today, tr) {   // Max 12-27: the same look as My Stats'
     var w = el('div', {cls: 'rv-scroll'}), t = el('table', {cls: 'rv-table rm-tbl'}); w.appendChild(t); dc.appendChild(w);
     var hr3 = el('tr'); ['Time', 'Test', 'Stock', 'Broker', 'Shares', 'Avg short', 'Avg cover', 'Locate', 'Net'].forEach(function (h, k) { hr3.appendChild(el('th', {cls: k >= 4 ? 'r' : ''}, h)); });
     var th = el('thead'); th.appendChild(hr3); t.appendChild(th); var tb = el('tbody'); t.appendChild(tb);
-    dt.forEach(function (x) { var r = el('tr'), sy = el('td'); sy.appendChild(el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + x.symbol, target: '_blank', style: 'color:#fbbf24;font-weight:700;'}, x.symbol));
+    dt.forEach(function (x) { var r = el('tr', {style: 'cursor:pointer;', title: 'open the trade (chart + executions)'}), sy = el('td'); sy.appendChild(el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + x.symbol, target: '_blank', style: 'color:#fbbf24;font-weight:700;'}, x.symbol));
+      r.onclick = function (ev) { if (ev.target.tagName === 'A') return; rmOpenTrade(x); };
       r.appendChild(el('td', null, (x.entry_time || '').slice(0, 5))); r.appendChild(el('td', null, (LX_EXP.filter(function (s3) { return s3.rule === x.rule; })[0] || {}).name || x.test_name || x.rule));
       r.appendChild(sy); r.appendChild(el('td', null, x.src || ''));
       [String(Math.round(x.shares || 0)), x.entry ? (+x.entry).toFixed(4) : '', x.exit ? (+x.exit).toFixed(4) : '', x.loc ? money(x.loc) : ''].forEach(function (v) { r.appendChild(el('td', {cls: 'r'}, v)); });
