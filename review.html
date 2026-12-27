@@ -3881,27 +3881,20 @@ function buildRoad() {
   var row = el('div', {cls: 'stats-row', style: 'grid-template-columns:repeat(4,minmax(0,1fr));'}); box.appendChild(row);
   [['Current phase', cur + ' · ' + RM_PH[cur].name, ''], ['Live trades', String(all.n), ''], ['Live net', money(all.net), cls(all.net)], ['Live PF', rmPf(all.pf), all.pf >= 1.3 ? 'pos' : 'neg']].forEach(function (k) {
     var b = el('div', {cls: 'stat-card'}); b.appendChild(el('div', {cls: 'st-note'}, k[0])); b.appendChild(el('div', {cls: 'stat-value ' + k[2], style: 'font-size:20px;'}, k[1])); row.appendChild(b); });
-  // Max 12-27: each test - average trades a day vs its target
-  var cT = card(box, 'Trades a day by test - live vs target');
-  var wT = el('div', {cls: 'rv-scroll'}), tT = el('table', {cls: 'rv-table'}); wT.appendChild(tT); cT.appendChild(wT);
-  var hT = el('tr'); ['Test', 'Live trades', 'Trading days', 'Trades a day', 'Target a day', '$ a trade', 'Target $ a trade', 'Net', 'Status'].forEach(function (h, i) { hT.appendChild(el('th', {cls: i && i < 8 ? 'r' : ''}, h)); });
-  var thT = el('thead'); thT.appendChild(hT); tT.appendChild(thT); var bT = el('tbody'); tT.appendChild(bT);
-  var start0 = tr.reduce(function (m, t) { return t._day < m ? t._day : m; }, today);
-  var rowT = function (name, list, tpdT, avgT, startD, bold) {
-    var s2 = rmStats(list), days = Math.max(1, lxWeekdays(startD, today)), tpd2 = s2.n / days, avg2 = s2.n ? s2.net / s2.n : 0;
-    var st = s2.n < 10 ? ['too early (n ' + s2.n + ' of 10)', '#94a3b8'] : (tpd2 >= tpdT ? ['on target', '#22c55e'] : ['below', '#ef4444']);
-    var r = el('tr', bold ? {style: 'font-weight:700;border-top:2px solid var(--border);'} : null);
-    [name, String(s2.n), String(days), tpd2.toFixed(2), tpdT.toFixed(1), s2.n ? money(avg2) : '', avgT != null ? money(avgT) : '', money(s2.net)].forEach(function (v, i) {
-      r.appendChild(el('td', {cls: (i ? 'r ' : '') + (i === 3 ? (tpd2 >= tpdT ? 'pos' : 'neg') : (i === 5 || i === 7 ? cls(i === 5 ? avg2 : s2.net) : ''))}, v)); });
-    r.appendChild(el('td', {style: 'font-weight:700;color:' + st[1] + ';'}, st[0])); bT.appendChild(r); };
-  LX_EXP.forEach(function (s) { var l = tr.filter(function (t) { return t.rule === s.rule; }); if (!l.length && s.live) return;
-    var first = l.reduce(function (m, t) { return t._day < m ? t._day : m; }, today); rowT(s.name, l, s.tpd, s.avg, l.length ? first : today); });
-  var ph = RM_PH[cur], phDays = lxWeekdays(ph.from, ph.to);
-  rowT('All tests (road-map phase ' + cur + ': ' + ph.trades + ' trades in ' + phDays + ' days)', tr, ph.trades / phDays, null, start0, true);
-  cT.appendChild(el('div', {cls: 'st-note', style: 'margin-top:6px;'}, 'Trades a day = live trades / trading days since that test\'s first live trade. Targets: each test\'s estimate (12-22 replays / backtests); All tests = what the current road-map phase needs.'));
   // 1) phases + gates drawing
   var c1 = card(box, 'Five phases; each opens only when its gate passes');
-  var W = 760, bh = 124, step = 188, H = 20 + 4 * step + bh + 20;   // Max 12-27: calendar days + progress bars in each phase
+  var W = 760, bh = 146, step = 210, H = 20 + 4 * step + bh + 20;   // Max 12-27: calendar days + progress bars + trades a day in each phase
+  var tpdRow = function (y, p, i) {   // Max 12-27: trades a day by test vs target, inside the phase box
+    var t = svgEl('text', {x: 40, y: y, 'font-size': 11.5}), add = function (s2, c, w) { var sp = svgEl('tspan', {fill: c, 'font-weight': w || 400}); sp.textContent = s2; t.appendChild(sp); };
+    var need = p.trades / 21;
+    if (i > cur) { add('Target ', '#94a3b8'); add(need.toFixed(1) + ' trades a day', '#e2e8f0', 700); add(' (' + p.trades + ' a month) at $' + p.risk.toLocaleString('en-US') + ' risk', '#94a3b8'); svg.appendChild(t); return; }
+    var inPh = today >= p.from, list = inPh ? tr.filter(function (x) { return x._day >= p.from && x._day <= p.to; }) : tr;
+    var days = function (l) { var f = l.reduce(function (m, x) { return x._day < m ? x._day : m; }, today); return Math.max(1, lxWeekdays(inPh ? p.from : f, today < p.to ? today : p.to)); };
+    add('Trades a day' + (inPh ? '' : ' (so far)') + ':  ', '#94a3b8');
+    LX_EXP.forEach(function (s3) { var l = list.filter(function (x) { return x.rule === s3.rule; }); if (!l.length && s3.live) return;
+      var v = l.length / days(l); add(s3.name.replace(' LIVE', '') + ' ', '#cbd5e1'); add(v.toFixed(2), v >= s3.tpd ? '#22c55e' : '#ef4444', 700); add(' / ' + s3.tpd.toFixed(1) + '   ', '#94a3b8'); });
+    var va = list.length / days(list); add('ALL ', '#e2e8f0', 700); add(va.toFixed(2), va >= need ? '#22c55e' : '#ef4444', 700); add(' / ' + need.toFixed(1) + ' need', '#94a3b8');
+    svg.appendChild(t); };
   var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, width: '100%', style: 'display:block;max-width:900px;'});
   var defs = svgEl('defs', {}), mk = svgEl('marker', {id: 'rm-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse'});
   mk.appendChild(svgEl('path', {d: 'M0 0L10 5L0 10z', fill: '#64748b'})); defs.appendChild(mk); svg.appendChild(defs);
@@ -3917,7 +3910,8 @@ function buildRoad() {
     var tot = lxWeekdays(p.from, p.to), gone = today < p.from ? 0 : lxWeekdays(p.from, today < p.to ? today : p.to), frac = tot ? gone / tot : 0;
     var away = Math.round((new Date(p.from + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5);
     var tl = dd(p.from) + ' - ' + dd(p.to) + ' 2027 · ' + (today < p.from ? tot + ' trading days · starts in ' + away + ' days' : (today > p.to ? 'ended · ' + tot + ' trading days' : 'day ' + gone + ' of ' + tot));
-    var bx = 40, by = y0 + 98, bw = 300;
+    tpdRow(y0 + 100, p, i);
+    var bx = 40, by = y0 + 126, bw = 300;
     txt(bx, by - 6, tl, {'font-size': 11, fill: '#94a3b8'});
     svg.appendChild(svgEl('rect', {x: bx, y: by, width: bw, height: 8, rx: 4, fill: 'rgba(148,163,184,.2)'}));
     if (frac > 0) svg.appendChild(svgEl('rect', {x: bx, y: by, width: Math.max(4, bw * Math.min(1, frac)), height: 8, rx: 4, fill: today > p.to ? '#64748b' : '#60a5fa'}));
