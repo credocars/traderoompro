@@ -487,6 +487,7 @@ a[href*="tradingview.com/chart"]{color:#f2c94c;font-weight:600;text-decoration:n
       <button class="rv-side-item" data-v="rules" onclick="showView('rules')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/><circle cx="18" cy="18" r="3"/></svg><span>Rules by family</span></button>
       <button class="rv-side-item" data-v="trades" onclick="showView('trades')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Trades</span></button>
       <button class="rv-side-item" data-v="live" onclick="showView('live')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg><span>Live vs expected</span></button>
+      <button class="rv-side-item" data-v="road" onclick="showView('road')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 21l5-18M20 21l-5-18M12 4v3M12 10v3M12 16v4"/></svg><span>Road map</span></button>
       <button class="rv-side-item" data-v="patterns" onclick="showView('patterns')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="3" width="5" height="5"/><rect x="10" y="3" width="5" height="5"/><rect x="17" y="3" width="4" height="5"/><rect x="3" y="10" width="5" height="5"/><rect x="10" y="10" width="5" height="5"/><rect x="3" y="17" width="5" height="4"/></svg><span>Patterns</span></button>
       <button class="rv-side-item" data-v="lab" onclick="showView('lab')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4A1.5 1.5 0 0 0 20 19l-6-10V3"/><path d="M7 15h10"/></svg><span>Chart Lab</span></button>
       <button class="rv-side-item" data-v="cal" onclick="showView('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
@@ -760,6 +761,7 @@ toggleSide(false);
 
     <div id="viewPatterns" style="display:none;"><div id="ptOut"></div></div>
     <div id="viewLab" style="display:none;"><div id="labOut"></div></div>
+    <div id="viewRoad" style="display:none;"><div id="roadOut"></div></div>
     <div id="viewLive" style="display:none;"><div class="st-note" style="margin:0 0 10px;">Real money only (DAS). Expected = the 12-22 estimates from the replays / backtests; status needs 10+ trades. PRIVATE - instructors only.</div><div id="lxOut"></div></div>
     <div id="viewRules" style="display:none;">
       <div class="rv-card">
@@ -981,8 +983,8 @@ function navRestore() {                      // browser Back / Forward or a save
 }
 window.addEventListener('popstate', function () { if (ALL_DAYS) navRestore(); });
 var CUR_VIEW = 'dash';
-var VIEW_ID = {dash: 'viewDash', cal: 'viewCal', stats: 'viewStats', trades: 'viewTrades', day: 'viewDay', totals: 'viewTotals', score: 'viewScore', stocks: 'viewStocks', best: 'viewBest', claude: 'viewClaude', baoc: 'viewBaoC', rules: 'viewRules', reports: 'viewReports', live: 'viewLive', patterns: 'viewPatterns', lab: 'viewLab'};
-var VIEW_TITLE = {dash: 'Dashboard', cal: 'Calendar', stats: 'Reports', trades: 'Trades', day: 'Day review', totals: 'Running totals', score: 'Scorecard', stocks: 'Stocks', best: 'Best performers', claude: 'Claude reports', baoc: 'BAO charts', rules: 'Rules', reports: 'Text reports', live: 'Live vs expected', patterns: 'Patterns (stock journal)', lab: 'Chart Pattern Lab'};
+var VIEW_ID = {dash: 'viewDash', cal: 'viewCal', stats: 'viewStats', trades: 'viewTrades', day: 'viewDay', totals: 'viewTotals', score: 'viewScore', stocks: 'viewStocks', best: 'viewBest', claude: 'viewClaude', baoc: 'viewBaoC', rules: 'viewRules', reports: 'viewReports', live: 'viewLive', road: 'viewRoad', patterns: 'viewPatterns', lab: 'viewLab'};
+var VIEW_TITLE = {dash: 'Dashboard', cal: 'Calendar', stats: 'Reports', trades: 'Trades', day: 'Day review', totals: 'Running totals', score: 'Scorecard', stocks: 'Stocks', best: 'Best performers', claude: 'Claude reports', baoc: 'BAO charts', rules: 'Rules', reports: 'Text reports', live: 'Live vs expected', road: 'Road map to $1M a year', patterns: 'Patterns (stock journal)', lab: 'Chart Pattern Lab'};
 function showView(v) {
   CUR_VIEW = v;
   Object.keys(VIEW_ID).forEach(function (x) { document.getElementById(VIEW_ID[x]).style.display = (x === v) ? 'block' : 'none'; });
@@ -999,6 +1001,7 @@ function showView(v) {
   if (v === 'baoc') buildBC();
   if (v === 'rules') buildRulesPage();
   if (v === 'live') buildLive();
+  if (v === 'road') buildRoad();
   if (v === 'patterns') buildPatterns();
   if (v === 'lab') buildLab();
   navPush();
@@ -3835,6 +3838,126 @@ var LAB_COL = {'PLAY OK': '#22c55e', 'PLAY BAD': '#ef4444', 'MISSED': '#f59e0b',
 var LAB_TXT = {'PLAY OK': 'traded and made money', 'PLAY BAD': 'traded and lost', 'MISSED': 'no trade - the yardstick made money',
                'SKIP OK': 'no trade - the yardstick lost (right to skip)', 'NO SETUP': 'no spike-short setup on the chart'};
 function labKey(s) { return String(s).replace(/[.$#\[\]\/]/g, '_'); }
+// ---------------------------------------------------------------- Road map to $1M a year (Max 12-27) - PRIVATE
+var RM = {open: {}};
+var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk, target $ a month, gate that opens the NEXT phase
+  {n: 0, name: 'Prove it live', when: 'Jan', months: ['2027-01'], risk: 480, lo: 1000, hi: 3000, trades: 60, pf: 1.3,
+   lines: ['Run HOD, ZONE, PG and HYBRID at today\'s size ($480 risk a trade)', 'Locate log and Chart Lab every day; measure live fills against the backtest', 'One live-tally report a week'],
+   gate: 'Gate 1 · 60+ live trades · live PF 1.3+ · fills within 0.1R of the backtest'},
+  {n: 1, name: 'Double the size', when: 'Feb-Mar', months: ['2027-02', '2027-03'], risk: 1000, lo: 5000, hi: 10000, trades: 50, pf: 1.4,
+   lines: ['Risk $1,000 a trade on the proven strategies', 'HYBRID: your picks, the bot executes at full size', 'Cobra account $25-50K'],
+   gate: 'Gate 2 · 150 live trades · PF 1.4+ · max drawdown under 15% of the account'},
+  {n: 2, name: 'More trades a day', when: 'Apr-Jun', months: ['2027-04', '2027-05', '2027-06'], risk: 1500, lo: 20000, hi: 40000, trades: 60, pf: 1.4,
+   lines: ['3+ trades a day: the engine runs 3-4 strategies; LONG side if its paper test passes', 'Risk $1,500 a trade; one regular-hours setup after 09:30', 'Cobra account $75-100K'],
+   gate: 'Gate 3 · 3 trades a day held for 2 months · PF 1.4+ on each strategy'},
+  {n: 3, name: 'Scale to the liquidity limit', when: 'Jul-Sep', months: ['2027-07', '2027-08', '2027-09'], risk: 2500, lo: 50000, hi: 70000, trades: 100, pf: 1.4,
+   lines: ['Risk $2,500 a trade, size capped by the stock\'s 1-minute volume', 'Second Cobra account or sub-account per strategy group', 'Cobra loss limits raised to match the size'],
+   gate: 'Gate 4 · slippage stays under 0.1R at the bigger size'},
+  {n: 4, name: '$1M run rate', when: 'Oct-Dec', months: ['2027-10', '2027-11', '2027-12'], risk: 2500, lo: 80000, hi: 100000, trades: 130, pf: 1.4,
+   lines: ['6+ trades a day across short and long, premarket and regular hours', 'Weekly review; each month every strategy is kept, cut or paused', 'A failed gate at any phase = back one step, never forward'], gate: ''}
+];
+function rmStats(tr) { var n = tr.length, gp = 0, gl = 0, net = 0, worst = 0, pk = 0, cum = 0, dd = 0;
+  tr.slice().sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); }).forEach(function (t) {
+    var v = +t.net_loc || 0; net += v; if (v > 0) gp += v; else gl -= v; worst = Math.min(worst, v); cum += v; pk = Math.max(pk, cum); dd = Math.min(dd, cum - pk); });
+  return {n: n, net: net, pf: gl ? gp / gl : (gp ? 99 : 0), worst: worst, dd: dd, days: Object.keys(tr.reduce(function (o, t) { o[t._day] = 1; return o; }, {})).length}; }
+function rmPf(p) { return p >= 99 ? '∞' : p.toFixed(2); }
+function buildRoad() {
+  var box = document.getElementById('roadOut'); if (!box) return;
+  if (LX.realDoc === undefined) { box.innerHTML = '<p class="st-note">loading…</p>';
+    firebase.database().ref(ROOT + '/live_real').get().then(function (s) { LX.realDoc = s.val() || null; buildRoad(); }, function () { LX.realDoc = null; buildRoad(); }); return; }
+  box.innerHTML = '';
+  var tr = lxRealRows() || [], all = rmStats(tr), today = lxToday();
+  // gates from the live trades (gate 4 = slippage, checked by hand for now)
+  var last2 = tr.filter(function (t) { var d = new Date(today + 'T12:00:00'); d.setDate(d.getDate() - 61); return (t._day || '') >= d.toISOString().slice(0, 10); });
+  var perRule = {}; tr.forEach(function (t) { (perRule[t.rule] = perRule[t.rule] || []).push(t); });
+  var g1 = all.n >= 60 && all.pf >= 1.3, g2 = g1 && all.n >= 150 && all.pf >= 1.4, tpd = last2.length / 42,
+      g3 = g2 && tpd >= 3 && Object.keys(perRule).every(function (k) { return rmStats(perRule[k]).pf >= 1.4; }), g4 = false;
+  var gates = [[g1, all.n + ' of 60 trades · PF ' + rmPf(all.pf) + ' (need 1.3)'], [g2, all.n + ' of 150 trades · PF ' + rmPf(all.pf) + ' (need 1.4) · drawdown $' + Math.round(-all.dd)],
+               [g3, tpd.toFixed(1) + ' trades a day, last 2 months (need 3)'], [g4, 'checked by hand: live slippage in R']];
+  var cur = g1 ? (g2 ? (g3 ? (g4 ? 4 : 3) : 2) : 1) : 0;
+  box.appendChild(el('div', {cls: 'st-note', style: 'margin:0 0 10px;'}, 'The plan from the doc "Road map to $1M a year" (12-27), with the live numbers filled in from the broker\'s fills (live_only.py, updated ' +
+    ((LX.realDoc || {}).updated || '?') + '). Targets, not forecasts - trading results are not guaranteed and can be negative. PRIVATE.'));
+  // headline
+  var row = el('div', {cls: 'stats-row', style: 'grid-template-columns:repeat(4,minmax(0,1fr));'}); box.appendChild(row);
+  [['Current phase', cur + ' · ' + RM_PH[cur].name, ''], ['Live trades', String(all.n), ''], ['Live net', money(all.net), cls(all.net)], ['Live PF', rmPf(all.pf), all.pf >= 1.3 ? 'pos' : 'neg']].forEach(function (k) {
+    var b = el('div', {cls: 'stat-card'}); b.appendChild(el('div', {cls: 'st-note'}, k[0])); b.appendChild(el('div', {cls: 'stat-value ' + k[2], style: 'font-size:20px;'}, k[1])); row.appendChild(b); });
+  // 1) phases + gates drawing
+  var c1 = card(box, 'Five phases; each opens only when its gate passes');
+  var W = 760, bh = 92, step = 156, H = 20 + 4 * step + bh + 20;
+  var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, width: '100%', style: 'display:block;max-width:900px;'});
+  var defs = svgEl('defs', {}), mk = svgEl('marker', {id: 'rm-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse'});
+  mk.appendChild(svgEl('path', {d: 'M0 0L10 5L0 10z', fill: '#64748b'})); defs.appendChild(mk); svg.appendChild(defs);
+  var txt = function (x, y, s, o) { var t = svgEl('text', Object.assign({x: x, y: y, fill: '#e2e8f0', 'font-size': 13}, o || {})); t.textContent = s; svg.appendChild(t); return t; };
+  RM_PH.forEach(function (p, i) {
+    var y0 = 20 + i * step, done = i < cur, now = i === cur, col = now ? '#fbbf24' : (done ? '#22c55e' : '#475569');
+    svg.appendChild(svgEl('rect', {x: 24, y: y0, width: 712, height: bh, rx: 8, fill: now ? 'rgba(251,191,36,.10)' : (done ? 'rgba(34,197,94,.08)' : 'none'), stroke: col, 'stroke-width': now ? 2 : 1.25}));
+    txt(40, y0 + 24, 'Phase ' + p.n + ' · ' + p.name + ' · ' + p.when + (now ? '   ◀ NOW' : (done ? '   ✓' : '')), {'font-weight': 700, fill: now ? '#fbbf24' : '#e2e8f0'});
+    txt(720, y0 + 24, 'Target ' + axisMoney(p.lo) + '-' + axisMoney(p.hi) + ' a month', {'font-weight': 700, 'text-anchor': 'end'});
+    p.lines.forEach(function (l, k) { txt(40, y0 + 44 + 16 * k, l, {'font-size': 11.5, fill: '#cbd5e1'}); });
+    if (i < 4) { var cy = y0 + bh + 32, ok = gates[i][0], gc = ok ? '#22c55e' : '#f59e0b';
+      svg.appendChild(svgEl('path', {d: 'M60 ' + (y0 + bh) + 'V' + (cy - 12), stroke: '#64748b', fill: 'none'}));
+      svg.appendChild(svgEl('path', {d: 'M60 ' + (cy + 12) + 'V' + (y0 + step), stroke: '#64748b', fill: 'none', 'marker-end': 'url(#rm-arrow)'}));
+      svg.appendChild(svgEl('polygon', {points: '60,' + (cy - 12) + ' 72,' + cy + ' 60,' + (cy + 12) + ' 48,' + cy, fill: ok ? 'rgba(34,197,94,.25)' : 'rgba(245,158,11,.15)', stroke: gc, 'stroke-width': 1.5}));
+      txt(84, cy - 2, p.gate, {'font-size': 11.5, 'font-weight': 700});
+      txt(84, cy + 13, (ok ? 'PASSED · ' : 'now: ') + gates[i][1], {'font-size': 11, fill: gc}); }
+  });
+  c1.appendChild(svg);
+  // 2) monthly scorecard: target vs live
+  var c2 = card(box, 'Monthly scorecard - live trades vs the phase target');
+  var bm = {}; tr.forEach(function (t) { var m = (t._day || '').slice(0, 7); (bm[m] = bm[m] || []).push(t); });
+  var wrap = el('div', {cls: 'rv-scroll'}), tb = el('table', {cls: 'rv-table'}); wrap.appendChild(tb); c2.appendChild(wrap);
+  var hr = el('tr'); ['Month', 'Phase', 'Risk / trade', 'Target trades', 'Live trades', 'Target PF', 'Live PF', 'Target net', 'Live net', 'Status'].forEach(function (h, i) { hr.appendChild(el('th', {cls: i >= 2 && i < 9 ? 'r' : ''}, h)); });
+  var th = el('thead'); th.appendChild(hr); tb.appendChild(th); var body = el('tbody'); tb.appendChild(body);
+  var months = Object.keys(bm).filter(function (m) { return m < '2027-01'; }).sort().map(function (m) { return [m, null]; });
+  RM_PH.forEach(function (p) { p.months.forEach(function (m) { months.push([m, p]); }); });
+  months.forEach(function (mp) { var m = mp[0], p = mp[1], s = rmStats(bm[m] || []), r = el('tr'), future = m > today.slice(0, 7);
+    var st = !p ? ['before the plan', '#94a3b8'] : future ? ['', '#94a3b8'] : (s.n >= p.trades && s.pf >= p.pf && s.net >= p.lo) ? ['on target', '#22c55e'] : (m === today.slice(0, 7) ? ['in progress', '#fbbf24'] : ['below', '#ef4444']);
+    [m, p ? p.n + ' ' + p.name : '-', p ? '$' + p.risk.toLocaleString('en-US') : '', p ? p.trades + '+' : '', future ? '' : String(s.n), p ? p.pf + '+' : '', future || !s.n ? '' : rmPf(s.pf),
+     p ? axisMoney(p.lo) + '-' + axisMoney(p.hi) : '', future ? '' : money(s.net)].forEach(function (v, i) {
+      r.appendChild(el('td', {cls: (i >= 2 ? 'r ' : '') + (i === 8 && !future ? cls(s.net) : '')}, v)); });
+    r.appendChild(el('td', {style: 'font-weight:700;color:' + st[1] + ';'}, st[0])); body.appendChild(r); });
+  // 3) the doc text (collapsible sections)
+  var sec = function (key, title, fill) { var d = el('details', {cls: 'rv-card', style: 'margin-top:12px;'}); d.open = !!RM.open[key]; d.ontoggle = function () { RM.open[key] = d.open; };
+    d.appendChild(el('summary', {cls: 'rv-card-title', style: 'cursor:pointer;'}, title)); var b = el('div', {cls: 'st-body', style: 'font-size:13.5px;line-height:1.55;'}); d.appendChild(b); box.appendChild(d); fill(b); };
+  var tbl = function (b, head, rows) { var w = el('div', {cls: 'rv-scroll'}), t = el('table', {cls: 'rv-table'}); w.appendChild(t); b.appendChild(w);
+    var h = el('tr'); head.forEach(function (x) { h.appendChild(el('th', null, x)); }); var tH = el('thead'); tH.appendChild(h); t.appendChild(tH);
+    var tB = el('tbody'); rows.forEach(function (r) { var tr2 = el('tr'); r.forEach(function (x) { tr2.appendChild(el('td', null, x)); }); tB.appendChild(tr2); }); t.appendChild(tB); };
+  var p_ = function (b, s) { b.appendChild(el('p', {style: 'margin:0 0 8px;'}, s)); };
+  sec('now', 'Where we are today', function (b) {
+    p_(b, 'One proven edge, almost no live record yet: the live spike rule earned about $10K a year in the 2-year backtest at $480 risk a trade.');
+    tbl(b, ['What', 'Number', 'Source'], [
+      ['Live spike rule (HOD / ZONE), backtest Oct 2024 - Dec 2026', '227 trades, +$22.3K, PF 1.79 (luck range 1.42-2.30)', 'one_filter_2y, 12-26'],
+      ['Trades a month', 'about 8', 'same'], ['Average per trade', 'about +$98 = 0.2 of the $480 risk', 'same'], ['Trend', 'PF 1.92 in 2025, 1.38 in 2026', 'same'],
+      ['Where the edge is', '$3+ stocks PF 2.10; under $3 near break-even (PF 1.21)', 'same'],
+      ['Real money, all live tests (now)', all.n + ' trades, ' + money(all.net) + ', PF ' + rmPf(all.pf), 'live_only.py (this page)'],
+      ['Fixed costs', 'DAS platform, data and API about $475 a month', 'Cobra / DAS billing']]);
+    p_(b, 'The raw spike short has no edge (PF 1.07 on 1,357 trades); the filters make the money. Not proven yet: live fills vs the backtest, which stocks can really be shorted (locate log from 12-28), any second strategy at real size.'); });
+  sec('math', 'What $1M a year needs', function (b) {
+    p_(b, '$1M a year = about $83K a month or $4,000 a trading day; today the system makes about $40 a day - roughly 100 times more. Daily profit = trades a day x risk per trade x edge per trade (R = the risk).');
+    tbl(b, ['Lever', 'Today', 'Needed for $1M', 'Change', 'What limits it'], [
+      ['Trades a day', '0.4 (8 a month)', '6+', '15x', 'proven setups; one strategy is not enough'],
+      ['Risk per trade', '$480', '$2,500', '5x', 'share liquidity, locates, account size, Cobra limits'],
+      ['Edge per trade', '0.2R (about +$98)', '0.25-0.3R', '1.3x', 'already good; 2026 weaker than 2025'],
+      ['Result per day', 'about $40', 'about $4,000', '100x', '']]);
+    ['Size: $2,500 risk with a stop ~40c away = ~6,000 shares on a $3-6 stock; cap by the stock\'s 1-minute volume.', 'Capital: three open shorts of $25-35K need an account of about $100K at Cobra.',
+     'Locates: 6,000 shares at $0.01-0.05 = $60-300 a stock a day.', 'Timing: this plan reaches a $1M RUN RATE by December; 2027 as a whole would earn roughly $250-500K if every gate passes on time.'].forEach(function (s) { p_(b, '• ' + s); }); });
+  sec('streams', 'Work streams', function (b) {
+    tbl(b, ['Stream', 'Goal', 'First steps (Jan)', 'Owner'], [
+      ['Proof', 'live results match the backtest', 'live tally weekly; live vs twin per trade; slippage in R', 'levels + analyst'],
+      ['Data', 'know what is really tradable', 'locate log from 12-28; shortable-only rerun of every backtest after 1 month; older history if needed', 'levels'],
+      ['More setups', '6+ good trades a day', 'HYBRID live; LONG paper (Ross rules); one regular-hours setup; PG on its 2-year replay', 'levels + engine'],
+      ['Size', 'bigger trades without worse fills', 'size cap = share of 1-minute volume; size steps only at a gate', 'levels'],
+      ['Risk', 'no single day or stock can break the plan', 'daily stop 3R, weekly 6R, scaled with size; auto-pause a strategy when its last 30 trades fall under PF 1.1', 'levels + bot'],
+      ['Capital and costs', 'the account fits the size', 'Cobra balance per phase; Cobra loss limits by email; DAS costs; CPA on the trading-business tax setup', 'Max']]);
+    p_(b, 'Your part: a daily Chart Lab note on the top 3 stocks - 50 to 100 notes turn into rules the bot can use.'); });
+  sec('risks', 'Risks', function (b) {
+    [['The edge fades', '2026 PF 1.38 vs 1.92 in 2025 - auto-pause by strategy, keep adding setups.'], ['Size breaks the fills', 'bigger orders move thin premarket stocks - volume cap, size up only at a gate.'],
+     ['No shares to short', 'the best spikes are often not shortable - locate log, LONG side as a second engine.'], ['One bad day', 'a squeeze at full size - stop on every order at the broker, daily and weekly stops in R.'],
+     ['Too many projects', 'many tests, few verdicts - one gate at a time; a strategy is live or paper, never both half-way.']].forEach(function (k) {
+      var d = el('div', {style: 'margin:0 0 6px;'}); d.appendChild(el('b', null, k[0] + ': ')); d.appendChild(document.createTextNode(k[1])); b.appendChild(d); });
+    p_(b, 'These are targets, not forecasts: trading results are not guaranteed and can be negative. A planning page, not financial advice.'); });
+}
+
 function buildLab() {
   var box = document.getElementById('labOut'); if (!box) return;
   var db = firebase.database();
