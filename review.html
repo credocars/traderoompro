@@ -3914,7 +3914,7 @@ function rmPnl(box, tr, today) {
   [['cal', 'Calendar'], ['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].forEach(function (k) {
     var b = el('button', {cls: 'rv-tab' + (RM.pv === k[0] ? ' active' : ''), style: 'padding:5px 12px;font-size:12.5px;'}, k[1]); b.onclick = function () { RM.pv = k[0]; buildRoad(); }; bar.appendChild(b); });
   var byDay = {}; tr.forEach(function (t) { var d = t._day; byDay[d] = byDay[d] || {n: 0, net: 0}; byDay[d].n++; byDay[d].net += +t.net_loc || 0; });
-  if (RM.pv === 'cal') return rmCal(c, byDay, today);
+  if (RM.pv === 'cal') return rmCal(c, byDay, today, tr);
   // periods
   var key = function (d) { if (RM.pv === 'day') return d; if (RM.pv === 'month') return d.slice(0, 7);
     var x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
@@ -3942,7 +3942,7 @@ function rmPnl(box, tr, today) {
     var s2 = el('span'); s2.appendChild(el('i', {style: 'display:inline-block;width:12px;height:3px;background:' + k[0] + ';vertical-align:middle;margin-right:6px;'})); s2.appendChild(document.createTextNode(k[1])); lg.appendChild(s2); });
   c.appendChild(lg);
 }
-function rmCal(c, byDay, today) {   // Max 12-27: the same look as My Stats' calendar (Sun-Sat + week totals, month cards for the year)
+function rmCal(c, byDay, today, tr) {   // Max 12-27: the same look as My Stats' calendar (Sun-Sat + week totals, month cards for the year)
   var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var m0 = RM.calM || today.slice(0, 7), yr = m0.slice(0, 4), ds = function (d) { return d.toISOString().slice(0, 10); };
   var fm = function (v) { return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
@@ -3978,7 +3978,9 @@ function rmCal(c, byDay, today) {   // Max 12-27: the same look as My Stats' cal
         cell.appendChild(el('div', {style: 'display:inline-block;font-size:17px;font-weight:800;color:#f1f5f9;' + (isT ? 'background:#22c55e;color:#0b0f17;padding:0 7px;border-radius:6px;' : '')}, String(+dd.slice(8))));
         cell.appendChild(el('div', {style: 'margin-top:8px;font-size:17px;font-weight:800;color:' + (x ? (v >= 0 ? '#4ade80' : '#f87171') : '#64748b') + ';'}, fm(v)));
         cell.appendChild(el('div', {style: 'font-size:13px;color:' + (x ? '#cbd5e1' : '#64748b') + ';'}, (x ? x.n : 0) + ' trade' + (x && x.n === 1 ? '' : 's')));
-        if (x) { wnet += v; wn += x.n; }
+        if (x) { wnet += v; wn += x.n; cell.style.cursor = 'pointer'; cell.title = 'click: the trades of ' + dd;   // Max 12-27: a day -> its trades
+          if (RM.calDay === dd) cell.style.outline = '2px solid #60a5fa';
+          cell.onclick = (function (day) { return function () { RM.calDay = RM.calDay === day ? null : day; buildRoad(); }; })(dd); }
       } else cell.appendChild(el('div', {style: 'font-size:17px;font-weight:700;color:#475569;'}, String(+dd.slice(8))));
       g.appendChild(cell); d.setDate(d.getDate() + 1); }
     var wc = el('div', {style: 'min-height:96px;padding:10px 14px;background:rgba(148,163,184,.06);border-bottom:1px solid rgba(148,163,184,.08);'});
@@ -3986,6 +3988,25 @@ function rmCal(c, byDay, today) {   // Max 12-27: the same look as My Stats' cal
     wc.appendChild(el('div', {style: 'margin-top:8px;font-size:17px;font-weight:800;color:' + (wn ? (wnet >= 0 ? '#4ade80' : '#f87171') : '#64748b') + ';'}, fm(wnet)));
     wc.appendChild(el('div', {style: 'font-size:13px;color:' + (wn ? '#cbd5e1' : '#64748b') + ';'}, wn + ' trade' + (wn === 1 ? '' : 's')));
     g.appendChild(wc);
+  }
+  if (RM.calDay && RM.calDay.slice(0, 7) === m0) {   // Max 12-27: the clicked day's live trades
+    var dt = (tr || []).filter(function (t) { return t._day === RM.calDay; }).sort(function (a2, b2) { return (a2.entry_time || '').localeCompare(b2.entry_time || ''); });
+    var dc = el('div', {style: 'margin-top:12px;border-radius:12px;border:1px solid rgba(96,165,250,.35);padding:12px 16px;background:rgba(96,165,250,.05);'}); c.appendChild(dc);
+    var dh = el('div', {style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;'}); dc.appendChild(dh);
+    var dnet = dt.reduce(function (a2, t) { return a2 + (+t.net_loc || 0); }, 0);
+    var dl = el('div', {style: 'font-size:16px;font-weight:800;color:#f1f5f9;'}); dl.appendChild(document.createTextNode('Live trades on ' + RM.calDay + ' · '));
+    dl.appendChild(el('span', {style: 'color:' + (dnet >= 0 ? '#4ade80' : '#f87171') + ';'}, fm(dnet))); dh.appendChild(dl);
+    var lk = el('div', {style: 'display:flex;gap:8px;'}); dh.appendChild(lk);
+    var dr = el('a', {href: '#v=day&d=' + RM.calDay, cls: 'rv-btn', style: 'text-decoration:none;font-size:12px;'}, 'Day review ↗'); lk.appendChild(dr);
+    var cx = el('button', {cls: 'rv-btn', style: 'font-size:12px;'}, '✕'); cx.onclick = function () { RM.calDay = null; buildRoad(); }; lk.appendChild(cx);
+    var w = el('div', {cls: 'rv-scroll'}), t = el('table', {cls: 'rv-table rm-tbl'}); w.appendChild(t); dc.appendChild(w);
+    var hr3 = el('tr'); ['Time', 'Test', 'Stock', 'Broker', 'Shares', 'Avg short', 'Avg cover', 'Locate', 'Net'].forEach(function (h, k) { hr3.appendChild(el('th', {cls: k >= 4 ? 'r' : ''}, h)); });
+    var th = el('thead'); th.appendChild(hr3); t.appendChild(th); var tb = el('tbody'); t.appendChild(tb);
+    dt.forEach(function (x) { var r = el('tr'), sy = el('td'); sy.appendChild(el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + x.symbol, target: '_blank', style: 'color:#fbbf24;font-weight:700;'}, x.symbol));
+      r.appendChild(el('td', null, (x.entry_time || '').slice(0, 5))); r.appendChild(el('td', null, (LX_EXP.filter(function (s3) { return s3.rule === x.rule; })[0] || {}).name || x.test_name || x.rule));
+      r.appendChild(sy); r.appendChild(el('td', null, x.src || ''));
+      [String(Math.round(x.shares || 0)), x.entry ? (+x.entry).toFixed(4) : '', x.exit ? (+x.exit).toFixed(4) : '', x.loc ? money(x.loc) : ''].forEach(function (v) { r.appendChild(el('td', {cls: 'r'}, v)); });
+      r.appendChild(el('td', {cls: 'r ' + cls(x.net_loc)}, fm(+x.net_loc || 0))); tb.appendChild(r); });
   }
 }
 
