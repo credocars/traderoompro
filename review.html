@@ -3596,21 +3596,61 @@ var LX_EXP = [   // estimates 12-22 (pg_live_replay_2026-12-21 + income_roadmap_
   {rule: 'ZONELIVE', name: 'ZONE LIVE', color: '#f59e0b', lo: 21, hi: 29, tpd: 1.0, avg: 18, stop: 480, twin: 'HODL_TP',
    note: '300-sh pieces, max 900 sh, $480 cap. Backtest +$18 a round.'},
   {rule: 'PGLIVE', name: 'PG LIVE', color: '#a78bfa', lo: 0, hi: 20, tpd: 1.7, avg: 5, stop: 950, twin: 'BAOPG_BEST_L',
-   note: 'BEST + 100% filter, 5 x 200, $950 stop. Replay: ~+$200 a month (wide: -$1,000..+$2,800).'}
+   note: 'BEST + 100% filter, 5 x 200, $950 stop. Replay: ~+$200 a month (wide: -$1,000..+$2,800).'},
+  {rule: 'ENGINE', name: 'ENGINE ZONE', color: '#2dd4bf', lo: 21, hi: 29, tpd: 1.0, avg: 18, stop: 480, twin: 'HODL_TP', live: 1,
+   note: 'The engine trading ZONE on DAS (from 12-28, ZONE LIVE off). Same rules and size as ZONE LIVE.'},
+  {rule: 'HYBRID', name: 'HYBRID', color: '#f472b6', lo: 0, hi: 30, tpd: 0.5, avg: 30, stop: 480, twin: '', live: 1,
+   note: 'Your pick (tiny order), the bot enters and manages. No estimate yet.'}
 ];
+var LX_MAP = {ENGINEPG: 'PGLIVE'};   // v12-27 live_only.py: engine PG on IB (12-21) counted with PG
 function lxWeekdays(a, b) { var n = 0, d = new Date(a + 'T12:00:00'), e = new Date(b + 'T12:00:00'); while (d <= e) { var w = d.getDay(); if (w && w < 6) n++; d.setDate(d.getDate() + 1); } return n; }
 function lxToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function buildLive() {
   var box = document.getElementById('lxOut'); if (!box) return;
   box.innerHTML = '<p class="st-note">loading…</p>';
-  loadAllDays().then(function (A) { lxRender(box, A.trades); });
+  var lr = LX.realDoc !== undefined ? Promise.resolve(LX.realDoc) :
+    firebase.database().ref(ROOT + '/live_real').get().then(function (s) { LX.realDoc = s.val() || null; return LX.realDoc; }, function () { LX.realDoc = null; return null; });
+  Promise.all([loadAllDays(), lr]).then(function (r) { lxRender(box, r[0].trades); });
+}
+function lxRealRows() {   // v12-27 live_only.py: live tests only, from the broker's fills (stop fills included)
+  var d = LX.realDoc; if (!d || !d.trades) return null;
+  return Object.keys(d.trades).map(function (k) { var r = d.trades[k];
+    return {rule: LX_MAP[r.test] || r.test, test_name: r.test, _day: r.day, entry_time: r.t, exit_time: r.x, symbol: r.sym, shares: r.sh, entry: r.ain, exit: r.aout,
+            net: r.net, loc: r.loc, net_loc: r.net_loc, src: r.src}; });
+}
+function lxLedger(box, real) {   // v12-27 gate + every live trade
+  var d = LX.realDoc || {}, g = d.gate || {n: 60, pf: 1.3}, tr = real.filter(function (t) { return LX.since === 'all' || (t._day || '') >= LX.since; });
+  var net = 0, gp = 0, gl = 0, worst = 0;
+  tr.forEach(function (t) { var v = t.net_loc || 0; net += v; if (v > 0) gp += v; else gl -= v; worst = Math.min(worst, v); });
+  var pf = gl ? gp / gl : (gp ? 99 : 0), ok = tr.length >= g.n && pf >= g.pf;
+  var c = card(box, 'Live tests only - real money from the broker\'s fills (' + (LX.since === 'all' ? 'all history' : 'since ' + LX.since) + ', updated ' + (d.updated || '?') + ')');
+  var row = el('div', {cls: 'stats-row', style: 'grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px;'}); c.appendChild(row);
+  [['Net after fees', money(net), cls(net)], ['Trades', String(tr.length), ''], ['Profit factor', pf >= 99 ? '∞' : pf.toFixed(2), pf >= g.pf ? 'pos' : 'neg'], ['Worst trade', money(worst), cls(worst)]].forEach(function (k) {
+    var b = el('div', {cls: 'stat-card'}); b.appendChild(el('div', {cls: 'st-note'}, k[0])); b.appendChild(el('div', {cls: 'stat-value ' + k[2], style: 'font-size:20px;'}, k[1])); row.appendChild(b); });
+  var gb = el('div', {style: 'margin:4px 0 10px;font-size:13px;'});
+  gb.appendChild(el('b', {style: 'color:' + (ok ? '#22c55e' : '#f59e0b') + ';'}, 'Road-map gate 1: ' + (ok ? 'PASSED' : 'not yet') + ' '));
+  gb.appendChild(document.createTextNode(Math.min(tr.length, g.n) + ' of ' + g.n + ' live trades, PF ' + (pf >= 99 ? '∞' : pf.toFixed(2)) + ' (need ' + g.pf + ')'));
+  var bar = el('div', {style: 'height:6px;background:rgba(148,163,184,.18);border-radius:3px;margin-top:5px;max-width:420px;'});
+  bar.appendChild(el('div', {style: 'height:6px;border-radius:3px;background:' + (ok ? '#22c55e' : '#f59e0b') + ';width:' + Math.min(100, tr.length / g.n * 100) + '%;'})); gb.appendChild(bar); c.appendChild(gb);
+  if (!tr.length) { c.appendChild(el('div', {cls: 'st-empty'}, 'No live-test trades in this period.')); return; }
+  var wrap = el('div', {cls: 'rv-scroll'}), t = el('table', {cls: 'rv-table'}); wrap.appendChild(t); c.appendChild(wrap);
+  var th = el('thead'), hr = el('tr'); ['Day', 'Time', 'Test', 'Stock', 'Broker', 'Shares', 'Avg short', 'Avg cover', 'Locate', 'Net'].forEach(function (h, i) { hr.appendChild(el('th', {cls: i >= 5 ? 'r' : ''}, h)); }); th.appendChild(hr); t.appendChild(th);
+  var tb = el('tbody'); t.appendChild(tb);
+  tr.slice().sort(function (a, b) { return ((b._day || '') + (b.entry_time || '')).localeCompare((a._day || '') + (a.entry_time || '')); }).forEach(function (x) {
+    var r = el('tr'), sy = el('td'), a = el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + x.symbol, target: '_blank', style: 'color:#fbbf24;font-weight:700;'}, x.symbol); sy.appendChild(a);
+    r.appendChild(el('td', null, x._day)); r.appendChild(el('td', null, (x.entry_time || '').slice(0, 5))); r.appendChild(el('td', null, (LX_EXP.filter(function (s) { return s.rule === x.rule; })[0] || {}).name || x.test_name));
+    r.appendChild(sy); r.appendChild(el('td', null, x.src));
+    r.appendChild(el('td', {cls: 'r'}, String(Math.round(x.shares || 0)))); r.appendChild(el('td', {cls: 'r'}, x.entry ? (+x.entry).toFixed(4) : '')); r.appendChild(el('td', {cls: 'r'}, x.exit ? (+x.exit).toFixed(4) : ''));
+    r.appendChild(el('td', {cls: 'r'}, x.loc ? money(x.loc) : '')); r.appendChild(el('td', {cls: 'r ' + cls(x.net_loc)}, money(x.net_loc))); tb.appendChild(r); });
 }
 function lxRender(box, all) {
   box.innerHTML = '';
   var bar = el('div', {cls: 'st-bar'}); box.appendChild(bar);
   seg(bar, [['2026-12-22', 'Since 12-22 (all on DAS)'], ['all', 'All live history']], LX.since, function (v) { LX.since = v; buildLive(); });
-  var today = lxToday(), real = all.filter(function (t) { return t.test === 'LIVE_TESTS' || isRealTrade(t); });
-  var rows = LX_EXP.map(function (s) {
+  var today = lxToday(), rr = lxRealRows(), real = rr || all.filter(function (t) { return t.test === 'LIVE_TESTS' || isRealTrade(t); });
+  if (rr) lxLedger(box, rr);
+  else box.appendChild(el('div', {cls: 'st-note', style: 'margin:6px 0;'}, 'Broker-fill ledger not uploaded yet (live_only.py) - cards below use the tests\' own rows.'));
+  var rows = LX_EXP.filter(function (s) { return !s.live || real.some(function (t) { return base(t.rule) === s.rule; }); }).map(function (s) {
     var tr = real.filter(function (t) { return base(t.rule) === s.rule && (LX.since === 'all' || (t._day || '') >= LX.since); })
                  .sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); });
     var start = LX.since === 'all' ? (tr.length ? tr[0]._day : today) : LX.since;
