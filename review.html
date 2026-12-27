@@ -3904,6 +3904,79 @@ function rmStats(tr) { var n = tr.length, gp = 0, gl = 0, net = 0, worst = 0, pk
     var v = +t.net_loc || 0; net += v; if (v > 0) gp += v; else gl -= v; worst = Math.min(worst, v); cum += v; pk = Math.max(pk, cum); dd = Math.min(dd, cum - pk); });
   return {n: n, net: net, pf: gl ? gp / gl : (gp ? 99 : 0), worst: worst, dd: dd, days: Object.keys(tr.reduce(function (o, t) { o[t._day] = 1; return o; }, {})).length}; }
 function rmPf(p) { return p >= 99 ? '∞' : p.toFixed(2); }
+
+// Max 12-27: P&L progress on the Road map - calendar + daily / weekly / monthly bars vs the phase target
+function rmPhaseOf(d) { for (var i = 0; i < RM_PH.length; i++) if (d >= RM_PH[i].from && d <= RM_PH[i].to) return RM_PH[i]; return RM_PH[0]; }
+function rmPnl(box, tr, today) {
+  var c = card(box, 'P&L progress - live tests vs the phase target');
+  var bar = el('div', {style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'}); c.appendChild(bar);
+  RM.pv = RM.pv || 'cal';
+  [['cal', 'Calendar'], ['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].forEach(function (k) {
+    var b = el('button', {cls: 'rv-tab' + (RM.pv === k[0] ? ' active' : ''), style: 'padding:5px 12px;font-size:12.5px;'}, k[1]); b.onclick = function () { RM.pv = k[0]; buildRoad(); }; bar.appendChild(b); });
+  var byDay = {}; tr.forEach(function (t) { var d = t._day; byDay[d] = byDay[d] || {n: 0, net: 0}; byDay[d].n++; byDay[d].net += +t.net_loc || 0; });
+  if (RM.pv === 'cal') return rmCal(c, byDay, today);
+  // periods
+  var key = function (d) { if (RM.pv === 'day') return d; if (RM.pv === 'month') return d.slice(0, 7);
+    var x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+  var per = {}; Object.keys(byDay).forEach(function (d) { var k = key(d); per[k] = per[k] || {n: 0, net: 0}; per[k].n += byDay[d].n; per[k].net += byDay[d].net; });
+  var ks = Object.keys(per).sort(); if (RM.pv === 'day') ks = ks.slice(-60);
+  if (!ks.length) { c.appendChild(el('div', {cls: 'st-empty'}, 'No live trades yet.')); return; }
+  var tgt = function (k) { var p = rmPhaseOf(RM.pv === 'month' ? k + '-15' : k), m = (p.lo + p.hi) / 2; return RM.pv === 'day' ? m / 21 : (RM.pv === 'week' ? m / 21 * 5 : m); };
+  var W = 760, H = 260, L = 60, R = 14, T = 14, B = 34, vals = ks.map(function (k) { return per[k].net; }), tg = ks.map(tgt);
+  var cum = 0, cums = vals.map(function (v) { cum += v; return cum; });
+  var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals.concat(tg))), ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  var y = function (v) { return T + (hi - v) / (hi - lo || 1) * (H - T - B); }, cw = (W - L - R) / ks.length;
+  var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, width: '100%', 'class': 'st-svg', style: 'max-height:320px;'});
+  ticks.forEach(function (tv) { svg.appendChild(svgEl('line', {x1: L, x2: W - R, y1: y(tv), y2: y(tv), 'class': tv === 0 ? 'st-zero' : 'st-grid'}));
+    var tx = svgEl('text', {x: L - 6, y: y(tv) + 4, 'text-anchor': 'end', 'class': 'st-ax'}); tx.textContent = axisMoney(tv); svg.appendChild(tx); });
+  ks.forEach(function (k, i) { var v = per[k].net, x = L + i * cw + cw * 0.18, w = Math.max(2, cw * 0.64);
+    var r = svgEl('rect', {x: x, y: Math.min(y(v), y(0)), width: w, height: Math.max(1, Math.abs(y(v) - y(0))), rx: 2, fill: v >= 0 ? '#22c55e' : '#ef4444', opacity: .85});
+    var tt = svgEl('title', {}); tt.textContent = k + ': ' + money(v) + ' on ' + per[k].n + ' trades · target ' + money(tgt(k)); r.appendChild(tt); svg.appendChild(r);
+    svg.appendChild(svgEl('line', {x1: L + i * cw + 2, x2: L + (i + 1) * cw - 2, y1: y(tg[i]), y2: y(tg[i]), stroke: '#fbbf24', 'stroke-width': 1.6, 'stroke-dasharray': '4 3'}));
+    var every = Math.max(1, Math.ceil(ks.length / 10));
+    if (i % every === 0 || i === ks.length - 1) { var lb = svgEl('text', {x: L + i * cw + cw / 2, y: H - 12, 'text-anchor': 'middle', 'class': 'st-ax'}); lb.textContent = RM.pv === 'month' ? k : k.slice(5); svg.appendChild(lb); } });
+  c.appendChild(svg);
+  var lg = el('div', {cls: 'st-note', style: 'display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;color:#aab4c6;'});
+  var nPos = vals.filter(function (v) { return v > 0; }).length;
+  [['#22c55e', 'green ' + (RM.pv === 'day' ? 'days' : (RM.pv === 'week' ? 'weeks' : 'months')) + ' ' + nPos + ' of ' + vals.length], ['#fbbf24', 'dashed = the phase target (middle of its range)'], ['#e2e8f0', 'total ' + money(cums[cums.length - 1])]].forEach(function (k) {
+    var s2 = el('span'); s2.appendChild(el('i', {style: 'display:inline-block;width:12px;height:3px;background:' + k[0] + ';vertical-align:middle;margin-right:6px;'})); s2.appendChild(document.createTextNode(k[1])); lg.appendChild(s2); });
+  c.appendChild(lg);
+}
+function rmCal(c, byDay, today) {
+  var days = Object.keys(byDay).sort(), m0 = RM.calM || today.slice(0, 7);
+  var nav = el('div', {style: 'display:flex;align-items:center;gap:10px;margin-bottom:10px;'}); c.appendChild(nav);
+  var shift = function (k) { var d = new Date(m0 + '-15T12:00:00'); d.setMonth(d.getMonth() + k); RM.calM = d.toISOString().slice(0, 7); buildRoad(); };
+  var pv = el('button', {cls: 'rv-btn'}, '◀'); pv.onclick = function () { shift(-1); }; nav.appendChild(pv);
+  var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  nav.appendChild(el('b', {style: 'font-size:16px;min-width:150px;text-align:center;'}, MN[+m0.slice(5) - 1] + ' ' + m0.slice(0, 4)));
+  var nx = el('button', {cls: 'rv-btn'}, '▶'); nx.onclick = function () { shift(1); }; nav.appendChild(nx);
+  var mt = days.filter(function (d) { return d.slice(0, 7) === m0; }), net = mt.reduce(function (a, d) { return a + byDay[d].net; }, 0), n = mt.reduce(function (a, d) { return a + byDay[d].n; }, 0);
+  var p = rmPhaseOf(m0 + '-15'), tgD = (p.lo + p.hi) / 2 / 21;
+  var sm = el('div', {style: 'margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;'}); nav.appendChild(sm);
+  [['Month net', money(net), cls(net)], ['Trades', String(n), ''], ['Green days', mt.filter(function (d) { return byDay[d].net > 0; }).length + ' of ' + mt.length, ''], ['Target', axisMoney(p.lo) + '-' + axisMoney(p.hi), '']].forEach(function (k) {
+    var b = el('div', {cls: 'rm-chip', style: '--c:#60a5fa;'}); b.appendChild(el('span', null, k[0])); b.appendChild(el('b', {cls: k[2]}, k[1])); sm.appendChild(b); });
+  var g = el('div', {style: 'display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 0.9fr;gap:6px;'}); c.appendChild(g);
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Week'].forEach(function (h) { g.appendChild(el('div', {style: 'font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#aab4c6;padding:0 4px;'}, h)); });
+  var d = new Date(m0 + '-01T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  for (var wk = 0; wk < 6; wk++) {
+    if (d.toISOString().slice(0, 7) > m0) break;   // no week that starts after the month
+    var wnet = 0, wn = 0, any = false;
+    for (var k = 0; k < 7; k++) { var ds = d.toISOString().slice(0, 10), inM = ds.slice(0, 7) === m0, wd = d.getDay();
+      if (wd >= 1 && wd <= 5) { var x = byDay[ds], v = x ? x.net : 0; if (inM) any = true;
+        var a = Math.min(1, Math.abs(v) / Math.max(50, tgD * 2)), bg = !x ? 'rgba(148,163,184,.05)' : (v >= 0 ? 'rgba(34,197,94,' + (0.12 + 0.45 * a) + ')' : 'rgba(239,68,68,' + (0.12 + 0.45 * a) + ')');
+        var cell = el('div', {style: 'min-height:66px;border-radius:10px;padding:6px 8px;background:' + bg + ';border:1px solid ' + (ds === today ? '#fbbf24' : 'rgba(148,163,184,.12)') + ';opacity:' + (inM ? 1 : .35) + ';'});
+        cell.appendChild(el('div', {style: 'font-size:11.5px;color:#aab4c6;'}, String(+ds.slice(8))));
+        if (x) { cell.appendChild(el('div', {style: 'font-size:15px;font-weight:800;color:' + (v >= 0 ? '#4ade80' : '#f87171') + ';'}, money(v))); cell.appendChild(el('div', {style: 'font-size:11px;color:#cbd5e1;'}, x.n + ' trade' + (x.n > 1 ? 's' : ''))); }
+        if (x && inM) { wnet += v; wn += x.n; }
+        g.appendChild(cell); }
+      d.setDate(d.getDate() + 1); }
+    var wc = el('div', {style: 'min-height:66px;border-radius:10px;padding:6px 8px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.25);'});
+    if (wn) { wc.appendChild(el('div', {style: 'font-size:11px;color:#aab4c6;'}, 'week')); wc.appendChild(el('div', {style: 'font-size:14px;font-weight:800;color:' + (wnet >= 0 ? '#4ade80' : '#f87171') + ';'}, money(wnet))); wc.appendChild(el('div', {style: 'font-size:11px;color:#cbd5e1;'}, wn + ' trades')); }
+    g.appendChild(wc);
+  }
+  c.appendChild(el('div', {cls: 'st-note', style: 'margin-top:8px;color:#aab4c6;'}, 'Live tests only, after fees (the broker\'s fills). Colour strength = size of the day vs the phase\'s daily target (~' + money(tgD) + ' a day).'));
+}
+
 function buildRoad() {
   var box = document.getElementById('roadOut'); if (!box) return;
   if (LX.realDoc === undefined) { box.innerHTML = '<p class="st-note">loading…</p>';
@@ -3924,6 +3997,7 @@ function buildRoad() {
   var row = el('div', {cls: 'stats-row', style: 'grid-template-columns:repeat(4,minmax(0,1fr));'}); box.appendChild(row);
   [['Current phase', cur + ' · ' + RM_PH[cur].name, ''], ['Live trades', String(all.n), ''], ['Live net', money(all.net), cls(all.net)], ['Live PF', rmPf(all.pf), all.pf >= 1.3 ? 'pos' : 'neg']].forEach(function (k) {
     var b = el('div', {cls: 'stat-card'}); b.appendChild(el('div', {cls: 'st-note'}, k[0])); b.appendChild(el('div', {cls: 'stat-value ' + k[2], style: 'font-size:20px;'}, k[1])); row.appendChild(b); });
+  rmPnl(box, tr, today);   // Max 12-27: calendar / daily / weekly / monthly P&L
   // 1) phases + gates drawing
   var c1 = card(box, 'Five phases; each opens only when its gate passes');
   // Max 12-27: phases as full-width boxes; inside each: the plan, trades a day by test vs target, calendar + gate progress
