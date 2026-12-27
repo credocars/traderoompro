@@ -3880,7 +3880,7 @@ function labKey(s) { return String(s).replace(/[.$#\[\]\/]/g, '_'); }
 var RM = {open: {}};
 var RM_EDGE_SH = 0.14;   // backtest edge a share: live spike rule with the room rule, 2 years: +$85 a trade at ~617 sh (add_winner_2y 12-26)
 var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk, target $ a month, gate that opens the NEXT phase
-  {n: 0, name: 'Prove it live', when: 'Jan', from: '2027-01-01', to: '2027-01-31', months: ['2027-01'], risk: 480, lo: 1000, hi: 3000, trades: 60, pf: 1.3,
+  {n: 0, name: 'Prove it live', when: 'Jan', from: '2027-01-01', to: '2027-01-31', months: ['2027-01'], risk: 480, lo: 3000, hi: 5000, trades: 60, pf: 1.3,   // Max 12-27: target $3-5K
    targets: [   // Max 12-27: January targets by rule
      {name: 'HOD LIVE + ENGINE ZONE', rules: ['HODLIVE', 'ZONELIVE', 'ENGINE'], trades: 8, sh: 1000, net: 1000, maxLoss: 480, note: 'spike setups, ~$140 a trade at $0.14/sh'},
      {name: 'PG LIVE', rules: ['PGLIVE'], trades: 20, sh: 500, net: 50, maxLoss: 250, note: '5 x 100; the job is no loss over $250'}],
