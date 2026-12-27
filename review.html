@@ -387,6 +387,9 @@ a[href*="tradingview.com/chart"]{color:#f2c94c;font-weight:600;text-decoration:n
 .rm-chip span{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#aab4c6;} .rm-chip b{font-size:15px;color:var(--t1);}
 .rm-now .rm-chip{border-color:color-mix(in srgb,var(--c) 35%,transparent);}
 .rm-lab{margin:16px 0 8px;font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--c);opacity:.95;}
+.rm-fix{display:flex;flex-direction:column;gap:6px;} .rm-fixrow{display:grid;grid-template-columns:22px 92px 1fr;gap:10px;align-items:baseline;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.035);border-left:3px solid var(--c);}
+.rm-fixn{font-weight:800;color:var(--c);font-size:13px;} .rm-fixt{font-size:11px;font-weight:800;letter-spacing:.05em;color:#e8edf5;} .rm-fixx{font-size:13.5px;line-height:1.5;color:#d5dce8;}
+.rm-check li::marker{content:'✓  ';}
 .rm-plan{margin:0;padding-left:18px;font-size:13.5px;line-height:1.65;color:var(--t2);} .rm-plan li::marker{color:var(--c);}
 .rm-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;}
 .rm-ok{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.35);} .rm-warn{background:rgba(245,158,11,.14);color:#fbbf24;border:1px solid rgba(245,158,11,.35);}
@@ -3886,18 +3889,51 @@ var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk
      {name: 'PG LIVE', rules: ['PGLIVE'], trades: 20, sh: 500, net: 50, maxLoss: 250, note: '5 x 100; the job is no loss over $250'},
      {name: 'HYBRID', rules: ['HYBRID'], trades: 20, sh: 1000, net: 2000, maxLoss: 480, note: 'your picks, the bot trades them; $100 a trade'}],
    lines: ['Run HOD, ZONE, PG and HYBRID at today\'s size ($480 risk a trade)', 'Locate log and Chart Lab every day; measure live fills against the backtest', 'One live-tally report a week'],
+   fix: [   // Max 12-27: what has to get better to reach the target / pass the gate
+     {t: 'PG LOSS', x: 'Hard $250 max loss a trade + $250 day stop. In Dec two PG losers (WIMI -$447, LIDR -$136) ate more than all PG wins.'},
+     {t: 'TRADES', x: 'Targets add up to 48 trades, the gate needs 60. HYBRID candidates panel (stocks the tests skipped) has to add 10-15 trades.'},
+     {t: 'SIZE', x: 'HOD + ENGINE ZONE at 1,000 shares - needed for ~$140 a trade. Decide: max 1,000 at $480 risk, or always 1,000.'},
+     {t: 'LOCATES', x: 'Locate log every morning: know before the signal which stocks are shortable and what they cost; skip when the fee eats the edge.'},
+     {t: 'FILLS', x: 'Every live fill vs the backtest price (Live vs expected page). Any rule slipping more than 0.1R gets fixed before February.'},
+     {t: 'HYBRID', x: 'Write the reason for each pick. Picks that work 10+ times become a rule for the engine.'}],
+   check: ['Friday: live tally - trades, net, PF, slippage per test', 'Jan 31: 60+ trades and PF 1.3+? Yes = Phase 1. No = one more month at $480'],
    gate: 'Gate 1 · 60+ live trades · live PF 1.3+ · fills within 0.1R of the backtest'},
   {n: 1, name: 'Double the size', when: 'Feb-Mar', from: '2027-02-01', to: '2027-03-31', months: ['2027-02', '2027-03'], risk: 1000, lo: 5000, hi: 10000, trades: 50, pf: 1.4,
    lines: ['Risk $1,000 a trade on the proven strategies', 'HYBRID: your picks, the bot executes at full size', 'Cobra account $25-50K'],
+   fix: [
+     {t: 'CUT', x: 'Any test under PF 1.2 after 30 live trades is paused; its size goes to the tests that pass.'},
+     {t: 'FILLS', x: 'Double size = check fills at 2,000 sh on stocks under $3; cap shares by the 1-minute volume.'},
+     {t: 'UNDER $3', x: 'Re-run the half-size-under-$3 study (backtest PF 1.91, max DD -$2.9K) with the live trades.'},
+     {t: 'HYBRID', x: 'Turn the best HYBRID picks into rules (MAX-A twin) so they trade without you.'},
+     {t: 'ACCOUNT', x: 'Cobra buying power and short limits ready for $1,000 risk before Feb 1.'}],
+   check: ['Weekly live tally + monthly keep / cut per test', 'Gate 2 needs 150 trades total since Jan - about 75 a month'],
    gate: 'Gate 2 · 150 live trades · PF 1.4+ · max drawdown under 15% of the account'},
   {n: 2, name: 'More trades a day', when: 'Apr-Jun', from: '2027-04-01', to: '2027-06-30', months: ['2027-04', '2027-05', '2027-06'], risk: 1500, lo: 20000, hi: 40000, trades: 60, pf: 1.4,
    lines: ['3+ trades a day: the engine runs 3-4 strategies; LONG side if its paper test passes', 'Risk $1,500 a trade; one regular-hours setup after 09:30', 'Cobra account $75-100K'],
+   fix: [
+     {t: 'ENGINE', x: 'One engine runs 3-4 strategies at once with one risk manager: a day stop across all of them.'},
+     {t: 'LONG', x: 'LONG side goes live only after its paper test shows PF 1.3+ on 50+ trades.'},
+     {t: 'AFTER 09:30', x: 'One regular-hours setup (consolidation / Fib zones test) - adds trades on slow premarkets.'},
+     {t: 'NIGHT', x: 'Overnight 23/5 spike data reviewed; trade it only if the backtest holds.'},
+     {t: 'COSTS', x: 'More shorts = more locate cost; keep locate fees under 15% of gross.'}],
+   check: ['Trades a day tracked per week; PF per strategy per month'],
    gate: 'Gate 3 · 3 trades a day held for 2 months · PF 1.4+ on each strategy'},
   {n: 3, name: 'Scale to the liquidity limit', when: 'Jul-Sep', from: '2027-07-01', to: '2027-09-30', months: ['2027-07', '2027-08', '2027-09'], risk: 2500, lo: 50000, hi: 70000, trades: 100, pf: 1.4,
    lines: ['Risk $2,500 a trade, size capped by the stock\'s 1-minute volume', 'Second Cobra account or sub-account per strategy group', 'Cobra loss limits raised to match the size'],
+   fix: [
+     {t: 'LIQUIDITY', x: 'Size = smaller of risk shares and a share of the 1-minute volume; no full size on thin stocks.'},
+     {t: 'ORDERS', x: 'Split big entries / covers into pieces; measure slippage per size bucket.'},
+     {t: 'ACCOUNTS', x: 'Second account or sub-account per strategy group, so one bad day does not stop all.'},
+     {t: 'LIMITS', x: 'Cobra loss and buying-power limits raised to match $2,500 risk.'}],
+   check: ['Slippage per size bucket every week (checked by hand)'],
    gate: 'Gate 4 · slippage stays under 0.1R at the bigger size'},
   {n: 4, name: '$1M run rate', when: 'Oct-Dec', from: '2027-10-01', to: '2027-12-31', months: ['2027-10', '2027-11', '2027-12'], risk: 2500, lo: 80000, hi: 100000, trades: 130, pf: 1.4,
-   lines: ['6+ trades a day across short and long, premarket and regular hours', 'Weekly review; each month every strategy is kept, cut or paused', 'A failed gate at any phase = back one step, never forward'], gate: ''}
+   lines: ['6+ trades a day across short and long, premarket and regular hours', 'Weekly review; each month every strategy is kept, cut or paused', 'A failed gate at any phase = back one step, never forward'],
+   fix: [
+     {t: 'MIX', x: 'No single strategy over 40% of the month\'s profit.'},
+     {t: 'DRAWDOWN', x: 'Month down 10% = size back one phase until a new high.'},
+     {t: 'NEW EDGE', x: 'One new strategy in paper test at all times, to replace the one that fades.'}],
+   check: ['Monthly keep / cut / pause per strategy'], gate: ''}
 ];
 function rmStats(tr) { var n = tr.length, gp = 0, gl = 0, net = 0, worst = 0, pk = 0, cum = 0, dd = 0;
   tr.slice().sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); }).forEach(function (t) {
@@ -4083,6 +4119,9 @@ function buildRoad() {
     chip('Target / month', axisMoney(p.lo) + ' - ' + axisMoney(p.hi)); chip('Risk / trade', '$' + p.risk.toLocaleString('en-US')); chip('Trades / month', p.trades + '+'); chip('PF', p.pf + '+');
     // plan
     lab(bx, 'Plan'); var ul = el('ul', {cls: 'rm-plan'}); p.lines.forEach(function (l) { ul.appendChild(el('li', null, l)); }); bx.appendChild(ul);
+    if (p.fix) { lab(bx, 'Improve to hit the target'); var fx = el('div', {cls: 'rm-fix'}); bx.appendChild(fx);
+      p.fix.forEach(function (f, i) { var r = el('div', {cls: 'rm-fixrow'}); r.appendChild(el('span', {cls: 'rm-fixn'}, String(i + 1))); r.appendChild(el('span', {cls: 'rm-fixt'}, f.t)); r.appendChild(el('span', {cls: 'rm-fixx'}, f.x)); fx.appendChild(r); }); }
+    if (p.check) { lab(bx, 'How we check'); var ck = el('ul', {cls: 'rm-plan rm-check'}); p.check.forEach(function (l) { ck.appendChild(el('li', null, l)); }); bx.appendChild(ck); }
     // size: shares a trade -> $ a trade per test
     var shP = Math.round(900 * p.risk / 480 / 100) * 100, pl = p.lo / p.trades, ph2 = p.hi / p.trades;
     lab(bx, 'Size');
