@@ -4107,6 +4107,12 @@ function buildRoad() {
     bar(bars, (today < p.from ? tot + ' trading days · starts in ' + away + ' days' : (today > p.to ? 'ended · ' + tot + ' trading days' : 'day ' + gone + ' of ' + tot + ' trading days')), tot ? gone / tot : 0, today > p.to ? '#64748b' : '#60a5fa');
     var gp = [[all.n, 60, 'trades to gate 1'], [all.n, 150, 'trades to gate 2'], [Math.round(tpd * 10) / 10, 3, 'trades a day (need 3)'], null, null][i];
     if (gp && i <= cur) { var passed = gates[i][0]; bar(bars, (passed ? 'Gate passed · ' : 'Gate progress · ') + gp[0].toLocaleString('en-US') + ' of ' + gp[1].toLocaleString('en-US') + ' ' + gp[2], gp[0] / gp[1], passed ? '#22c55e' : hue, passed ? '#22c55e' : hue); }
+    if (!now && !done) {   // Max 12-27: future phases collapsed - click the header to open
+      var body = el('div'); while (bx.children.length > 1) body.appendChild(bx.children[1]); bx.appendChild(body);
+      var op = !!RM.open['ph' + i]; body.style.display = op ? '' : 'none';
+      var tg = el('span', {style: 'font-size:12.5px;color:#aab4c6;margin-left:4px;'}, op ? '▾ hide' : '▸ show details'); hl.appendChild(tg);
+      hd.style.cursor = 'pointer'; hd.onclick = (function (k, b2, t2) { return function () { RM.open[k] = !RM.open[k]; b2.style.display = RM.open[k] ? '' : 'none'; t2.textContent = RM.open[k] ? '▾ hide' : '▸ show details'; }; })('ph' + i, body, tg);
+    }
     // gate between phases
     if (i < 4) { var ok = gates[i][0];
       var gr = el('div', {cls: 'rm-gate ' + (ok ? 'rm-gok' : '')}); c1.appendChild(gr);
