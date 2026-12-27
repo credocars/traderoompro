@@ -3589,7 +3589,7 @@ function stWinLoss(box, list, days) {
   tagCard(g, 'Rule', wl, 'Rules on winning days'); tagCard(g, 'Rule', ll, 'Rules on losing days');
 }
 // ===== Live vs expected + MAE (Max 12-22: "Live vs expected" + "how deep trades go" with graphics) =====
-var LX = {since: '2026-12-22'};
+var LX = {since: '2026-12-22', win: 'ALL'};
 var LX_EXP = [   // estimates 12-22 (pg_live_replay_2026-12-21 + income_roadmap_2026-12-11); $ a trading day
   {rule: 'HODLIVE', name: 'HOD LIVE', color: '#60a5fa', lo: 21, hi: 31, tpd: 1.0, avg: 34, stop: 480, twin: 'HODL_R2',
    note: '300-sh pieces, max 900 sh, $480 cap. Backtest +$34 a round.'},
@@ -3612,6 +3612,15 @@ function buildLive() {
     firebase.database().ref(ROOT + '/live_real').get().then(function (s) { LX.realDoc = s.val() || null; return LX.realDoc; }, function () { LX.realDoc = null; return null; });
   Promise.all([loadAllDays(), lr]).then(function (r) { lxRender(box, r[0].trades); });
 }
+function lxWin(real, today) {   // Max 12-27: DAYS All / 7D / 30D / 60D / 90D, LAST 30 / 60 / 90 trades (after the since choice)
+  var w = LX.win || 'ALL', key = function (t) { return (t._day || '') + ' ' + (t.entry_time || ''); };
+  var r = real.filter(function (t) { return LX.since === 'all' || (t._day || '') >= LX.since; }).sort(function (a, b) { return key(a).localeCompare(key(b)); });
+  LX.from = null;
+  if (w[0] === 'D') { var d = new Date(today + 'T12:00:00'); d.setDate(d.getDate() - parseInt(w.slice(1), 10)); var f = d.toISOString().slice(0, 10);
+    r = r.filter(function (t) { return (t._day || '') >= f; }); LX.from = LX.since !== 'all' && LX.since > f ? LX.since : f; }
+  else if (w[0] === 'T') { r = r.slice(-parseInt(w.slice(1), 10)); LX.from = r.length ? r[0]._day : today; }
+  return r;
+}
 function lxRealRows() {   // v12-27 live_only.py: live tests only, from the broker's fills (stop fills included)
   var d = LX.realDoc; if (!d || !d.trades) return null;
   return Object.keys(d.trades).map(function (k) { var r = d.trades[k];
@@ -3623,7 +3632,8 @@ function lxLedger(box, real) {   // v12-27 gate + every live trade
   var net = 0, gp = 0, gl = 0, worst = 0;
   tr.forEach(function (t) { var v = t.net_loc || 0; net += v; if (v > 0) gp += v; else gl -= v; worst = Math.min(worst, v); });
   var pf = gl ? gp / gl : (gp ? 99 : 0), ok = tr.length >= g.n && pf >= g.pf;
-  var c = card(box, 'Live tests only - real money from the broker\'s fills (' + (LX.since === 'all' ? 'all history' : 'since ' + LX.since) + ', updated ' + (d.updated || '?') + ')');
+  var wn = {ALL: '', D7: ', last 7 days', D30: ', last 30 days', D60: ', last 60 days', D90: ', last 90 days', T30: ', last 30 trades', T60: ', last 60 trades', T90: ', last 90 trades'}[LX.win || 'ALL'] || '';
+  var c = card(box, 'Live tests only - real money from the broker\'s fills (' + (LX.since === 'all' ? 'all history' : 'since ' + LX.since) + wn + ', updated ' + (d.updated || '?') + ')');
   var row = el('div', {cls: 'stats-row', style: 'grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px;'}); c.appendChild(row);
   [['Net after fees', money(net), cls(net)], ['Trades', String(tr.length), ''], ['Profit factor', pf >= 99 ? '∞' : pf.toFixed(2), pf >= g.pf ? 'pos' : 'neg'], ['Worst trade', money(worst), cls(worst)]].forEach(function (k) {
     var b = el('div', {cls: 'stat-card'}); b.appendChild(el('div', {cls: 'st-note'}, k[0])); b.appendChild(el('div', {cls: 'stat-value ' + k[2], style: 'font-size:20px;'}, k[1])); row.appendChild(b); });
@@ -3647,13 +3657,19 @@ function lxRender(box, all) {
   box.innerHTML = '';
   var bar = el('div', {cls: 'st-bar'}); box.appendChild(bar);
   seg(bar, [['2026-12-22', 'Since 12-22 (all on DAS)'], ['all', 'All live history']], LX.since, function (v) { LX.since = v; buildLive(); });
+  var wb = el('div', {style: 'display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:10px;'}); bar.appendChild(wb);   // Max 12-27: the same window as the Dashboard
+  [['DAYS', [['ALL', 'All'], ['D7', '7D'], ['D30', '30D'], ['D60', '60D'], ['D90', '90D']]], ['LAST', [['T30', '30 tr'], ['T60', '60 tr'], ['T90', '90 tr']]]].forEach(function (g, gi) {
+    wb.appendChild(el('span', {style: 'color:var(--t3);font-size:11px;font-weight:700;margin:0 2px 0 ' + (gi ? '10px' : '0') + ';'}, g[0]));
+    g[1].forEach(function (k) { var b = el('button', {cls: 'rv-tab' + ((LX.win || 'ALL') === k[0] ? ' active' : ''), style: 'padding:5px 10px;font-size:12.5px;'}, k[1]);
+      b.onclick = function () { LX.win = k[0]; buildLive(); }; wb.appendChild(b); }); });
   var today = lxToday(), rr = lxRealRows(), real = rr || all.filter(function (t) { return t.test === 'LIVE_TESTS' || isRealTrade(t); });
-  if (rr) lxLedger(box, rr);
+  real = lxWin(real, today);
+  if (rr) lxLedger(box, real);
   else box.appendChild(el('div', {cls: 'st-note', style: 'margin:6px 0;'}, 'Broker-fill ledger not uploaded yet (live_only.py) - cards below use the tests\' own rows.'));
   var rows = LX_EXP.filter(function (s) { return !s.live || real.some(function (t) { return base(t.rule) === s.rule; }); }).map(function (s) {
     var tr = real.filter(function (t) { return base(t.rule) === s.rule && (LX.since === 'all' || (t._day || '') >= LX.since); })
                  .sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); });
-    var start = LX.since === 'all' ? (tr.length ? tr[0]._day : today) : LX.since;
+    var start = LX.from || (LX.since === 'all' ? (tr.length ? tr[0]._day : today) : LX.since);
     var days = Math.max(1, lxWeekdays(start, today)), net = 0, wins = 0, worst = 0, byDay = {};
     tr.forEach(function (t) { var v = (t.net_loc != null ? t.net_loc : t.net) || 0; net += v; if (v > 0) wins++; worst = Math.min(worst, v); byDay[t._day] = (byDay[t._day] || 0) + v; });
     var perDay = net / days, st;
