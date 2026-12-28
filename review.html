@@ -387,6 +387,7 @@ a[href*="tradingview.com/chart"]{color:#f2c94c;font-weight:600;text-decoration:n
 .rm-chip span{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#aab4c6;} .rm-chip b{font-size:15px;color:var(--t1);}
 .rm-now .rm-chip{border-color:color-mix(in srgb,var(--c) 35%,transparent);}
 .rm-lab{margin:16px 0 8px;font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--c);opacity:.95;}
+.rm-plant td,.rm-plant th{white-space:nowrap;} .rm-plant td:first-child{white-space:normal;min-width:200px;}
 .rm-fix{display:flex;flex-direction:column;gap:6px;} .rm-fixrow{display:grid;grid-template-columns:22px 92px 1fr;gap:10px;align-items:baseline;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.035);border-left:3px solid var(--c);}
 .rm-fixn{font-weight:800;color:var(--c);font-size:13px;} .rm-fixt{font-size:11px;font-weight:800;letter-spacing:.05em;color:#e8edf5;} .rm-fixx{font-size:13.5px;line-height:1.5;color:#d5dce8;}
 .rm-check li::marker{content:'✓  ';}
@@ -3885,14 +3886,19 @@ var RM_EDGE_SH = 0.14;   // backtest edge a share: live spike rule with the room
 var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk, target $ a month, gate that opens the NEXT phase
   {n: 0, name: 'Prove it live', when: 'Jan', from: '2027-01-01', to: '2027-01-31', months: ['2027-01'], risk: 480, lo: 3000, hi: 5000, trades: 60, pf: 1.3,   // Max 12-27: target $3-5K
    targets: [   // Max 12-27: January targets by rule
-     {name: 'HOD LIVE + ENGINE ZONE', rules: ['HODLIVE', 'ZONELIVE', 'ENGINE'], trades: 8, sh: 1000, net: 1000, maxLoss: 480, note: 'spike setups, ~$140 a trade at $0.14/sh'},
-     {name: 'PG LIVE', rules: ['PGLIVE'], trades: 20, sh: 500, net: 50, maxLoss: 250, note: '5 x 100; the job is no loss over $250'},
-     {name: 'HYBRID', rules: ['HYBRID'], trades: 20, sh: 1000, net: 2000, maxLoss: 480, note: 'your picks, the bot trades them; $100 a trade'}],
+     // Max 12-28 sizes as live from 12-28: HOD + ENGINE ZONE max 1,000 ($480 risk -> ~650 sh average), PG 5 x 200 ($950 stop), HYBRID max 1,000
+     // exp = backtest trades a month; perSh = backtest $ a share; avgSh = average shares a trade at that size
+     {name: 'HOD LIVE + ENGINE ZONE', rules: ['HODLIVE', 'ZONELIVE', 'ENGINE'], trades: 8, sh: 1000, net: 1000, maxLoss: 480, exp: 8, perSh: 0.14, avgSh: 650,
+      src: '2-year spike backtest: ~8 setups a month, +$0.14 a share', note: 'spike setups, max 1,000 sh, $480 risk'},
+     {name: 'PG LIVE', rules: ['PGLIVE'], trades: 20, sh: 1000, net: 50, maxLoss: 950, exp: 20, perSh: 0.005, avgSh: 1000,
+      src: '1-month replay +$5 a trade; 2-year replay -$12 a trade (2026 PF 0.61) - red / zone / $3+ replay pending', note: 'BEST + 100% filter, 5 x 200, $950 stop'},
+     {name: 'HYBRID', rules: ['HYBRID'], trades: 20, sh: 1000, net: 2000, maxLoss: 480, exp: null, perSh: null, avgSh: 650,
+      src: 'no backtest - your picks; live results decide', note: 'your picks, the bot trades them, max 1,000 sh, $480 risk'}],
    lines: ['Run HOD, ZONE, PG and HYBRID at today\'s size ($480 risk a trade)', 'Locate log and Chart Lab every day; measure live fills against the backtest', 'One live-tally report a week'],
    fix: [   // Max 12-27: what has to get better to reach the target / pass the gate
-     {t: 'PG LOSS', x: 'Hard $250 max loss a trade + $250 day stop. In Dec two PG losers (WIMI -$447, LIDR -$136) ate more than all PG wins.'},
+     {t: 'PG PICKS', x: 'Done: 100% filter (skips WIMI-type squeezes), $950 stop + guard before Cobra. Open: the 2-year replay loses under $3 (PF ~0.55) and in 2026 (PF 0.61) - red-candle / zone / $3+ replay decides (a fixed $250 stop lost in every replay).'},
      {t: 'TRADES', x: 'Targets add up to 48 trades, the gate needs 60. HYBRID candidates panel (stocks the tests skipped) has to add 10-15 trades.'},
-     {t: 'SIZE', x: 'HOD + ENGINE ZONE at 1,000 shares - needed for ~$140 a trade. Decide: max 1,000 at $480 risk, or always 1,000.'},
+     {t: 'SIZE', x: 'Done 12-28: HOD + ENGINE ZONE + HYBRID max 1,000 sh, still $480 risk (~650 sh average, ~$90 a trade at the backtest edge). The $1,000 target needs ~$125 a trade over 8 trades.'},
      {t: 'LOCATES', x: 'Locate log every morning: know before the signal which stocks are shortable and what they cost; skip when the fee eats the edge.'},
      {t: 'FILLS', x: 'Every live fill vs the backtest price (Live vs expected page). Any rule slipping more than 0.1R gets fixed before February.'},
      {t: 'HYBRID', x: 'Write the reason for each pick. Picks that work 10+ times become a rule for the engine.'}],
@@ -3935,6 +3941,46 @@ var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk
      {t: 'NEW EDGE', x: 'One new strategy in paper test at all times, to replace the one that fades.'}],
    check: ['Monthly keep / cut / pause per strategy'], gate: ''}
 ];
+
+function rmPlanTable(bx, p, tr, lab, pill) {   // Max 12-28: per test - size, trades expected vs needed, $ a trade expected vs needed, live so far
+  var inP = new Date().toISOString().slice(0, 10) >= p.from, lst = inP ? tr.filter(function (x) { return x._day >= p.from && x._day <= p.to; }) : tr;
+  var m0 = function (v) { return v == null ? '-' : (v < 0 ? '-$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-US'); };
+  lab(bx, 'Size and plan by test - what each test must do for the phase target');
+  var wrap = el('div', {cls: 'rv-scroll rm-tblw'}); bx.appendChild(wrap);
+  var t = el('table', {cls: 'rv-table rm-tbl rm-plant'}); wrap.appendChild(t);
+  var hd = el('tr'); ['Test', 'Shares', 'Trades/mo exp.', 'Trades/mo target', '$/trade exp.', '$/trade needed', '$/mo exp.', '$/mo target', 'Live so far', 'Status'].forEach(function (h, i) { hd.appendChild(el('th', {cls: i > 0 && i < 9 ? 'r' : ''}, h)); });
+  var th0 = el('thead'); th0.appendChild(hd); t.appendChild(th0); var tb = el('tbody'); t.appendChild(tb);
+  var tot = {et: 0, tt: 0, em: 0, tm: 0, ln: 0, lnet: 0, unk: false};
+  p.targets.forEach(function (g) {
+    var eTr = g.exp, ePer = g.perSh != null ? g.perSh * g.avgSh : null, need = g.trades ? g.net / g.trades : null, eMo = (eTr != null && ePer != null) ? eTr * ePer : null;
+    var l = lst.filter(function (x) { return g.rules.indexOf(x.rule) >= 0; }), s = rmStats(l), lAvg = s.n ? s.net / s.n : null;
+    tot.tt += g.trades; tot.tm += g.net; tot.ln += s.n; tot.lnet += s.net;
+    if (eTr != null) tot.et += eTr; else tot.unk = true; if (eMo != null) tot.em += eMo; else tot.unk = true;
+    var st = eTr == null ? ['NO ESTIMATE', 'mute'] : (eTr < g.trades ? ['TOO FEW SETUPS', 'bad'] : (ePer != null && ePer < need ? ['EDGE TOO SMALL', 'bad'] : ['ON PLAN', 'ok']));
+    var r = el('tr', {title: g.src});
+    var c0 = el('td'); c0.appendChild(el('b', null, g.name)); c0.appendChild(el('div', {cls: 'rm-tnote'}, g.note)); r.appendChild(c0);
+    var R = function (v, k) { r.appendChild(el('td', {style: 'text-align:right;' + (k ? 'color:' + k + ';font-weight:700;' : '')}, v)); };
+    R((g.avgSh !== g.sh ? '~' + g.avgSh + ' / ' : '') + g.sh.toLocaleString('en-US') + ' max');
+    R(eTr == null ? '?' : String(eTr), eTr != null && eTr < g.trades ? '#f87171' : null); R(String(g.trades));
+    R(m0(ePer), ePer != null && need != null && ePer < need ? '#f87171' : (ePer != null ? '#4ade80' : null)); R(m0(need));
+    R(m0(eMo)); R(m0(g.net));
+    R(s.n ? s.n + ' tr · ' + m0(lAvg) + ' avg' : '-', s.n ? (lAvg >= need ? '#4ade80' : '#f87171') : null);
+    var sc = el('td'); sc.appendChild(pill(st[0], st[1])); r.appendChild(sc); tb.appendChild(r);
+  });
+  var tr2 = el('tr', {style: 'border-top:2px solid rgba(255,255,255,.15);'});
+  var gapT = p.trades - tot.tt, gapM = p.lo - tot.tm;
+  var c0 = el('td'); c0.appendChild(el('b', null, 'All tests')); c0.appendChild(el('div', {cls: 'rm-tnote'}, 'gate ' + p.trades + ' trades, PF ' + p.pf + '+ · phase target ' + m0(p.lo) + '-' + m0(p.hi))); tr2.appendChild(c0);
+  var R2 = function (v, k) { tr2.appendChild(el('td', {style: 'text-align:right;font-weight:700;' + (k ? 'color:' + k + ';' : '')}, v)); };
+  R2(''); R2(tot.et + (tot.unk ? '+?' : ''), tot.et < p.trades ? '#f87171' : null); R2(tot.tt + ' of ' + p.trades, gapT > 0 ? '#f87171' : '#4ade80');
+  R2(''); R2(m0(p.lo / p.trades) + '-' + m0(p.hi / p.trades)); R2(m0(tot.em) + (tot.unk ? '+?' : ''), tot.em < p.lo ? '#f87171' : null); R2(m0(tot.tm), tot.tm < p.lo ? '#f87171' : '#4ade80');
+  R2(tot.ln ? tot.ln + ' tr · ' + m0(tot.lnet) : '-', tot.ln ? (tot.lnet >= 0 ? '#4ade80' : '#f87171') : null);
+  var sc2 = el('td'); sc2.appendChild(pill(gapT > 0 ? gapT + ' TRADES SHORT' : 'TRADES OK', gapT > 0 ? 'bad' : 'ok')); tr2.appendChild(sc2); tb.appendChild(tr2);
+  var gaps = [];
+  if (gapT > 0) gaps.push('targets add up to ' + tot.tt + ' trades, the gate needs ' + p.trades + ': ' + gapT + ' more (HYBRID candidates panel or more setups)');
+  if (gapM > 0) gaps.push('targets add up to ' + m0(tot.tm) + ', the phase target starts at ' + m0(p.lo) + ': ' + m0(gapM) + ' more');
+  if (tot.em < p.lo) gaps.push('the backtests expect ~' + m0(tot.em) + (tot.unk ? ' + HYBRID' : '') + ' a month at these sizes - HYBRID has to make the difference');
+  bx.appendChild(el('div', {cls: 'st-note', style: 'margin-top:8px;'}, gaps.length ? 'Gaps: ' + gaps.join(' · ') + '.' : 'The test targets cover the gate and the phase target.'));
+}
 function rmStats(tr) { var n = tr.length, gp = 0, gl = 0, net = 0, worst = 0, pk = 0, cum = 0, dd = 0;
   tr.slice().sort(function (a, b) { return ((a._day || '') + (a.entry_time || '')).localeCompare((b._day || '') + (b.entry_time || '')); }).forEach(function (t) {
     var v = +t.net_loc || 0; net += v; if (v > 0) gp += v; else gl -= v; worst = Math.min(worst, v); cum += v; pk = Math.max(pk, cum); dd = Math.min(dd, cum - pk); });
@@ -4124,6 +4170,7 @@ function buildRoad() {
     if (p.check) { lab(bx, 'How we check'); var ck = el('ul', {cls: 'rm-plan rm-check'}); p.check.forEach(function (l) { ck.appendChild(el('li', null, l)); }); bx.appendChild(ck); }
     // size: shares a trade -> $ a trade per test
     var shP = Math.round(900 * p.risk / 480 / 100) * 100, pl = p.lo / p.trades, ph2 = p.hi / p.trades;
+    if (p.targets) { rmPlanTable(bx, p, tr, lab, pill); } else {
     lab(bx, 'Size');
     var sl = el('div', {cls: 'rm-size'}); bx.appendChild(sl);
     var big = el('div', {cls: 'rm-big'}); big.appendChild(el('b', null, shP.toLocaleString('en-US'))); big.appendChild(el('span', null, 'shares a trade'));
@@ -4136,6 +4183,7 @@ function buildRoad() {
         var t = el('span', {cls: 'rm-tag ' + (v >= pl ? 'rm-tok' : 'rm-tbad')}); t.appendChild(el('i', {style: 'background:' + s3.color + ';'})); t.appendChild(document.createTextNode(s3.name.replace(' LIVE', '') + ' '));
         t.appendChild(el('b', null, money(v))); t.appendChild(document.createTextNode(v >= pl ? ' ✓' : ' ✗')); ln.appendChild(t); });
       if (any) rows2.appendChild(ln); });
+    }
     // targets by rule
     if (p.targets && i <= cur) {
       var inP = today >= p.from, lst = inP ? tr.filter(function (x) { return x._day >= p.from && x._day <= p.to; }) : tr;
