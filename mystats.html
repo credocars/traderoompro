@@ -486,7 +486,7 @@ function showTagIn(k) {
 // Max 12-23 "add tags strategies and exit rules": one-click preset tags (click = on / off), saved like any tag
 var TAG_SETS = [
   ['Strategy', ['HOD', 'ZONE', 'PG', 'GAP_UP', 'PM_SPIKE', 'FIRST_RED_DAY', 'DAY2', 'VWAP_BOUNCE', 'RTH_SPIKE', 'A_PLUS']],
-  ['Exit', ['EXIT_TP', 'EXIT_STOP', 'EXIT_BE', 'EXIT_TREND', 'EXIT_VWAP', 'EXIT_HOLD_TIME', 'EXIT_GUARD', 'EXIT_MANUAL', 'EXIT_EOD']]
+  ['Exit', ['EXIT_TP', 'EXIT_STOP', 'EXIT_BE', 'EXIT_TREND', 'EXIT_VWAP', 'EXIT_HOLD_TIME', 'EXIT_MIDPOINT', 'EXIT_GUARD', 'EXIT_MANUAL', 'EXIT_EOD']]
 ];
 function toggleTag(k, x) { return allTags(BYKEY[k]).indexOf(x) >= 0 ? dropTag(k, x) : addTags(k, x); }
 function presetBar(t) {
@@ -1016,7 +1016,7 @@ function viewCal(el) {             // whole years - the date range is ignored he
 // ═══ TRADES ═══
 var TCOLS = [['dt', 'Date', 'l'], ['tm', 'Time', 'l'], ['s', 'Symbol', 'l'], ['sd', 'Side', 'l'], ['q', 'Shares'], ['n', 'P&amp;L'], ['strat', 'Strategy', 'l'], ['exitr', 'Exit rule', 'l'],
   ['e', 'Avg entry'], ['xp', 'Exit'], ['h', 'Hold'], ['c', 'Fees'], ['note', 'Notes', 'l'], ['tags', 'Tags', 'l']];   // Max 12-23: laid out like the Daily Review trades (strategy / exit rule columns)
-var STRAT_AUTO = ['GAP_UP', 'RTH_SPIKE', 'SPIKE', 'PM_SPIKE', 'FIRST_RED_DAY', 'DAY2'];
+var STRAT_AUTO = ['GAP_UP', 'RTH_SPIKE', 'SPIKE', 'PM_SPIKE', 'FIRST_RED_DAY', 'DAY2', 'HYBRID'];   // Max 12-28 + HYBRID (live tests: PG / HOD / ZONE from the sync)
 function stratTags(t) { var L = TAG_SETS[0][1].concat(STRAT_AUTO); return (t.tags || []).filter(function (x) { return L.indexOf(x) >= 0; }); }
 function exitTags(t) { return (t.tags || []).filter(function (x) { return /^EXIT_/.test(x); }); }
 function otherTags(t) { var a = stratTags(t), b = exitTags(t); return (t.tags || []).filter(function (x) { return a.indexOf(x) < 0 && b.indexOf(x) < 0; }); }
@@ -1025,7 +1025,8 @@ function shortList(a) {   // Max 12-23 "avoid long desc": the first one + "…",
   var all = a.map(nice).join(' · ');
   return '<td class="l" title="' + esc(all) + '" style="white-space:nowrap">' + esc(nice(a[0])) + (a.length > 1 ? ' <span class="mut">…</span>' : '') + '</td>';
 }
-function nice(x) { return String(x).replace(/^EXIT_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }); }
+function nice(x) { return String(x).replace(/^EXIT_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); })
+  .replace(/\b(vwap|eod|tp|be|hod|pg|pm)\b/gi, function (w) { return w.toUpperCase(); }).replace(/^Hold time$/, 'Hold time (10 / 30 min)'); }   // Max 12-28: VWAP, not Vwap
 function sval(x, k) { return k === 'tags' ? x.tags.join(' ') : k === 'note' ? (noteOf(x) || null) : k === 'strat' ? (stratTags(x).join(' ') || null) :
   k === 'exitr' ? (exitTags(x).join(' ') || null) : k === 'tm' ? (x.t || null) : x[k]; }
 function tradeTable(rows, mini) {
