@@ -4434,7 +4434,7 @@ function labChart(boxEl, x) {
   });
 }
 // ===== Patterns (Max 12-22, stock journal journal.db -> admin_review/journal): heatmaps by float / gap / price / time =====
-var PT = {doc: null, real: 'all', strat: 'ALL', y: 'float', by: 'rule'};
+var PT = {doc: null, real: 'all', strat: 'ALL', y: 'float', by: 'rule', killed: false};   // Max 12-29: killed rules hidden
 var PT_RULE = {HOD: 'HOD', RED: 'ZONE', PG: 'PG', BAO: 'BAO_ALL', SPIKE: 'SPIKE', MAXA: 'MAX-A', SR: 'SR', BAOX: 'BAOX', TWIN: 'Ladder twin', LIVE: 'Other live', OTHER: 'Other'};
 function ptRule(s) {   // Max 12-26 "change by Rules. I want see HOD/ZONE/PG": the live test + its paper rules in one row
   var b = String(s || '').toUpperCase().replace(/[\s_]*\(REAL\)$/, '');
@@ -4463,7 +4463,12 @@ function buildPatterns() {
   seg(bar, [['all', 'Paper + real'], ['real', 'Real money'], ['paper', 'Paper']], PT.real, function (v) { PT.real = v; buildPatterns(); });
   seg(bar, [['rule', 'by rule'], ['strat', 'by strategy']], PT.by, function (v) { PT.by = v; buildPatterns(); });
   seg(bar, Object.keys(PT_DIMS).filter(function (k) { return k !== 'mae'; }).map(function (k) { return [k, 'by ' + PT_DIMS[k][0].toLowerCase()]; }).concat([['mae', 'by worst open loss']]), PT.y, function (v) { PT.y = v; buildPatterns(); });
-  var rows = T.filter(function (r) { return PT.real === 'all' || (PT.real === 'real') === !!r[3]; });
+  seg(bar, [['run', 'Running rules'], ['all', '+ killed rules']], PT.killed ? 'all' : 'run', function (v) { PT.killed = v === 'all'; buildPatterns(); });   // Max 12-29
+  var live = function (r) { return /^(ENGINE|HYBRID)/.test(base(r[2])); };
+  var nKilled = 0;
+  var rows = T.filter(function (r) { return PT.real === 'all' || (PT.real === 'real') === !!r[3]; })
+    .filter(function (r) { var ok = PT.killed || running(r[2]) || live(r); if (!ok) nKilled++; return ok; });
+  if (!PT.killed && nKilled) box.appendChild(el('div', {cls: 'st-note', style: 'margin:4px 0 8px;'}, nKilled + ' rounds of killed / off rules hidden (BAO_ALL, SPIKE, BAOX, ZR, SR, ladder twin, PG F / X ...) - "+ killed rules" shows them.'));
   var key = function (r) { return PT.by === 'rule' ? ptRule(r[2]) : r[2]; }, members = {};
   rows.forEach(function (r) { var m = members[key(r)] = members[key(r)] || {}; m[r[2]] = (m[r[2]] || 0) + 1; });
   var strats = {}; rows.forEach(function (r) { var s = strats[key(r)] = strats[key(r)] || {n: 0, net: 0}; s.n++; s.net += r[4] || 0; });
