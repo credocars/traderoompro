@@ -4522,7 +4522,7 @@ function buildPatterns() {
   var mt = el('table', {cls: 'rv-table'}), mh = el('tr'); ['Date', 'Stock', 'Float', 'Gap %', 'High % (day)', 'Close %', 'Why not'].forEach(function (h) { mh.appendChild(el('th', null, h)); });
   var mth = el('thead'); mth.appendChild(mh); mt.appendChild(mth); var mb = el('tbody'); mt.appendChild(mb);
   (D.missed || []).slice(0, 60).forEach(function (r) { var tr = el('tr');
-    tr.appendChild(el('td', null, r[0])); var a = el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + r[1], target: '_blank'}, r[1]); var td = el('td'); td.appendChild(a); tr.appendChild(td);
+    tr.appendChild(el('td', null, r[0])); var a = el('a', {href: 'https://www.tradingview.com/chart/qED1iZnl/?symbol=' + r[1], target: '_blank', style: 'color:inherit;font-weight:700;text-decoration:none;'}, r[1]); var td = el('td'); td.appendChild(a); tr.appendChild(td);   // Max 12-29: row colour
     tr.appendChild(el('td', {cls: 'r'}, r[3] != null ? (+r[3]).toFixed(1) + 'M' : '?')); tr.appendChild(el('td', {cls: 'r'}, r[4] != null ? Math.round(r[4]) + '%' : '?'));
     tr.appendChild(el('td', {cls: 'r'}, r[5] != null ? Math.round(r[5]) + '%' : '?')); tr.appendChild(el('td', {cls: 'r'}, r[6] != null ? Math.round(r[6]) + '%' : '?'));
     tr.appendChild(el('td', {style: 'font-size:12px;color:var(--t2);'}, r[2])); mb.appendChild(tr); });
