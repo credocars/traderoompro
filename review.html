@@ -3898,7 +3898,7 @@ var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk
    fix: [   // Max 12-27: what has to get better to reach the target / pass the gate
      {t: 'PG PICKS', x: 'Done: 100% filter (skips WIMI-type squeezes), $950 stop + guard before Cobra. Open: the 2-year replay loses under $3 (PF ~0.55) and in 2026 (PF 0.61) - red-candle / zone / $3+ replay decides (a fixed $250 stop lost in every replay).'},
      {t: 'TRADES', x: 'Targets add up to 48 trades, the gate needs 60. HYBRID candidates panel (stocks the tests skipped) has to add 10-15 trades.'},
-     {t: 'SIZE', x: 'Done 12-28: HOD + ENGINE ZONE + HYBRID max 1,000 sh, still $480 risk (~650 sh average, ~$90 a trade at the backtest edge). The $1,000 target needs ~$125 a trade over 8 trades.'},
+     {t: 'SIZE', x: 'Done 12-28: HOD + ENGINE ZONE + HYBRID max 1,000 sh, $480 risk (~650 sh average, ~$90 a trade at the backtest edge). The $1,000 target needs ~$125 a trade over 8 trades. From 12-30 the size factor grows size and risk 1% after each green day (brake under PF 1.3).'},
      {t: 'LOCATES', x: 'Locate log every morning: know before the signal which stocks are shortable and what they cost; skip when the fee eats the edge.'},
      {t: 'FILLS', x: 'Every live fill vs the backtest price (Live vs expected page). Any rule slipping more than 0.1R gets fixed before February.'},
      {t: 'HYBRID', x: 'Write the reason for each pick. Picks that work 10+ times become a rule for the engine.'}],
@@ -3941,6 +3941,53 @@ var RM_PH = [   // the doc "Road map to $1M a year" (12-27): phase, months, risk
      {t: 'NEW EDGE', x: 'One new strategy in paper test at all times, to replace the one that fades.'}],
    check: ['Monthly keep / cut / pause per strategy'], gate: ''}
 ];
+
+// Max 12-29 size factor (size.py v1.3): x1.01 after a GREEN live day (all tests), same after red / flat / no trade, no reset;
+// brake: last 60 live trades (30+) under PF 1.3 = no growth; caps: guard <= 95% of Cobra's $1,000 a position
+var RM_F = {start: '2026-12-30', grow: 1.01, sh: 1000, risk: 480, guard: 550, cobra: 1000, end: '2027-06-30', days: 125, base: [800, 1100]};
+function rmFactorNow(tr, today) {
+  var byDay = {}; tr.forEach(function (t) { (byDay[t._day] = byDay[t._day] || []).push(t); });
+  var days = Object.keys(byDay).sort(), f = 1, green = 0, red = 0, brk = '';
+  days.forEach(function (d) { if (d < RM_F.start || d >= today) return;
+    var net = byDay[d].reduce(function (a, x) { return a + (+x.net_loc || 0); }, 0);
+    var last = tr.filter(function (x) { return x._day <= d; }).slice(-60), st = rmStats(last), on = last.length >= 30 && st.pf < 1.3;
+    if (net > 0 && !on) { f = f * RM_F.grow; green++; } else if (net > 0) { brk = 'held by the brake on ' + d; } else { red++; } });
+  var last = tr.slice(-60), st = rmStats(last);
+  return {f: f, green: green, red: red, held: brk, n: last.length, pf: st.pf, brake: last.length >= 30 && st.pf < 1.3};
+}
+function rmFactor(box, tr, today) {
+  var c = card(box, 'Size factor - grow 1% after each green day (from Dec 30)'), F = rmFactorNow(tr, today), f = F.f;
+  var cap = 0.95 * RM_F.cobra, guard = Math.min(RM_F.guard * f, cap), rc = Math.min(RM_F.risk * f, guard - (RM_F.guard - RM_F.risk));
+  var row = el('div', {cls: 'rm-chips', style: 'justify-content:flex-start;margin:4px 0 10px;'}); c.appendChild(row);
+  var chip = function (k, v, cl) { var b = el('div', {cls: 'rm-chip'}); b.appendChild(el('span', null, k)); b.appendChild(el('b', cl ? {cls: cl} : null, v)); row.appendChild(b); };
+  chip('Factor today', f.toFixed(4)); chip('HOD / ZONE max', Math.round(RM_F.sh * f).toLocaleString('en-US') + ' sh'); chip('Risk a trade', '$' + rc.toFixed(2));
+  chip('Guard', '$' + guard.toFixed(2)); chip('Green / red days', F.green + ' / ' + F.red);
+  chip('Brake', F.n < 30 ? 'off · ' + F.n + ' of 30 trades' : (F.brake ? 'ON · PF ' + rmPf(F.pf) + ' < 1.3' : 'off · PF ' + rmPf(F.pf)), F.n >= 30 ? (F.brake ? 'neg' : 'pos') : '');
+  var ul = el('ul', {cls: 'rm-plan'}); c.appendChild(ul);
+  ['Green day (all live tests together, real fills after locate) = factor x1.01. Red, flat or no trade = the same factor. No reset.',
+   'It grows the $ risk (round cap / spike risk $480, guard $550), HOD + ZONE max shares (1,000), PG stop / day stop / shares and HYBRID risk / shares.',
+   'Brake: once there are 30+ live trades, no growth while the last 60 are under PF 1.3. The factor multiplies an edge; it does not make one.',
+   'Cobra cap: guard max $950, round cap max $880 (95% of the $1,000 a position limit) - reached at factor ~1.83. PG\'s $950 stop is at the cap already. ENGINE ZONE shares stay 1,000 until ENGINE_DAS_LIVE_MAX_SHARES is raised.'].forEach(function (l) { ul.appendChild(el('li', null, l)); });
+  // where the factor gets to by Jun 30 2027 (~125 trading days)
+  c.appendChild(el('div', {cls: 'rm-lab'}, 'By Jun 30, 2027 (~' + RM_F.days + ' trading days)'));
+  var w = el('div', {cls: 'rv-scroll rm-tblw'}), t = el('table', {cls: 'rv-table rm-tbl'}); w.appendChild(t); c.appendChild(w);
+  var h = el('tr'); ['Green days', 'Example', 'Factor Jun 30', 'HOD / ZONE shares', 'Risk a trade', 'Guard'].forEach(function (x, k) { h.appendChild(el('th', {cls: k > 1 ? 'r' : ''}, x)); });
+  var th = el('thead'); th.appendChild(h); t.appendChild(th); var tb = el('tbody'); t.appendChild(tb);
+  [[52, 'trades on 70% of days, 60% of those green'], [61, '50% of all days green'], [67, '55% green'], [73, '60% green']].forEach(function (s2) {
+    var g = Math.pow(RM_F.grow, s2[0]), gd = Math.min(RM_F.guard * g, cap), r2 = Math.min(RM_F.risk * g, gd - (RM_F.guard - RM_F.risk)), r = el('tr');
+    [String(s2[0]), s2[1], g.toFixed(2), Math.round(RM_F.sh * g).toLocaleString('en-US'), '$' + Math.round(r2) + (r2 >= cap - 70 - 0.5 ? ' (cap)' : ''), '$' + Math.round(gd) + (gd >= cap - 0.5 ? ' (cap)' : '')].forEach(function (x, k) {
+      r.appendChild(el('td', {cls: k > 1 ? 'r' : ''}, x)); }); tb.appendChild(r); });
+  // estimated P&L Jan - Jun
+  c.appendChild(el('div', {cls: 'rm-lab'}, 'Estimated P&L Jan - Jun 2027'));
+  var w2 = el('div', {cls: 'rv-scroll rm-tblw'}), t2 = el('table', {cls: 'rv-table rm-tbl'}); w2.appendChild(t2); c.appendChild(w2);
+  var h2 = el('tr'); ['Scenario', 'What happens', 'Factor', 'Est. 6 months'].forEach(function (x, k) { h2.appendChild(el('th', {cls: k > 1 ? 'r' : ''}, x)); });
+  var th2 = el('thead'); th2.appendChild(h2); t2.appendChild(th2); var tb2 = el('tbody'); t2.appendChild(tb2);
+  [['Base', 'live matches the backtests: HOD + ZONE ~8 trades x $90-125, PG ~20 x $5 = $800-1,100 a month at factor 1.0', 'to ~1.8 (avg ~1.4)', '≈ $7,500', 'pos'],
+   ['Half edge', 'live earns half of the backtest', 'brake likely holds 1.0', '≈ $2,500 - 3,000', 'pos'],
+   ['Like now', 'live PF 0.65 (about -$12 a trade so far)', 'brake holds 1.0', '≈ -$2,000', 'neg']].forEach(function (s2) {
+    var r = el('tr'); s2.slice(0, 4).forEach(function (x, k) { r.appendChild(el('td', {cls: (k > 1 ? 'r ' : '') + (k === 3 ? s2[4] : ''), style: k === 0 ? 'font-weight:700;' : ''}, x)); }); tb2.appendChild(r); });
+  c.appendChild(el('div', {cls: 'st-note'}, 'Biggest levers: PG (most trades, ~no edge - the 2-year red / zone / $3+ replay decides), more HOD / ZONE setups (merged SPIKE rule in the engine), HYBRID (not in the estimate - no backtest). Estimates from backtests, not forecasts; results can be negative.'));
+}
 
 function rmPlanTable(bx, p, tr, lab, pill) {   // Max 12-28: per test - size, trades expected vs needed, $ a trade expected vs needed, live so far
   var inP = new Date().toISOString().slice(0, 10) >= p.from, lst = inP ? tr.filter(function (x) { return x._day >= p.from && x._day <= p.to; }) : tr;
@@ -4125,6 +4172,7 @@ function buildRoad() {
   [['Current phase', cur + ' · ' + RM_PH[cur].name, ''], ['Live trades', String(all.n), ''], ['Live net', money(all.net), cls(all.net)], ['Live PF', rmPf(all.pf), all.pf >= 1.3 ? 'pos' : 'neg']].forEach(function (k) {
     var b = el('div', {cls: 'stat-card'}); b.appendChild(el('div', {cls: 'st-note'}, k[0])); b.appendChild(el('div', {cls: 'stat-value ' + k[2], style: 'font-size:20px;'}, k[1])); row.appendChild(b); });
   rmPnl(box, tr, today);   // Max 12-27: calendar / daily / weekly / monthly P&L
+  rmFactor(box, tr, today);   // Max 12-29: size factor x1.01 after a green live day + 6-month estimate
   // 1) phases + gates drawing
   var c1 = card(box, 'Five phases; each opens only when its gate passes');
   // Max 12-27: phases as full-width boxes; inside each: the plan, trades a day by test vs target, calendar + gate progress
