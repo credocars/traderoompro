@@ -1169,7 +1169,7 @@ function viewTrade(el, key) {
   // Max 12-22: the same nav sits in the chart card's title bar (right) and under the chart (right), styled as buttons
   var h = '<div class="ms-head"><div><span class="t">' + esc(t.s) + '</span> <span class="mut">' + t.d + ' ' + (t.t || '') + ' · ' + (t.sd === 'L' ? 'Long' : 'Short') + (t.src === 'TV' ? ' · from Tradervue' : '') + '</span></div></div>';
   h += '<details class="ms-card ms-fold" id="notesFold"' + (window.NOTES_OPEN ? ' open' : '') + ' ontoggle="window.NOTES_OPEN = this.open"><summary><h3>▸ Notes and tags</h3></summary>' +
-    '<div style="margin-top:12px">' + tagBar(t) + presetBar(t) + '</div>' +   // Max 12-23: the tag chips (x / Add tags +) inside Notes and tags
+    '<div style="margin-top:12px">' + tagBar(t) + (window.SHOW_PRESETS ? presetBar(t) : '') + '</div>' +   // Max 01-02 "no need list strategies and exit rows next to Tags": the STRATEGY / EXIT button rows are off   // Max 12-23: the tag chips (x / Add tags +) inside Notes and tags
     '<textarea class="ms-note" id="tnote" placeholder="Your notes on this trade (only instructors see them)">' + esc(NOTES[t.k] || '') + '</textarea>' +
     '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="ms-btn" onclick="saveTrade(\'' + t.k + '\')">Save</button></div>' +
     (t.tvn ? '<h3 style="margin-top:14px">Tradervue notes</h3><pre class="ms-pre">' + esc(t.tvn) + '</pre>' : '') + '</details>';   // Max 12-23: notes + tags at the top
