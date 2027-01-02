@@ -158,6 +158,7 @@ body{display:flex;}
 .chip.u{background:rgba(251,191,36,.12);color:#fcd34d;}
 .chip.m{background:rgba(239,68,68,.12);color:#fca5a5;}
 .chip.x{background:rgba(148,163,184,.12);color:#cbd5e1;}
+.chip .chipx{margin-left:5px;cursor:pointer;opacity:.55;font-weight:700}.chip .chipx:hover{opacity:1;color:#fca5a5}
 .ms-pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:12px;color:var(--t2);}
 .ms-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;}
 .ms-kv div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;gap:10px;}
@@ -667,6 +668,16 @@ function pn(v, dec) { return '<span class="' + (v > 0 ? 'pos' : v < 0 ? 'neg' : 
 function f2(v, d) { return v == null || isNaN(v) ? '—' : (v === Infinity ? '∞' : (+v).toFixed(d == null ? 2 : d)); }
 function px(v) { return v == null ? '—' : (+v < 1 ? (+v).toFixed(4) : (+v).toFixed(2)); }
 function mins(m) { if (m == null) return '—'; if (m < 60) return Math.round(m) + 'm'; if (m < 1440) return Math.floor(m / 60) + 'h ' + Math.round(m % 60) + 'm'; return (m / 1440).toFixed(1) + 'd'; }
+// Max 01-02 "option to delete tags from trades and journal pages": a chip with x in the Trades / Journal rows
+function chipX(k, x) {
+  var c = chip(x), q = esc(x).replace(/'/g, '');
+  return c.replace('</span>', '<b class="chipx" title="remove this tag" onclick="event.stopPropagation();rowDropTag(\'' + k + '\',\'' + q + '\')">×</b></span>');
+}
+function rowDropTag(k, x) {
+  var t = BYKEY[k];
+  if (!confirm('Remove tag ' + x + ' from ' + (t ? t.s + ' ' + t.d : 'this trade') + '?')) return;
+  dropTag(k, x);
+}
 function chip(x) { var cls = /^EXIT_|^TP_|^BOT_/.test(x) ? 'x' : /OVERNIGHT|AFTER_OPEN|ADDED_TO_LOSER|OVERSIZE|BIG_LOSS|UP100/.test(x) ? 'm' : ''; return '<span class="chip ' + cls + '">' + esc(x) + '</span>'; }
 function toast(m) { var t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 2200); }
 function tile(l, v, s) { return '<div class="ms-tile"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
@@ -1060,12 +1071,12 @@ function tradeTable(rows, mini) {
     if (!mini) {   // Max 12-23: Daily Review layout
       h += '<tr class="click" onclick="go(\'trade\',\'' + t.k + '\')"><td class="l">' + t.d + '</td><td class="l mut">' + (t.t || '') + '</td><td class="l"><b>' + esc(t.s) + '</b>' + note + '</td><td class="l">' + sideB + '</td>' +
         '<td>' + Math.round(t.q).toLocaleString() + '</td><td><b>' + pn(t.n) + '</b></td>' + shortList(stratTags(t)) + shortList(exitTags(t)) +
-        '<td>' + px(t.e) + '</td><td>' + px(t.xp) + '</td><td>' + (t.on ? 'overnight' : mins(t.h)) + '</td><td class="mut">' + usd(t.c) + '</td><td class="l ms-notecell" title="' + esc(noteOf(t)) + '">' + esc(noteOf(t)) + '</td><td class="l">' + otherTags(t).slice(0, 4).map(chip).join('') + (t.src === 'TV' ? '<span class="chip u">TV</span>' : '') + '</td></tr>';
+        '<td>' + px(t.e) + '</td><td>' + px(t.xp) + '</td><td>' + (t.on ? 'overnight' : mins(t.h)) + '</td><td class="mut">' + usd(t.c) + '</td><td class="l ms-notecell" title="' + esc(noteOf(t)) + '">' + esc(noteOf(t)) + '</td><td class="l">' + otherTags(t).slice(0, 4).map(function (x) { return chipX(t.k, x); }).join('') + (t.src === 'TV' ? '<span class="chip u">TV</span>' : '') + '</td></tr>';
       return;
     }
     h += '<tr class="click" onclick="go(\'trade\',\'' + t.k + '\')"><td class="l">' + t.d + ' ' + (t.t || '') + '</td><td class="l"><b>' + esc(t.s) + '</b>' + note + '</td><td class="l">' + (t.sd === 'M' ? '<span style="color:#fca5a5">Short</span> + Long' : t.sd === 'L' ? 'Long' : '<span style="color:#fca5a5">Short</span>') + (t.cnt > 1 ? ' <span class="mut">· ' + t.cnt + ' trades</span>' : '') + '</td>';
     if (mini) { h += '<td>' + Math.round(t.q).toLocaleString() + '</td><td>' + pn(t.n) + '</td></tr>'; return; }
-    h += '<td>' + Math.round(t.q).toLocaleString() + '</td><td>' + px(t.e) + '</td><td>' + px(t.xp) + '</td><td>' + (t.on ? 'overnight' : mins(t.h)) + '</td><td>' + pn(t.g) + '</td><td>' + usd(t.c) + '</td><td><b>' + pn(t.n) + '</b></td><td class="l ms-notecell" title="' + esc(noteOf(t)) + '">' + esc(noteOf(t)) + '</td><td class="l">' + t.tags.slice(0, 5).map(chip).join('') + (t.src === 'TV' ? '<span class="chip u">TV</span>' : '') + '</td></tr>';
+    h += '<td>' + Math.round(t.q).toLocaleString() + '</td><td>' + px(t.e) + '</td><td>' + px(t.xp) + '</td><td>' + (t.on ? 'overnight' : mins(t.h)) + '</td><td>' + pn(t.g) + '</td><td>' + usd(t.c) + '</td><td><b>' + pn(t.n) + '</b></td><td class="l ms-notecell" title="' + esc(noteOf(t)) + '">' + esc(noteOf(t)) + '</td><td class="l">' + t.tags.slice(0, 5).map(function (x) { return chipX(t.k, x); }).join('') + (t.src === 'TV' ? '<span class="chip u">TV</span>' : '') + '</td></tr>';
   });
   return h + '</tbody></table></div>';
 }
