@@ -453,27 +453,47 @@ function allTags(t) {
 }
 // Max 12-23 (Tradervue style): tag chips with x + "Add tags +" under the trade title
 function utagList(k) { var u = UTAGS[k]; return u ? (Array.isArray(u) ? u.slice() : String(u).split(/[ ,]+/).filter(Boolean)) : []; }
-function saveTags(k, u, hd) {
+function saveTags1(k, u, hd) {
   return Promise.all([db(ROOT + '/notes/_mytags/' + k).set(u.length ? u : null), db(ROOT + '/notes/_myhide/' + k).set(hd.length ? hd : null)]).then(function () {
     if (u.length) UTAGS[k] = u; else delete UTAGS[k];
     if (hd.length) HIDE[k] = hd; else delete HIDE[k];
-    var tn = document.getElementById('tnote'), draft = tn ? tn.value : null;   // keep a note you are typing
-    BYKEY[k].tags = allTags(BYKEY[k]); render();
-    var tn2 = document.getElementById('tnote'); if (tn2 && draft != null) tn2.value = draft;
-  }).catch(function (e) { toast('✗ ' + (e.message || e)); });
+    BYKEY[k].tags = allTags(BYKEY[k]);
+  });
+}
+function reRender() {
+  var tn = document.getElementById('tnote'), draft = tn ? tn.value : null;   // keep a note you are typing
+  render();
+  var tn2 = document.getElementById('tnote'); if (tn2 && draft != null) tn2.value = draft;
+}
+// Max 01-02 "tags don't match": the trade page is the whole ticker-day, so its tags = every trade of the stock that
+// day (the same tags the Trades / Journal row shows); adding or removing a tag changes all of them
+function dayKeys(k) {
+  var t = BYKEY[k]; if (!t) return [k];
+  var ks = Object.keys(BYKEY).filter(function (x) { var o = BYKEY[x]; return o.s === t.s && o.d === t.d && o.src !== 'TV'; });
+  return ks.length ? ks : [k];
+}
+function dayTags(k) {
+  var a = [];
+  dayKeys(k).forEach(function (x) { allTags(BYKEY[x]).forEach(function (tg) { if (a.indexOf(tg) < 0) a.push(tg); }); });
+  return a;
 }
 function addTags(k, txt) {
-  var u = utagList(k), hd = (HIDE[k] || []).slice();
-  String(txt || '').split(',').map(function (x) { return x.trim().replace(/\s+/g, '_'); }).filter(Boolean).forEach(function (x) {
-    var i = hd.indexOf(x); if (i >= 0) hd.splice(i, 1);
-    if (u.indexOf(x) < 0 && (BYKEY[k].tg || []).indexOf(x) < 0) u.push(x); });
-  return saveTags(k, u, hd);
+  var add = String(txt || '').split(',').map(function (x) { return x.trim().replace(/\s+/g, '_'); }).filter(Boolean);
+  return Promise.all(dayKeys(k).map(function (kk) {
+    var u = utagList(kk), hd = (HIDE[kk] || []).slice();
+    add.forEach(function (x) {
+      var i = hd.indexOf(x); if (i >= 0) hd.splice(i, 1);
+      if (u.indexOf(x) < 0 && (BYKEY[kk].tg || []).indexOf(x) < 0) u.push(x); });
+    return saveTags1(kk, u, hd);
+  })).then(reRender).catch(function (e) { toast('✗ ' + (e.message || e)); });
 }
 function dropTag(k, x) {
-  var u = utagList(k), hd = (HIDE[k] || []).slice(), i = u.indexOf(x);
-  if (i >= 0) u.splice(i, 1);
-  if ((BYKEY[k].tg || []).indexOf(x) >= 0 && hd.indexOf(x) < 0) hd.push(x);
-  return saveTags(k, u, hd);
+  return Promise.all(dayKeys(k).map(function (kk) {
+    var u = utagList(kk), hd = (HIDE[kk] || []).slice(), i = u.indexOf(x);
+    if (i >= 0) u.splice(i, 1);
+    if ((BYKEY[kk].tg || []).indexOf(x) >= 0 && hd.indexOf(x) < 0) hd.push(x);
+    return saveTags1(kk, u, hd);
+  })).then(reRender).catch(function (e) { toast('✗ ' + (e.message || e)); });
 }
 function showTagIn(k) {
   var box = document.getElementById('tagAddBox'); if (!box) return;
@@ -488,16 +508,16 @@ var TAG_SETS = [
   ['Strategy', ['HOD', 'ZONE', 'PG', 'GAP_UP', 'PM_SPIKE', 'FIRST_RED_DAY', 'DAY2', 'VWAP_BOUNCE', 'RTH_SPIKE', 'A_PLUS']],
   ['Exit', ['EXIT_TP', 'EXIT_STOP', 'EXIT_BE', 'EXIT_TREND', 'EXIT_VWAP', 'EXIT_HOLD_TIME', 'EXIT_MIDPOINT', 'EXIT_GUARD', 'EXIT_MANUAL', 'EXIT_EOD']]
 ];
-function toggleTag(k, x) { return allTags(BYKEY[k]).indexOf(x) >= 0 ? dropTag(k, x) : addTags(k, x); }
+function toggleTag(k, x) { return dayTags(k).indexOf(x) >= 0 ? dropTag(k, x) : addTags(k, x); }
 function presetBar(t) {
-  var on = allTags(t);
+  var on = dayTags(t.k);
   return TAG_SETS.map(function (set) {
     return '<div class="ms-tagset"><span class="ms-tagset-l">' + set[0] + '</span>' + set[1].map(function (x) {
       return '<button class="ms-tagp' + (on.indexOf(x) >= 0 ? ' on' : '') + '" onclick="toggleTag(\'' + t.k + '\',\'' + x + '\')">' + x.replace(/_/g, ' ') + '</button>'; }).join('') + '</div>';
   }).join('');
 }
 function tagBar(t) {
-  return '<div class="ms-tagbar">' + allTags(t).map(function (x) {
+  return '<div class="ms-tagbar">' + dayTags(t.k).map(function (x) {
     return '<span class="ms-tagx">' + esc(String(x).replace(/_/g, ' ')) + '<b title="remove" onclick="dropTag(\'' + t.k + '\',\'' + esc(x).replace(/'/g, '') + '\')">×</b></span>'; }).join('') +
     '<span id="tagAddBox"><button class="ms-tagadd" onclick="showTagIn(\'' + t.k + '\')">Add tags +</button></span></div>';
 }
