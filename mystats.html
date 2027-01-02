@@ -506,7 +506,7 @@ function showTagIn(k) {
 }
 // Max 12-23 "add tags strategies and exit rules": one-click preset tags (click = on / off), saved like any tag
 var TAG_SETS = [
-  ['Strategy', ['HOD', 'ZONE', 'PG', 'GAP_UP', 'PM_SPIKE', 'FIRST_RED_DAY', 'DAY2', 'VWAP_BOUNCE', 'RTH_SPIKE', 'A_PLUS']],
+  ['Strategy', ['HOD', 'ZONE', 'PG', 'HYBRID', 'GAP_UP', 'PM_SPIKE', 'SPIKE', 'FIRST_RED_DAY', 'DAY2', 'VWAP_BOUNCE', 'RTH_SPIKE', 'A_PLUS']],   // Max 01-02: + HYBRID / SPIKE (the auto strategies) so every Strategy-column value has its button
   ['Exit', ['EXIT_TP', 'EXIT_STOP', 'EXIT_BE', 'EXIT_TREND', 'EXIT_VWAP', 'EXIT_HOLD_TIME', 'EXIT_MIDPOINT', 'EXIT_GUARD', 'EXIT_MANUAL', 'EXIT_EOD']]
 ];
 function toggleTag(k, x) { return dayTags(k).indexOf(x) >= 0 ? dropTag(k, x) : addTags(k, x); }
@@ -518,7 +518,10 @@ function presetBar(t) {
   }).join('');
 }
 function tagBar(t) {
-  return '<div class="ms-tagbar">' + dayTags(t.k).map(function (x) {
+  // Max 01-02 "tags don't match": the chips = the row's TAGS column (strategy and exit tags are the lit buttons below,
+  // like the row's STRATEGY / EXIT RULE columns)
+  var o = otherTags({tags: dayTags(t.k)});
+  return '<div class="ms-tagbar">' + o.map(function (x) {
     return '<span class="ms-tagx">' + esc(String(x).replace(/_/g, ' ')) + '<b title="remove" onclick="dropTag(\'' + t.k + '\',\'' + esc(x).replace(/'/g, '') + '\')">×</b></span>'; }).join('') +
     '<span id="tagAddBox"><button class="ms-tagadd" onclick="showTagIn(\'' + t.k + '\')">Add tags +</button></span></div>';
 }
