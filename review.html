@@ -4361,6 +4361,13 @@ function buildLab() {
   // proposals (all days)
   var P = (LAB.props || {}).items || [];
   var pc = card(box, 'Proposals - all lab days (' + ((LAB.props || {}).days || 0) + ' days, updated ' + ((LAB.props || {}).updated || '?') + ')');
+  (function () {   // Max 01-02 "make row collapsed": the proposals card starts folded, click the title to open / close
+    var tt = pc.previousSibling, open = !!window.LAB_PROPS_OPEN;
+    var paint = function () { pc.style.display = open ? '' : 'none'; tt.textContent = (open ? '▾ ' : '▸ ') + tt.getAttribute('data-t'); };
+    tt.setAttribute('data-t', tt.textContent); tt.style.cursor = 'pointer';
+    tt.onclick = function () { open = !open; window.LAB_PROPS_OPEN = open; paint(); };
+    paint();
+  })();
   if (!P.length) pc.appendChild(el('div', {cls: 'st-note'}, 'No proposals yet - they need a few days of charts.'));
   P.slice(0, 8).forEach(function (o) {
     var ln = el('div', {style: 'margin:5px 0;font-size:13px;'});
